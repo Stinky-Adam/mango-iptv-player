@@ -64,6 +64,11 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - [x] Stage 1: separate identifier and data, cache, log and recording paths
 - [x] Stage 1: first run; database confirmed in `%APPDATA%\MangoIPTV`
 - [x] Stage 1: owner added their login and confirmed a channel plays
+- [x] Stage 2: one-channel test on branch `stage2-embedded-video`: a real 1080p50 channel
+      plays in the window (first ~20 seconds: no dropped frames).
+- [x] Stage 2: owner confirmed smooth resizing, sound and no buffering
+- [ ] Stage 2: full screen (double-click or F, Esc to exit) and a longer play test
+- [ ] Stage 2: controls, corner player, recording, reconnecting, stream limits, fallback setting
 
 ## Notes
 
@@ -77,3 +82,10 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
   separate Node 20 for this project only.
 - Fred TV's existing data folders, never to be touched: `%APPDATA%\fredol`,
   `%LOCALAPPDATA%\fredol`, `%LOCALAPPDATA%\dev.fredol.open-tv`.
+- In-window video: `src-tauri/src/embedded.rs` and `src/app/embedded-player/`. It uses the
+  same mpv options as the separate window (`mpv::get_play_args`).
+- The build needs `libmpv-2.dll` and `libmpv-wrapper.dll` in `src-tauri/lib/` (not in git).
+  Sources: zhongfly/mpv-winbuild `mpv-dev-lgpl-x86_64` (2026-12-27-5338090dfa) and
+  nini22P/libmpv-wrapper v0.1.1. Ask before downloading and verify the checksums.
+- Never log stream addresses or mpv arguments: they contain the owner's login.
+- Development builds print `[embedded stats]` lines (dropped frames, fps) every 5 seconds.

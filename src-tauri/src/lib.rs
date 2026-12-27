@@ -19,6 +19,7 @@ use {
 
 pub mod app_dirs;
 pub mod bulk_action_type;
+pub mod embedded;
 pub mod epg;
 pub mod log;
 pub mod m3u;
@@ -55,10 +56,12 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_libmpv::init())
         .invoke_handler(tauri::generate_handler![
             get_m3u8,
             get_m3u8_from_link,
             play,
+            play_embedded,
             get_settings,
             update_settings,
             search,
@@ -224,6 +227,17 @@ async fn play(
     state: State<'_, Mutex<AppState>>,
 ) -> Result<(), String> {
     mpv::play(channel, record, record_path, safe_mode, state)
+        .await
+        .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn play_embedded(
+    app: AppHandle,
+    channel: Channel,
+    state: State<'_, Mutex<AppState>>,
+) -> Result<(), String> {
+    embedded::play(app, channel, state)
         .await
         .map_err(map_err_frontend)
 }

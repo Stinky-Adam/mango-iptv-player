@@ -58,3 +58,10 @@ body {
   margin: 0;
   font-family: "Roboto", sans-serif;
 }
+
+/* Lets the video behind the page show through */
+html.video-visible,
+html.video-visible body {
+  background: transparent;
+  overflow: hidden;
+}

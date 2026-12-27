@@ -1,2 +1,8 @@
-<router-outlet></router-outlet>
-<app-download-manager *ngIf="showDownloadManager()"></app-download-manager>
+<div [class.invisible]="memory.EmbeddedChannel">
+  <router-outlet></router-outlet>
+  <app-download-manager *ngIf="showDownloadManager()"></app-download-manager>
+</div>
+<app-embedded-player
+  *ngIf="memory.EmbeddedChannel as channel"
+  [channel]="channel"
+></app-embedded-player>

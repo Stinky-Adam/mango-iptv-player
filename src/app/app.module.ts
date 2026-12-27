@@ -36,6 +36,8 @@ import { DownloadManagerComponent } from './download-manager/download-manager.co
 import { TimeAgoPipe } from "./pipes/time-ago.pipe";
 import { TimeUntilPipe } from './pipes/time-until.pipe';
 
+import { EmbeddedPlayerComponent } from "./embedded-player/embedded-player.component";
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -63,6 +65,7 @@ import { TimeUntilPipe } from './pipes/time-until.pipe';
     SortButtonComponent,
     SortItemComponent,
     DownloadManagerComponent,
+    EmbeddedPlayerComponent,
   ],
   imports: [
     BrowserModule,

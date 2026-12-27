@@ -146,6 +146,21 @@ export class ChannelTileComponent implements OnDestroy, AfterViewInit {
     this.memory.Playing.delete(key);
   }
 
+  async playEmbedded() {
+    if (this.memory.EmbeddedChannel || this.isPlaying()) return;
+    const key = this.getPlayingKey();
+    this.memory.Playing.add(key);
+    this.memory.EmbeddedChannel = this.channel;
+    try {
+      await invoke("play_embedded", { channel: this.channel });
+    } catch (e) {
+      this.error.handleError(e);
+    }
+    this.memory.EmbeddedChannel = undefined;
+    this.memory.Playing.delete(key);
+    invoke("add_last_watched", { id: this.channel?.id }).catch((e) => this.error.handleError(e));
+  }
+
   onRightClick(event: MouseEvent) {
     if (this.channel?.media_type == MediaType.season) return;
     this.alreadyExistsInFav = this.channel!.favorite!;

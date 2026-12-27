@@ -1,0 +1,4 @@
+<div class="player" [class.loading]="!ready">
+  <button class="btn btn-dark stop" (click)="stop()" [disabled]="stopping">Stop and go back</button>
+  <div *ngIf="!ready" class="message">Opening {{ channel.name }}...</div>
+</div>

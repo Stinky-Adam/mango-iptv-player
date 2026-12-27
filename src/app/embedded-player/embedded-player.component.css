@@ -1,0 +1,22 @@
+.player {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.loading {
+  background: black;
+}
+
+.stop {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+}
+
+.message {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  text-align: center;
+}

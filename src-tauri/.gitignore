@@ -2,3 +2,6 @@
 # will have compiled files and executables
 /target/
 /gen/schemas
+
+# mpv video library, downloaded separately (see CLAUDE.md)
+/lib/

@@ -50,6 +50,7 @@
       (click)="copyURL()">Copy URL</button>
     <mat-divider [hidden]="!isLivestream() && !isMovie()"></mat-divider>
     <button [hidden]="!isLivestream()" mat-menu-item (click)="click(false, true)">Play (safe mode)</button>
+    <button [hidden]="!isLivestream()" mat-menu-item (click)="playEmbedded()">Play in window (test)</button>
     <button [hidden]="!isLivestream()" mat-menu-item (click)="record()">Record</button>
     <button [hidden]="!isLivestream()" mat-menu-item (click)="openRestreamModal()">
       Re-stream

@@ -9,6 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { SortType } from "./models/sortType";
 import { LAST_SEEN_VERSION } from "./models/localStorage";
 import { SetNodeDTO } from "./models/setNodeDTO";
+import { Channel } from "./models/channel";
 
 @Injectable({
   providedIn: "root",
@@ -34,6 +35,7 @@ export class MemoryService {
   public AddingAdditionalSource = false;
   public SeriesRefreshed: Map<number, boolean> = new Map();
   public Playing: Set<string> = new Set();
+  public EmbeddedChannel?: Channel;
   public HideChannels: Subject<boolean> = new Subject();
   public CustomSourceIds: Set<number> = new Set();
   public XtreamSourceIds: Set<number> = new Set();
