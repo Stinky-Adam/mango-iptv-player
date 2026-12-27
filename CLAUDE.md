@@ -67,8 +67,10 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - [x] Stage 2: one-channel test on branch `stage2-embedded-video`: a real 1080p50 channel
       plays in the window (first ~20 seconds: no dropped frames).
 - [x] Stage 2: owner confirmed smooth resizing, sound and no buffering
-- [ ] Stage 2: full screen (double-click or F, Esc to exit) and a longer play test
-- [ ] Stage 2: controls, corner player, recording, reconnecting, stream limits, fallback setting
+- [x] Stage 2: full screen and fading play, volume, subtitle, audio and rewind controls.
+      Keys: F and Esc full screen, left/right skip 10 seconds, up/down volume
+- [ ] Stage 2: longer play test
+- [ ] Stage 2: corner player, recording, reconnecting, stream limits, fallback setting
 
 ## Notes
 
@@ -88,4 +90,7 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
   Sources: zhongfly/mpv-winbuild `mpv-dev-lgpl-x86_64` (2026-12-27-5338090dfa) and
   nini22P/libmpv-wrapper v0.1.1. Ask before downloading and verify the checksums.
 - Never log stream addresses or mpv arguments: they contain the owner's login.
+- Never read or observe an mpv property in the "node" format: libmpv-wrapper 0.1.1 overwrites
+  memory and crashes the app. Ask for "string" and parse the JSON.
+- Rewinding uses mpv's in-memory buffer: 768 MiB behind, 1 GiB ahead (`embedded.rs`).
 - Development builds print `[embedded stats]` lines (dropped frames, fps) every 5 seconds.

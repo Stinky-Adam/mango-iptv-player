@@ -62,6 +62,9 @@ pub fn run() {
             get_m3u8_from_link,
             play,
             play_embedded,
+            set_embedded,
+            skip_embedded,
+            set_fullscreen,
             get_settings,
             update_settings,
             search,
@@ -235,11 +238,27 @@ async fn play(
 async fn play_embedded(
     app: AppHandle,
     channel: Channel,
+    initial: Vec<embedded::PlayerSetting>,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<(), String> {
-    embedded::play(app, channel, state)
+    embedded::play(app, channel, initial, state)
         .await
         .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn set_embedded(app: AppHandle, setting: embedded::PlayerSetting) -> Result<(), String> {
+    embedded::set(app, setting).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn skip_embedded(app: AppHandle, seconds: f64) -> Result<(), String> {
+    embedded::skip(app, seconds).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn set_fullscreen(app: AppHandle, fullscreen: bool) -> Result<(), String> {
+    embedded::set_fullscreen(&app, fullscreen).map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

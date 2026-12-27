@@ -30,6 +30,7 @@ import { getDateFormatted, getExtension, sanitizeFileName } from "../utils";
 import { NodeType, fromMediaType } from "../models/nodeType";
 
 import { ViewMode } from "../models/viewMode";
+import { savedPlayerSettings } from "../embedded-player/player-settings";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 
 @Component({
@@ -152,7 +153,10 @@ export class ChannelTileComponent implements OnDestroy, AfterViewInit {
     this.memory.Playing.add(key);
     this.memory.EmbeddedChannel = this.channel;
     try {
-      await invoke("play_embedded", { channel: this.channel });
+      await invoke("play_embedded", {
+        channel: this.channel,
+        initial: savedPlayerSettings(),
+      });
     } catch (e) {
       this.error.handleError(e);
     }

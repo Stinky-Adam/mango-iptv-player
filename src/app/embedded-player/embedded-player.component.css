@@ -8,10 +8,9 @@
   background: black;
 }
 
-.stop {
+.surface {
   position: absolute;
-  top: 1rem;
-  left: 1rem;
+  inset: 0;
 }
 
 .message {
@@ -19,4 +18,156 @@
   top: 50%;
   width: 100%;
   text-align: center;
+  pointer-events: none;
+}
+
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  transition: opacity 0.3s ease;
+}
+
+.top {
+  top: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.75), transparent);
+}
+
+.bottom {
+  bottom: 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+}
+
+.controls-hidden {
+  cursor: none;
+}
+
+.controls-hidden .bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: rgba(32, 33, 36, 0.7);
+}
+
+.control.text {
+  padding: 0 0.9rem;
+}
+
+.control:hover,
+.control.on {
+  background: #495057;
+}
+
+.control svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+
+.control svg.skip {
+  width: 2rem;
+  height: 2rem;
+}
+
+.skip text {
+  font-size: 8px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.volume {
+  width: 8rem;
+  min-width: 3rem;
+}
+
+.menu-holder {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: 3.25rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 10rem;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 0.4rem;
+  border-radius: 8px;
+  background: #292b2c;
+}
+
+.menu button {
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu button:hover {
+  background: #495057;
+}
+
+.menu .selected {
+  background: #0d6efd;
+}
+
+.control:disabled {
+  opacity: 0.4;
+}
+
+.live {
+  flex-shrink: 0;
+  padding: 0 0.5rem;
+}
+
+.live::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: red;
+}
+
+/* Leaves room for every button in a small window */
+@media screen and (max-width: 767px) {
+  .bottom {
+    flex-wrap: wrap;
+  }
+
+  .volume {
+    width: 5rem;
+  }
 }
