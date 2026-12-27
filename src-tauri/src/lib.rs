@@ -17,6 +17,7 @@ use {
     },
 };
 
+pub mod app_dirs;
 pub mod bulk_action_type;
 pub mod epg;
 pub mod log;

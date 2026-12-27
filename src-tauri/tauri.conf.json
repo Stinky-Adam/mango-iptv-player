@@ -1,7 +1,7 @@
 {
-  "productName": "Fred TV",
+  "productName": "MangoIPTV",
   "version": "1.9.2",
-  "identifier": "dev.fredol.open-tv",
+  "identifier": "com.mangoiptv.desktop",
   "build": {
     "frontendDist": "../dist/open-tv/browser",
     "devUrl": "http://localhost:4200",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "Fred TV (v1.9.2)",
+        "title": "MangoIPTV",
         "width": 800,
         "height": 600,
         "resizable": true,

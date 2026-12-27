@@ -9,7 +9,6 @@ use crate::{
 };
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::{DateTime, Local, Utc};
-use directories::ProjectDirs;
 use indexmap::IndexMap;
 use regex::Regex;
 use reqwest::{
@@ -381,7 +380,7 @@ pub fn create_nuke_request() -> Result<()> {
 }
 
 fn get_nuke_path() -> Result<PathBuf> {
-    let path = ProjectDirs::from("dev", "fredol", "open-tv").context("project dir not found")?;
+    let path = crate::app_dirs::project_dirs()?;
     let path = path.cache_dir();
     let path = path.join("nuke.txt");
     Ok(path)
@@ -393,7 +392,7 @@ pub fn check_nuke() -> Result<()> {
         return Ok(());
     }
     std::fs::remove_file(path)?;
-    let path = ProjectDirs::from("dev", "fredol", "open-tv").context("project dir not found")?;
+    let path = crate::app_dirs::project_dirs()?;
     let path = path.data_dir();
     let path = path.join(sql::DB_NAME);
     if path.exists() {
