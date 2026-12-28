@@ -114,8 +114,8 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - [ ] Stage 4: "Delete the application data" in the uninstaller was never tried: not with the owner's own data
 - [ ] Angular: advised to upgrade later, on a branch of its own. The owner still has to decide
 - [x] GitHub: page, screenshots, description and download text prepared (README, `screenshots`, `scripts/github`)
-- [ ] GitHub: the owner looks at the preview. Only then: commit, push, description, topics, sharing picture (`screenshots/social-preview.jpg`)
-      and release 1.0.0 with the installer
+- [x] GitHub: everything uploaded to `main`, and version 1.0.0 published with the installer (28 December 2026)
+- [ ] GitHub: the owner still has to add the sharing picture on the website (`screenshots/social-preview.jpg`)
 
 ## Notes
 
@@ -123,6 +123,8 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
   with that name, as the download button on the page points to it.
+- Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv`, as it may otherwise pick
+  the original project. Upload the installer to a draft first, and only then publish it. Ask the owner before every upload.
 
 - This project's Node 20 is in `%USERPROFILE%\.mangoiptv-tools\node20`. Put it first on
   PATH before running npm. Rust is in `%USERPROFILE%\.cargo\bin`.
