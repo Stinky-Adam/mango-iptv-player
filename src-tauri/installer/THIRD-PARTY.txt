@@ -1,0 +1,25 @@
+MangoIPTV comes with these programs, unchanged. Thank you to the people who make them.
+
+mpv.exe (GPL version 3, see GPL-3.txt)
+  Made from https://github.com/mpv-player/mpv, commit ec8b33a694
+  Built by https://github.com/zhongfly/mpv-winbuild (2026-12-28-ec8b33a694)
+
+libmpv-2.dll (LGPL)
+  Made from https://github.com/mpv-player/mpv, commit 5338090dfa
+  Built by https://github.com/zhongfly/mpv-winbuild (2026-12-27-5338090dfa)
+
+libmpv-wrapper.dll
+  https://github.com/nini22P/libmpv-wrapper, version 0.1.1
+
+ffmpeg.exe (GPL version 3, see GPL-3.txt)
+  Source: https://github.com/FFmpeg/FFmpeg, version 9.1
+  Built by https://www.gyan.dev/ffmpeg/builds (essentials build)
+
+yt-dlp.exe (public domain, with parts under other licences)
+  https://github.com/yt-dlp/yt-dlp, version 2026.12.12
+
+vulkan-1.dll (Apache License 2.0, see VULKAN.txt)
+  https://github.com/KhronosGroup/Vulkan-Loader, version 1.4.370.0
+
+vcruntime140.dll
+  Part of the Microsoft Visual C++ Redistributable

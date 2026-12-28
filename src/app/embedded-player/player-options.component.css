@@ -1,0 +1,101 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 22rem;
+  max-width: calc(100cqw - 2.5rem);
+  padding: 0.4rem 0.5rem;
+  font-size: 0.9rem;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.2rem;
+}
+
+.setting > span {
+  flex: 1 0 auto;
+}
+
+hr {
+  margin: 0.15rem 0;
+  border-color: var(--line);
+  opacity: 1;
+}
+
+small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.counting {
+  color: var(--accent);
+}
+
+.setting input {
+  flex: 0 1 9.5rem;
+  min-width: 3rem;
+}
+
+output {
+  min-width: 3.4rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.choices,
+.steps {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(255, 244, 238, 0.07);
+}
+
+.steps output {
+  min-width: 5.5rem;
+  text-align: center;
+}
+
+button {
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: none;
+  font-size: 0.86rem;
+}
+
+button:hover {
+  background: rgba(255, 244, 238, 0.1);
+}
+
+.choices .on {
+  color: var(--on-accent);
+  background: var(--accent);
+  font-weight: 600;
+}
+
+/* The colours of subtitles */
+.colour i {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+}
+
+.reset {
+  align-self: flex-end;
+  margin-top: 0.25rem;
+  color: var(--accent);
+}
+
+.reset:disabled {
+  color: var(--faint);
+  background: none;
+}

@@ -1,0 +1,82 @@
+<div class="modal-header">
+  <h4 class="modal-title">
+    @switch (state) {
+      @case ("ask") { {{ source ? 'Refresh "' + source.name + '"?' : "Refresh your playlists?" }} }
+      @case ("working") { {{ source ? 'Refreshing "' + source.name + '"' : "Refreshing your playlists" }} }
+      @case ("done") { {{ failures.length > 0 ? "Not everything was refreshed" : "You're up to date" }} }
+    }
+  </h4>
+</div>
+<div class="modal-body">
+  @switch (state) {
+    @case ("ask") {
+      <p>This gets the newest channels, movies and series from your provider. Your favourites, history and hidden channels stay as they are.</p>
+      @if (blocked) {
+        <p class="note">Close the separate player window first.</p>
+      } @else if (recording) {
+        <p class="note">Your recording will stop. What has been recorded so far is kept.</p>
+      } @else if (player.sessions.length > 0) {
+        <p class="note">What you're watching will be closed.</p>
+      }
+    }
+    @case ("working") {
+      <div class="line">
+        <span aria-live="polite">{{ doing }}</span>
+        <output>{{ percent | number: "1.0-0" }}%</output>
+      </div>
+      <div class="track" role="progressbar" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100">
+        <span [style.width.%]="percent"></span>
+      </div>
+      <small>
+        @if (progress && progress.count > 1) {
+          Playlist {{ progress.place + 1 }} of {{ progress.count }}: {{ progress.name }}
+        } @else {
+          Nothing changes until this is finished.
+        }
+      </small>
+    }
+    @case ("done") {
+      @for (item of failures; track item.name) {
+        <div class="failure">
+          <strong>{{ item.name }}: {{ explanations[item.failure.problem].title }}</strong>
+          <p>{{ explanations[item.failure.problem].advice }} What you had before is still there.</p>
+          @if (item.failure.details) {
+            <details>
+              <summary>Details</summary>
+              <pre>{{ item.failure.details }}</pre>
+            </details>
+          }
+        </div>
+      }
+      <dl>
+        @for (section of sections; track section.type) {
+          <div>
+            <dt><app-icon [name]="section.icon"></app-icon>{{ section.name }}</dt>
+            <dd>{{ totals[section.type] || 0 | number }}</dd>
+            <dd class="change" [class.more]="getChange(section.type) > 0">
+              @if (getChange(section.type); as change) {
+                {{ change > 0 ? "+" : "" }}{{ change | number }}
+              } @else {
+                No change
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    }
+  }
+</div>
+<div class="modal-footer">
+  @switch (state) {
+    @case ("ask") {
+      <button class="btn btn-secondary" (click)="activeModal.close()">Not now</button>
+      <button class="btn btn-primary" [disabled]="blocked" (click)="start()" ngbAutofocus>Refresh</button>
+    }
+    @case ("working") {
+      <button class="btn btn-secondary" [disabled]="cancelling" (click)="cancel()">Cancel</button>
+    }
+    @case ("done") {
+      <button class="btn btn-primary" (click)="activeModal.close()">Done</button>
+    }
+  }
+</div>

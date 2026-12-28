@@ -1,11 +1,16 @@
 .player {
   position: fixed;
-  inset: 0;
   z-index: 1000;
+  container-type: size;
+  color: white;
+}
+
+.front {
+  z-index: 1001;
 }
 
 .loading {
-  background: black;
+  background: #0d0a0c;
 }
 
 .surface {
@@ -13,33 +18,235 @@
   inset: 0;
 }
 
+.movable {
+  cursor: move;
+}
+
 .message {
   position: absolute;
   top: 50%;
-  width: 100%;
-  text-align: center;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: max-content;
+  max-width: 88%;
+  padding: 0.6rem 1.1rem;
+  border-radius: 10px;
+  background: rgba(23, 19, 23, 0.82);
+  transform: translate(-50%, -50%);
   pointer-events: none;
+}
+
+.message i {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+
+/* What to do when the speaker can't reach this PC */
+.message.blocked {
+  z-index: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(88%, 26rem);
+  padding: 1rem 1.25rem;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.blocked span {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.blocked small {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.blocked button {
+  padding: 0.35rem 0.9rem;
+  border: 0;
+  border-radius: 8px;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-weight: 600;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 .bar {
   position: absolute;
-  left: 0;
   right: 0;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  transition: opacity 0.3s ease;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  transition: opacity 0.15s ease;
 }
 
 .top {
   top: 0;
-  background: linear-gradient(rgba(0, 0, 0, 0.75), transparent);
+  padding-bottom: 3rem;
+  background: linear-gradient(rgba(0, 0, 0, 0.72), transparent);
+  /* Its empty part doesn't block the video */
+  pointer-events: none;
+}
+
+.top .control {
+  pointer-events: auto;
+}
+
+/* Stays when the controls fade out */
+.recording-dot {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.1rem;
+  z-index: 1;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--recording);
+  /* So it also shows on a bright picture */
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.mini .recording-dot {
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 0.6rem;
+  height: 0.6rem;
+}
+
+.under-buttons:not(.controls-hidden) .recording-dot {
+  display: none;
+}
+
+/* Below the other things in this corner, and also there when the controls are hidden */
+.new-volume {
+  position: absolute;
+  top: 4.25rem;
+  right: 1rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(23, 19, 23, 0.82);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.new-volume.shown {
+  opacity: 1;
+  transition-duration: 0.08s;
+}
+
+.new-volume app-icon {
+  font-size: 1.15rem;
+}
+
+.new-volume i {
+  width: 6rem;
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: linear-gradient(var(--accent), var(--accent)) 0 / var(--filled) 100% no-repeat rgba(255, 255, 255, 0.22);
+}
+
+.new-volume b {
+  /* The same width for every number, so nothing jumps */
+  min-width: 3.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mini .new-volume {
+  display: none;
+}
+
+/* Above the controls, and lower when those are hidden */
+.offers {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 7.25rem;
+  z-index: 1;
+  transition: bottom 0.15s ease;
+}
+
+.controls-hidden .offers {
+  bottom: 2rem;
+}
+
+.offers button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 1.2rem;
+  border: 0;
+  border-radius: 10px;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  font-weight: 600;
+}
+
+.offers button:hover {
+  filter: brightness(1.1);
+}
+
+.resumed {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.45rem 0.5rem 0.45rem 1.1rem;
+  border-radius: 10px;
+  background: rgba(23, 19, 23, 0.88);
+  font-variant-numeric: tabular-nums;
+}
+
+.resumed button {
+  padding: 0.4rem 0.9rem;
+  border-radius: 7px;
+  box-shadow: none;
+  font-size: 0.92rem;
+}
+
+/* Two classes, to win from the orange buttons */
+.resumed .dismiss {
+  margin-left: -0.6rem;
+  padding: 0.4rem;
+  color: var(--muted);
+  background: none;
+}
+
+.resumed .dismiss:hover {
+  color: white;
+}
+
+/* The buttons of the whole window are in this corner */
+.under-buttons .top {
+  padding-right: 10rem;
 }
 
 .bottom {
   bottom: 0;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+  flex-wrap: wrap;
+  padding-top: 3rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
 }
 
 .controls-hidden {
@@ -51,10 +258,41 @@
   pointer-events: none;
 }
 
+.controls-hidden .bar * {
+  pointer-events: none;
+}
+
+.logo {
+  flex-shrink: 0;
+  max-width: 5rem;
+  height: 2.25rem;
+  margin-left: 0.5rem;
+  object-fit: contain;
+  /* Keeps dark logos readable */
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55));
+}
+
 .title {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+  margin-left: 0.5rem;
   white-space: nowrap;
+}
+
+.title strong {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font: 600 1.1rem/1.4 var(--heading);
+  text-overflow: ellipsis;
+}
+
+.title span {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  text-overflow: ellipsis;
 }
 
 .spacer {
@@ -63,36 +301,46 @@
 
 .control {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  flex-shrink: 0;
-  height: 2.75rem;
   min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   color: white;
-  background: rgba(32, 33, 36, 0.7);
+  background: transparent;
+  font-size: 1.12rem;
 }
 
-.control.text {
-  padding: 0 0.9rem;
+.control.words {
+  padding: 0 0.9rem 0 0.7rem;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
-.control:hover,
+.control:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.control:disabled {
+  opacity: 0.55;
+}
+
 .control.on {
-  background: #495057;
+  color: var(--accent);
 }
 
-.control svg {
-  width: 1.5rem;
-  height: 1.5rem;
+.large {
+  font-size: 1.35rem;
+}
+
+.skip {
+  width: 1.7rem;
+  height: 1.7rem;
   fill: currentColor;
-}
-
-.control svg.skip {
-  width: 2rem;
-  height: 2rem;
 }
 
 .skip text {
@@ -102,8 +350,62 @@
 }
 
 .volume {
-  width: 8rem;
+  width: 7rem;
   min-width: 3rem;
+  margin-right: 0.5rem;
+}
+
+.timeline {
+  flex: 0 0 100%;
+  margin-bottom: 0.25rem;
+}
+
+.live,
+.ahead,
+.time {
+  flex-shrink: 0;
+  padding: 0 0.6rem;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ahead {
+  padding-left: 0;
+}
+
+.ahead,
+.time span {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.live::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--recording);
+}
+
+.behind {
+  color: var(--accent);
+}
+
+.record app-icon {
+  color: var(--recording);
+}
+
+.recording {
+  background: var(--recording);
+}
+
+.recording app-icon {
+  color: white;
+}
+
+.recording:hover {
+  background: #e5443b;
 }
 
 .menu-holder {
@@ -116,58 +418,130 @@
   bottom: 3.25rem;
   display: flex;
   flex-direction: column;
-  min-width: 10rem;
-  max-height: 50vh;
+  min-width: 11rem;
+  max-height: 65cqh;
   overflow-y: auto;
-  padding: 0.4rem;
-  border-radius: 8px;
-  background: #292b2c;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--raised);
 }
 
 .menu button {
-  padding: 0.5rem 0.75rem;
+  padding: 0.45rem 0.7rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   color: white;
   background: transparent;
+  font-size: 0.92rem;
   text-align: left;
   white-space: nowrap;
 }
 
 .menu button:hover {
-  background: #495057;
+  background: var(--raised-hover);
 }
 
 .menu .selected {
-  background: #0d6efd;
+  color: var(--accent);
 }
 
-.control:disabled {
-  opacity: 0.4;
-}
-
-.live {
+/* Not smaller than its texts, so it scrolls instead */
+.menu > * {
   flex-shrink: 0;
-  padding: 0 0.5rem;
 }
 
-.live::before {
-  content: "";
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-right: 0.4rem;
-  border-radius: 50%;
-  background: red;
+.menu hr {
+  margin: 0.35rem 0.5rem;
+  border-color: var(--line);
+  opacity: 1;
 }
 
-/* Leaves room for every button in a small window */
-@media screen and (max-width: 767px) {
-  .bottom {
-    flex-wrap: wrap;
+/* Too much for the corner */
+.mini .blocked small,
+.mini .blocked button {
+  display: none;
+}
+
+/* In the corner only the essentials fit: close, play and sound */
+.mini {
+  outline: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.shared.mini .bar {
+  display: none;
+}
+
+.mini .surface {
+  cursor: pointer;
+}
+
+.mini .bar {
+  padding: 0.35rem;
+}
+
+/* Gone as soon as the mouse leaves it */
+.mini:not(.loading):not(:hover):not(:has(:focus-visible)) .bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mini .volume,
+.mini .menu-holder,
+.mini .record:not(.recording),
+.mini .live,
+.mini .ahead,
+.mini .time,
+.mini .next,
+.mini .behind,
+.mini .title span,
+.mini .logo,
+.mini .full {
+  display: none;
+}
+
+.mini .control {
+  min-width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* A small window, or one that is shared */
+@container (max-width: 860px) {
+  .volume {
+    width: 4.5rem;
   }
 
+  .label {
+    display: none;
+  }
+
+  .recording.words,
+  .full.words {
+    padding: 0;
+  }
+}
+
+@container (max-width: 720px) {
+  .bar {
+    gap: 0;
+    padding-inline: 0.5rem;
+  }
+
+  .control {
+    min-width: 2.4rem;
+  }
+}
+
+@container (max-width: 620px) {
   .volume {
-    width: 5rem;
+    width: 3.5rem;
+  }
+}
+
+@container (max-width: 460px) {
+  .volume,
+  .live,
+  .ahead {
+    display: none;
   }
 }

@@ -1,0 +1,115 @@
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from "@angular/core";
+import { invoke } from "@tauri-apps/api/core";
+import { debounceTime, merge, Subscription } from "rxjs";
+import { ChannelActionsService } from "../channel-actions.service";
+import { GuideService } from "../guide/guide.service";
+import { MemoryService } from "../memory.service";
+import { Channel } from "../models/channel";
+import { Filters } from "../models/filters";
+import { MediaType } from "../models/mediaType";
+import { HOME_ROWS, HomeRow, showsHomeRow } from "../models/settings";
+import { ViewMode } from "../models/viewMode";
+import { VpnService } from "../vpn/vpn.service";
+import { EditHomeModalComponent } from "./edit-home-modal.component";
+
+const MAX_RECENT = 12;
+/** What was just watched has to be saved first. */
+const RELOAD_AFTER_MS = 400;
+
+/** The page the app opens on: what to go on with, your channels, and what is popular. */
+@Component({
+  selector: "app-dashboard",
+  templateUrl: "./dashboard.component.html",
+  styleUrl: "./dashboard.component.css",
+})
+export class DashboardComponent implements OnInit, OnDestroy {
+  readonly mediaType = MediaType;
+  readonly viewMode = ViewMode;
+  @Input({ required: true }) sourceIds: number[] = [];
+  @Output() open = new EventEmitter<Channel>();
+  @Output() guide = new EventEmitter<Channel>();
+  @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
+  /** All favourite channels, or all channels in the history. */
+  @Output() seeAll = new EventEmitter<ViewMode>();
+  @Output() seeChannels = new EventEmitter<void>();
+  favorites: Channel[] = [];
+  /** Without the favourites, as those are right above. */
+  recent: Channel[] = [];
+  loaded = false;
+  /** The first row knows whether it's there. Until then the rest waits, so nothing jumps down. */
+  continueLoaded = false;
+  private request = 0;
+  private subscription?: Subscription;
+
+  constructor(
+    public vpn: VpnService,
+    private actions: ChannelActionsService,
+    private guides: GuideService,
+    private memory: MemoryService,
+  ) {}
+
+  shows(row: HomeRow): boolean {
+    return showsHomeRow(this.memory.Settings, row);
+  }
+
+  get allHidden(): boolean {
+    return !HOME_ROWS.some((x) => this.shows(x.id));
+  }
+
+  edit() {
+    const modal = this.actions.openModal(EditHomeModalComponent, "EditHomeModal", { backdrop: true, size: "md", scrollable: true });
+    // The channels of a row are only looked up when it's on.
+    modal.componentInstance.changed.subscribe(() => this.load());
+  }
+
+  ngOnInit() {
+    this.load();
+    this.subscription = merge(this.actions.watched, this.actions.starred, this.memory.Refresh)
+      .pipe(debounceTime(RELOAD_AFTER_MS))
+      .subscribe(() => this.load());
+  }
+
+  ngOnDestroy() {
+    this.request++;
+    this.subscription?.unsubscribe();
+  }
+
+  get warning(): string | undefined {
+    if (this.vpn.state === "failing") return "The VPN isn't connected. Nothing plays until it's back, or until you turn it off.";
+    if (this.vpn.exposed) return "The VPN is on, but websites still see your normal address.";
+    return undefined;
+  }
+
+  private async load() {
+    const request = ++this.request;
+    const [favorites, watched] = await Promise.all([
+      this.shows("favorites") ? this.find(ViewMode.Favorites) : [],
+      this.shows("recent") ? this.find(ViewMode.History) : [],
+    ]);
+    if (request !== this.request) return;
+    const starred = new Set(favorites.map((x) => x.id));
+    this.favorites = favorites;
+    this.recent = watched.filter((x) => !starred.has(x.id)).slice(0, MAX_RECENT);
+    this.loaded = true;
+    this.guides.show([...this.favorites, ...this.recent]);
+  }
+
+  private async find(view: ViewMode): Promise<Channel[]> {
+    const { favorites_sort, default_sort } = this.memory.Settings;
+    const filters: Filters = {
+      source_ids: this.sourceIds,
+      media_types: [MediaType.livestream],
+      view_type: view,
+      page: 1,
+      sort: favorites_sort ?? default_sort,
+      use_keywords: false,
+    };
+    try {
+      return await invoke<Channel[]>("search", { filters });
+    } catch (e) {
+      // The other rows work without.
+      console.error(e);
+      return [];
+    }
+  }
+}

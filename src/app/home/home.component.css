@@ -1,144 +1,272 @@
-.settings {
-  position: absolute;
-  top: 2%;
-  right: 2%;
-  height: 2.5rem;
-  width: 2.5rem;
-  cursor: pointer;
-  transition: transform 0.3s ease;
+:host {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  min-height: 100vh;
 }
 
-.settings:hover {
-  transform: scale(125%) rotate(360deg);
+/* Narrow, so there is still plenty of room for the channels */
+:host(.with-guide) {
+  grid-template-columns: 15.5rem minmax(0, 1fr) clamp(15rem, 22vw, 20rem);
 }
 
-.reserve-settings-space {
-  margin-top: 2rem;
+app-sidebar {
+  grid-area: 1 / 1;
 }
 
-@media screen and (max-width: 767px) {
-  .reserve-settings-space {
-    margin-top: 5rem;
-  }
+main {
+  grid-area: 1 / 2;
+  min-width: 0;
 }
 
-.filterBox {
-  border-radius: 10px;
-  padding: 10px;
-  background-color: #343a40;
-  display: block;
-  width: fit-content;
+app-guide-panel {
+  grid-area: 1 / 3;
 }
 
-.form-check {
-  margin-bottom: 0 !important;
+.list {
+  padding: 0 1.75rem 2.5rem;
 }
 
-.clickable {
-  cursor: pointer;
-}
-
-.go-back-arrow {
-  height: 2.5rem;
-  width: 2.5rem;
-  transition: transform 0.3s ease;
-}
-
-.go-back-arrow:hover {
-  transform: scale(125%);
-}
-
-.keyword-search-icon {
-  height: 1.75rem;
-  width: 1.75rem;
-  position: absolute;
-  right: 3rem;
-  top: 50%;
-  transform: translateY(-50%);
-  cursor: pointer;
-  transition: transform 0.5s ease;
-}
-
-.keyword-search-icon:hover {
-  transform: translateY(-50%) scale(1.1);
-}
-
-.reload-icon {
-  height: 1.75rem;
-  width: 1.75rem;
-  position: absolute;
-  right: 8rem;
-  top: 50%;
-  transform: translateY(-50%);
-  cursor: pointer;
-  transition: transform 0.5s ease;
-}
-
-.reload-icon:hover {
-  transform: translateY(-50%) rotate(360deg) scale(1.1);
-}
-
-.search-box {
-  position: relative;
-  transition: all 0.3s ease;
-}
-
-.scroll-to-top {
-  position: fixed;
-  bottom: 2rem;
-  right: 2rem;
-  width: 3rem;
-  height: 3rem;
-  background-color: #0d6efd;
-  border-radius: 50%;
+header {
+  container-type: inline-size;
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
-  justify-content: center;
+  /* The search box and buttons go below the title when there is no room next to it */
+  flex-wrap: wrap;
   align-items: center;
-  cursor: pointer;
-  z-index: 1000;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  transition: transform 0.2s ease, background-color 0.2s;
-  animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  gap: 0.6rem 0.75rem;
+  margin: 0 -1.75rem;
+  padding: 1.1rem 1.75rem;
+  /* The same as the part of the page behind it */
+  background: var(--page) 0 0 / 100% 100vh no-repeat;
 }
 
-.scroll-to-top:hover {
-  transform: scale(1.1);
-  background-color: #0b5ed7;
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
 }
 
-.scroll-to-top svg {
-  width: 2rem;
-  height: 2rem;
-  color: white;
+h1 {
+  margin: 0;
+  overflow: hidden;
+  font: 600 1.6rem/1.3 var(--heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@keyframes popIn {
-  0% {
-    transform: scale(0);
+/* Everything else makes room for it. Only the long name of a category may be cut off. */
+.whole {
+  flex-shrink: 0;
+}
+
+.count {
+  align-self: baseline;
+  margin-top: 0.72rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.to-categories {
+  flex-shrink: 0;
+  height: 2.5rem;
+  margin-left: 0.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--box);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.to-categories:hover {
+  background: var(--box-hover);
+}
+
+.tools {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 2.6rem;
+  width: clamp(9rem, 24vw, 21rem);
+  height: 2.5rem;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--box);
+  cursor: text;
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  background: none;
+  text-overflow: ellipsis;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.search button {
+  display: flex;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+}
+
+.search button:hover {
+  color: var(--text);
+}
+
+.switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--box);
+}
+
+.switch button {
+  display: flex;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  background: none;
+}
+
+.switch button:hover {
+  color: var(--text);
+}
+
+.switch .current {
+  color: var(--accent);
+  background: var(--box-hover);
+}
+
+.tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: 0.4rem 0 0.7rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  background: none;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.all {
+  margin: 0 0 1.1rem;
+  padding-top: 1.3rem;
+  border-top: 1px solid var(--line);
+  font: 600 1.15rem/1.3 var(--heading);
+}
+
+.hint {
+  align-self: center;
+  margin-left: auto;
+  padding-bottom: 0.3rem;
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
+.tabs .current {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.9rem;
+}
+
+.tiles.posters {
+  grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr));
+  gap: 1.5rem 1.15rem;
+}
+
+.tiles,
+app-timeline {
+  transition: opacity 0.15s;
+}
+
+.outdated {
+  opacity: 0.35;
+}
+
+.empty {
+  padding: 18vh 1rem 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty p {
+  margin-bottom: 1.25rem;
+}
+
+.empty button + button {
+  margin-left: 0.6rem;
+}
+
+/* By the width of the heading itself, as the EPG can be next to it */
+@container (max-width: 640px) {
+  .count {
+    display: none;
+  }
+}
+
+@container (max-width: 520px) {
+  .search {
+    flex: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  :host {
+    grid-template-columns: 4rem minmax(0, 1fr);
   }
 
-  100% {
-    transform: scale(1);
+  :host(.with-guide) {
+    grid-template-columns: 4rem minmax(0, 1fr) 15rem;
   }
-}
 
-.bulk-action-icon {
-  height: 1.75rem;
-  width: 1.75rem;
-  position: absolute;
-  right: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  cursor: pointer;
-  transition: transform 0.5s ease;
-}
+  .list {
+    padding-inline: 1rem;
+  }
 
-.bulk-action-icon:hover {
-  transform: translateY(-50%) scale(1.1);
-}
-
-.bulk-action-icon.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
+  header {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
 }

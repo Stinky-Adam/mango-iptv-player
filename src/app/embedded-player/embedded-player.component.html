@@ -1,69 +1,279 @@
-<div class="player" [class.loading]="!ready" [class.controls-hidden]="!controlsVisible">
-  <div class="surface" (click)="closeMenu()" (dblclick)="setFullscreen(!fullscreen)"></div>
-  <div *ngIf="!ready" class="message">Opening {{ channel.name }}...</div>
+<div
+  class="player"
+  [class.loading]="!ready"
+  [class.controls-hidden]="!controlsVisible"
+  [class.mini]="player.mini"
+  [class.shared]="player.multiview"
+  [class.front]="area.front"
+  [class.under-buttons]="player.multiview && !player.mini && area.y < 0.05 && area.x + area.width > 0.95"
+  [style.left.%]="area.x * 100"
+  [style.top.%]="area.y * 100"
+  [style.width.%]="area.width * 100"
+  [style.height.%]="area.height * 100"
+>
+  <div
+    class="surface"
+    [class.movable]="isInset && !player.mini"
+    (pointerdown)="onSurfacePointerDown($event)"
+    (click)="onSurfaceClick()"
+    (dblclick)="onSurfaceDoubleClick()"
+    [title]="player.mini ? 'Click to make it large again' : player.active !== session ? 'Click to use the keyboard on this one' : ''"
+  ></div>
+  @if (!ready) {
+    <div class="message"><i></i>Opening {{ name.title }}</div>
+  } @else if (reconnecting) {
+    <div class="message"><i></i>Connection lost. Reconnecting</div>
+  } @else if (buffering) {
+    <div class="message"><i></i>Buffering</div>
+  } @else if (casting) {
+    @if (casting.news?.phase === "blocked") {
+      <div class="message blocked">
+        <span><i></i>Waiting for {{ casting.speaker.name }} to reach this PC</span>
+        <small>If Windows asks about MangoIPTV, tick both boxes and choose Allow access. No question? Then allow it yourself.</small>
+        <button (click)="speakers.openFirewall()">Open Windows' firewall</button>
+      </div>
+    } @else if (casting.news?.phase !== "playing") {
+      <div class="message"><i></i>{{ casting.news ? "Starting the sound on" : "Connecting to" }} {{ casting.speaker.name }}</div>
+    }
+  }
+
+  @if (session.recording) {
+    <!-- Only on the screen: a recording is what the provider sends, without anything on top. -->
+    <span class="recording-dot" title="Recording"></span>
+  }
+
+  @if (ready) {
+    <div class="new-volume" [class.shown]="volumeShown" [style.--filled]="(muted ? 0 : (volume ?? 100)) + '%'" aria-hidden="true">
+      <app-icon [name]="muted || volume === 0 ? 'mute' : 'volume'"></app-icon>
+      <i></i>
+      <b>{{ muted ? "Muted" : (volume ?? 100) + "%" }}</b>
+    </div>
+  }
+
+  @if (ready && !live && !player.mini && !session.trim) {
+    <!-- Also there when the controls are hidden -->
+    <div class="offers">
+      @if (skippable; as part) {
+        <button (click)="skipPart(part.end)">{{ part.name }}<app-icon name="right"></app-icon></button>
+      } @else if (atCredits) {
+        <button (click)="nextEpisode()"><app-icon name="play"></app-icon>Next episode</button>
+      } @else if (resumedAt) {
+        <div class="resumed">
+          Continued from {{ formatTime(resumedAt) }}
+          <button (click)="startOver()">Start again</button>
+          <button class="dismiss" title="Close" aria-label="Close" (click)="resumedAt = undefined"><app-icon name="close"></app-icon></button>
+        </div>
+      }
+    </div>
+  }
 
   <div class="bar top">
-    <button class="control text" (click)="stop()" [disabled]="stopping">
-      <svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" /></svg>
-      Stop and go back
-    </button>
-    <div class="title">{{ channel.name }}</div>
+    <button class="control words" (click)="stop()" [disabled]="stopping"><app-icon name="back"></app-icon>Close</button>
+    @if (logo) {
+      <img class="logo" [src]="logo | picture" alt="" draggable="false" (error)="logo = undefined" />
+    }
+    <div class="title">
+      <strong>{{ name.title }}</strong>
+      @if (programme) {
+        <span>{{ programme }}</span>
+      }
+    </div>
   </div>
 
-  <div class="bar bottom" *ngIf="ready">
-    <button class="control" (click)="togglePause()" [attr.aria-label]="paused ? 'Play' : 'Pause'" [title]="paused ? 'Play' : 'Pause'">
-      <svg viewBox="0 0 24 24">
-        <path *ngIf="paused" d="M8 5v14l11-7z" />
-        <path *ngIf="!paused" d="M6 5h4v14H6zM14 5h4v14h-4z" />
-      </svg>
-    </button>
+  @if (ready && detailsOpen && !player.mini) {
+    <app-stream-details [session]="session" (close)="detailsOpen = false"></app-stream-details>
+  }
 
-    <button class="control" (click)="skip(-skipSeconds)" [disabled]="rewindable < 2" aria-label="Back 10 seconds" title="Back 10 seconds (left arrow)">
-      <svg class="skip" viewBox="0 0 24 24">
-        <path d="M12 4V0L6.5 5.5 12 11V7a7 7 0 1 1-7 7H2a10 10 0 1 0 10-10z" />
-        <text x="12" y="16.8">{{ skipSeconds }}</text>
-      </svg>
-    </button>
-    <button class="control" (click)="skip(skipSeconds)" [disabled]="delay === 0" aria-label="Forward 10 seconds" title="Forward 10 seconds (right arrow)">
-      <svg class="skip" viewBox="0 0 24 24">
-        <path transform="matrix(-1 0 0 1 24 0)" d="M12 4V0L6.5 5.5 12 11V7a7 7 0 1 1-7 7H2a10 10 0 1 0 10-10z" />
-        <text x="12" y="16.8">{{ skipSeconds }}</text>
-      </svg>
-    </button>
-    <button *ngIf="delay > 0" class="control text" (click)="backToLive()" title="Back to live">-{{ formatDelay(delay) }} Go live</button>
-    <div *ngIf="delay === 0" class="live">Live</div>
+  @if (ready) {
+    <div class="bar bottom">
+      @if (session.trim && !player.mini) {
+        <app-trim-bar [session]="session" [position]="position" [duration]="duration" [paused]="paused" (cancel)="stop()"></app-trim-bar>
+      } @else if (!player.mini && !live && seekable && duration > 0) {
+        <input
+          class="timeline"
+          type="range"
+          min="0"
+          step="1"
+          aria-label="Position"
+          [max]="duration"
+          [value]="position"
+          [style.--filled]="(position / duration) * 100 + '%'"
+          (input)="onTimelineInput($event)"
+          (change)="onTimelineChange()"
+        />
+      }
 
-    <button class="control" (click)="toggleMute()" [attr.aria-label]="muted ? 'Unmute' : 'Mute'" [title]="muted ? 'Unmute' : 'Mute'">
-      <svg viewBox="0 0 24 24">
-        <path d="M3 9v6h4l5 5V4L7 9z" />
-        <path *ngIf="!muted" d="M14 8v8a4.5 4.5 0 0 0 0-8zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
-        <path *ngIf="muted" d="M21 9.4 19.6 8 17.5 10.1 15.4 8 14 9.4l2.1 2.1L14 13.6l1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4-2.1-2.1z" />
-      </svg>
-    </button>
-    <input class="volume" type="range" min="0" max="100" step="1" aria-label="Volume" title="Volume (up and down arrows)" [value]="volume ?? 100" (input)="onVolumeSlider($event)" />
+      <button class="control" (click)="togglePause()" [attr.aria-label]="paused ? 'Play' : 'Pause'" [title]="paused ? 'Play' : 'Pause'">
+        <app-icon class="large" [name]="paused ? 'play' : 'pause'"></app-icon>
+      </button>
+      @if (canGoBack) {
+        <button class="control" (click)="skip(-skipSeconds)" aria-label="Back 10 seconds" title="Back 10 seconds (left arrow)">
+          <svg class="skip" viewBox="0 0 24 24">
+            <path d="M12 4V0L6.5 5.5 12 11V7a7 7 0 1 1-7 7H2a10 10 0 1 0 10-10z" />
+            <text x="12" y="16.8">{{ skipSeconds }}</text>
+          </svg>
+        </button>
+      }
+      @if (!live || canCatchUp) {
+        <button class="control" (click)="skip(skipSeconds)" aria-label="Forward 10 seconds" title="Forward 10 seconds (right arrow)">
+          <svg class="skip" viewBox="0 0 24 24">
+            <path transform="matrix(-1 0 0 1 24 0)" d="M12 4V0L6.5 5.5 12 11V7a7 7 0 1 1-7 7H2a10 10 0 1 0 10-10z" />
+            <text x="12" y="16.8">{{ skipSeconds }}</text>
+          </svg>
+        </button>
+      }
 
-    <div class="spacer"></div>
+      <button
+        class="control"
+        (click)="toggleMute()"
+        [attr.aria-label]="muted ? 'Unmute' : 'Mute'"
+        [title]="muted ? 'Unmute' : 'Mute'"
+      >
+        <app-icon [name]="muted ? 'mute' : 'volume'"></app-icon>
+      </button>
+      <input
+        class="volume"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        aria-label="Volume"
+        [title]="casting?.news?.fixed ? 'This speaker only has the volume button of what it\'s connected to' : 'Volume' + (casting ? ' of ' + casting.speaker.name : '') + ' (mouse wheel, or up and down arrows)'"
+        [disabled]="volume === undefined || !!casting?.news?.fixed"
+        [value]="volume ?? 100"
+        [style.--filled]="(muted ? 0 : (volume ?? 100)) + '%'"
+        (input)="onVolumeSlider($event)"
+      />
 
-    <div class="menu-holder" *ngIf="subtitleTracks.length > 0">
-      <button class="control text" [class.on]="subtitlesOn" (click)="toggleMenu('sub')" [attr.aria-expanded]="openMenu === 'sub'">Subtitles</button>
-      <div class="menu" *ngIf="openMenu === 'sub'">
-        <button [class.selected]="!subtitlesOn" (click)="chooseSubtitle()">Off</button>
-        <button *ngFor="let track of subtitleTracks; let i = index" [class.selected]="track.selected" (click)="chooseSubtitle(track)">{{ trackLabel(track, i) }}</button>
+      @if (live && canCatchUp) {
+        <button class="control words behind" (click)="backToLive()" title="Skip ahead as close to live as this channel can play smoothly">Go live</button>
+      } @else if (live) {
+        <div class="live">Live</div>
+      } @else {
+        <div class="time">
+          {{ formatTime(position) }}
+          @if (duration > 0) {
+            <span>/ {{ formatTime(duration) }}</span>
+          }
+        </div>
+      }
+
+      @if (live) {
+        <div class="ahead" [title]="behind + ' seconds of video are ready ahead of where you are watching'">{{ behind }}s<span class="label"> buffered</span></div>
+      }
+
+      <div class="spacer"></div>
+
+      @if (hasNext) {
+        <button class="control words next" (click)="nextEpisode()">Next episode</button>
+      }
+      @if (live) {
+        <button
+          class="control record"
+          [class.words]="session.recording || session.saving"
+          [class.recording]="session.recording"
+          [disabled]="session.saving"
+          [attr.aria-label]="session.recording ? 'Stop recording' : 'Record'"
+          [title]="session.recording ? 'Stop recording' : session.saving ? 'The recording is being saved' : 'Record'"
+          (click)="player.toggleRecording(session)"
+        >
+          <app-icon [name]="session.recording ? 'stop' : 'record'"></app-icon>
+          @if (session.recording) {
+            <span class="label">Stop recording</span>
+          } @else if (session.saving) {
+            <span class="label">Saving</span>
+          }
+        </button>
+      }
+
+      @if (subtitleTracks.length > 0) {
+        <div class="menu-holder">
+          <button class="control" [class.on]="subtitlesOn" aria-label="Subtitles" title="Subtitles" (click)="toggleMenu('sub')" [attr.aria-expanded]="openMenu === 'sub'">
+            <app-icon name="subtitles"></app-icon>
+          </button>
+          @if (openMenu === "sub") {
+            <div class="menu">
+              <button [class.selected]="!subtitlesOn" (click)="chooseSubtitle()">No subtitles</button>
+              @for (track of subtitleTracks; track track.id; let i = $index) {
+                <button [class.selected]="track.selected" (click)="chooseSubtitle(track)">{{ trackLabel(track, i) }}</button>
+              }
+              @if (subtitlesOn) {
+                <hr />
+                <app-subtitle-options [session]="session"></app-subtitle-options>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (audioTracks.length > 1) {
+        <div class="menu-holder">
+          <button class="control" aria-label="Audio" title="Audio" (click)="toggleMenu('audio')" [attr.aria-expanded]="openMenu === 'audio'">
+            <app-icon name="audio"></app-icon>
+          </button>
+          @if (openMenu === "audio") {
+            <div class="menu">
+              @for (track of audioTracks; track track.id; let i = $index) {
+                <button [class.selected]="track.selected" (click)="chooseAudio(track)">{{ trackLabel(track, i) }}</button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (!session.trim) {
+        <div class="menu-holder">
+          <button
+            class="control"
+            [class.on]="casting"
+            aria-label="Cast the sound"
+            [title]="casting ? 'The sound is on ' + casting.speaker.name : 'Play the sound on a speaker'"
+            (click)="toggleMenu('speakers')"
+            [attr.aria-expanded]="openMenu === 'speakers'"
+          >
+            <app-icon name="cast"></app-icon>
+          </button>
+          @if (openMenu === "speakers") {
+            <div class="menu">
+              <app-speaker-menu [session]="session" [title]="name.title" (chosen)="closeMenu()"></app-speaker-menu>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="menu-holder">
+        <button class="control" aria-label="Settings" title="Settings" (click)="toggleMenu('options')" [attr.aria-expanded]="openMenu === 'options'">
+          <app-icon name="settings"></app-icon>
+        </button>
+        @if (openMenu === "options") {
+          <div class="menu">
+            <app-player-options [session]="session" [live]="live" [casting]="!!casting" [details]="detailsOpen" (detailsChange)="showDetails($event)"></app-player-options>
+          </div>
+        }
       </div>
-    </div>
 
-    <div class="menu-holder" *ngIf="audioTracks.length > 1">
-      <button class="control text" (click)="toggleMenu('audio')" [attr.aria-expanded]="openMenu === 'audio'">Audio</button>
-      <div class="menu" *ngIf="openMenu === 'audio'">
-        <button *ngFor="let track of audioTracks; let i = index" [class.selected]="track.selected" (click)="chooseAudio(track)">{{ trackLabel(track, i) }}</button>
-      </div>
+      @if (!player.multiview) {
+        @if (live) {
+          <button class="control words full" [class.on]="player.guide" aria-label="EPG" [title]="player.guide ? 'Close the TV guide' : 'TV guide of this channel, next to the video'" (click)="toggleGuide()" [attr.aria-expanded]="player.guide">
+            <app-icon name="guide"></app-icon><span class="label">EPG</span>
+          </button>
+        }
+        @if (!player.guide && !session.trim) {
+          <button class="control full" aria-label="Multiview" title="Multiview: watch a second channel next to this one" (click)="chooseSecond()">
+            <app-icon name="multiview"></app-icon>
+          </button>
+          <button class="control full" aria-label="Mini player" title="Mini player: keep watching in the corner while you browse" (click)="shrink()">
+            <app-icon name="mini"></app-icon>
+          </button>
+        }
+        <button
+          class="control full"
+          [attr.aria-label]="player.fullscreen ? 'Leave full screen' : 'Full screen'"
+          [title]="player.fullscreen ? 'Leave full screen (Esc)' : 'Full screen (F)'"
+          (click)="toggleFullscreen()"
+        >
+          <app-icon [name]="player.fullscreen ? 'window' : 'fullscreen'"></app-icon>
+        </button>
+      }
     </div>
-
-    <button class="control" (click)="setFullscreen(!fullscreen)" [attr.aria-label]="fullscreen ? 'Exit full screen' : 'Full screen'" [title]="fullscreen ? 'Exit full screen (Esc)' : 'Full screen (F)'">
-      <svg viewBox="0 0 24 24">
-        <path *ngIf="!fullscreen" d="M7 14H5v5h5v-2H7zM5 10h2V7h3V5H5zM17 17h-3v2h5v-5h-2zM14 5v2h3v3h2V5z" />
-        <path *ngIf="fullscreen" d="M5 16h3v3h2v-5H5zM8 8H5v2h5V5H8zM14 19h2v-3h3v-2h-5zM16 8V5h-2v5h5V8z" />
-      </svg>
-    </button>
-  </div>
+  }
 </div>

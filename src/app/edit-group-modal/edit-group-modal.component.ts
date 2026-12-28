@@ -38,7 +38,7 @@ export class EditGroupModalComponent {
     try {
       this.sanitize();
       await invoke("edit_custom_group", { group: this.group });
-      this.error.success("Successfully updated category");
+      this.error.success("The category has been changed");
       this.memory.Refresh.next(true);
       this.activeModal.close("close");
     }
@@ -51,7 +51,7 @@ export class EditGroupModalComponent {
     try {
       this.sanitize();
       await invoke("add_custom_group", { group: this.group })
-      this.error.success("Successfully added category");
+      this.error.success("The category has been added");
       this.memory.RefreshSources.next(true);
       this.activeModal.close("close");
     }

@@ -1,0 +1,65 @@
+@if (split; as line) {
+  <div
+    class="divider"
+    [class.columns]="line.kind === 'columns'"
+    [class.rows]="line.kind === 'rows'"
+    [style.left.%]="line.kind === 'columns' ? line.split * 100 : 0"
+    [style.top.%]="line.kind === 'rows' ? line.split * 100 : 0"
+    title="Drag to resize. Double-click to make both the same size"
+    (pointerdown)="dragDivider($event)"
+    (dblclick)="makeEven()"
+  ></div>
+}
+
+@if (inset; as area) {
+  @for (corner of corners; track $index) {
+    <div
+      class="corner"
+      [class.falling]="corner.right === corner.bottom"
+      [style.left.%]="(area.x + (corner.right ? area.width : 0)) * 100"
+      [style.top.%]="(area.y + (corner.bottom ? area.height : 0)) * 100"
+      title="Drag to resize"
+      (pointerdown)="dragCorner($event, corner)"
+    ></div>
+  }
+}
+
+<div class="shared" [class.gone]="!visible">
+  <button [class.on]="menuOpen" title="Change how the two are shown" aria-label="Layout" (click)="toggleMenu()">
+    <app-icon name="multiview"></app-icon>
+  </button>
+  <button title="Keep watching in the corner while you browse" aria-label="Mini player" (click)="player.setMini(true)">
+    <app-icon name="mini"></app-icon>
+  </button>
+  <button
+    [title]="player.fullscreen ? 'Leave full screen (Esc)' : 'Full screen (F)'"
+    [attr.aria-label]="player.fullscreen ? 'Leave full screen' : 'Full screen'"
+    (click)="player.setFullscreen(!player.fullscreen)"
+  >
+    <app-icon [name]="player.fullscreen ? 'window' : 'fullscreen'"></app-icon>
+  </button>
+  @if (menuOpen) {
+    <div class="menu">
+      <div class="layouts">
+        @for (named of layouts; track named.name) {
+          <button class="layout" [title]="named.name" [attr.aria-label]="named.name" (click)="chooseLayout(named)">
+            @for (area of getPreview(named); track $index) {
+              <span
+                [style.left.%]="area.x * 100"
+                [style.top.%]="area.y * 100"
+                [style.width.%]="area.width * 100"
+                [style.height.%]="area.height * 100"
+              ></span>
+            }
+          </button>
+        }
+      </div>
+      <button class="entry" (click)="swap()">Swap the two</button>
+      @for (session of player.sessions; track session.id) {
+        <button class="entry" (click)="player.startChoosing(session)">
+          <span>Change {{ session.channel.name }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>

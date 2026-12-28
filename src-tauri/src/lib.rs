@@ -2,7 +2,7 @@
 use anyhow::Context;
 use anyhow::Error;
 
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Mutex;
 use types::{
     AppState, Channel, CustomChannel, CustomChannelExtraData, EPG, EPGNotify, Filters, Group,
@@ -12,29 +12,53 @@ use types::{
 use {
     std::sync::LazyLock,
     tauri::{
-        menu::{Menu, MenuItem},
+        menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem},
         tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     },
 };
 
 pub mod app_dirs;
+pub mod backup;
 pub mod bulk_action_type;
+pub mod cache;
+pub mod cast;
+pub mod details;
+#[cfg(all(debug_assertions, windows))]
+mod dev_desktop;
+pub mod downloads;
 pub mod embedded;
 pub mod epg;
+pub mod explorer;
+pub mod guide;
+pub mod library;
 pub mod log;
 pub mod m3u;
 pub mod media_type;
 pub mod mpv;
+pub mod pictures;
+pub mod popular;
+pub mod progress;
+pub mod refresh;
 pub mod restream;
+pub mod saved;
 pub mod settings;
+pub mod setup;
 pub mod share;
+pub mod skips;
+pub mod speaker;
 pub mod sort_type;
 pub mod source_type;
 pub mod sql;
+pub mod titles;
+pub mod trim;
 pub mod types;
 pub mod utils;
+pub mod video_area;
 pub mod view_type;
+pub mod vpn;
+pub mod window_place;
 pub mod xtream;
+pub mod youtube;
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 static ENABLE_TRAY_ICON: LazyLock<bool> = LazyLock::new(|| {
@@ -45,6 +69,7 @@ static ENABLE_TRAY_ICON: LazyLock<bool> = LazyLock::new(|| {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    vpn::start_for_page();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             let window = app.get_webview_window("main").expect("no main window");
@@ -58,29 +83,57 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_libmpv::init())
         .invoke_handler(tauri::generate_handler![
-            get_m3u8,
-            get_m3u8_from_link,
+            add_playlist,
+            cancel_setup,
             play,
             play_embedded,
             set_embedded,
+            get_embedded_details,
             skip_embedded,
+            seek_embedded,
+            find_cut,
+            trim_recording,
+            rename_recording,
+            find_youtube,
+            place_embedded,
+            next_embedded,
+            stop_embedded,
+            record_embedded,
+            find_speakers,
+            add_speaker,
+            cast_sound,
+            stop_casting,
+            change_speaker,
+            open_firewall,
             set_fullscreen,
             get_settings,
             update_settings,
+            open_saved_folder,
+            show_file,
+            get_download_folder,
+            get_file_size,
+            get_saved_files,
+            add_downloads,
+            cancel_downloads,
+            retry_downloads,
+            delete_saved_file,
             search,
             bulk_update,
-            get_xtream,
-            refresh_source,
+            refresh_playlists,
+            cancel_refresh,
+            reorder_favorites,
             get_episodes,
             favorite_channel,
             unfavorite_channel,
             source_name_exists,
             get_sources,
             delete_source,
-            refresh_all,
             get_enabled_sources,
             toggle_source,
             delete_database,
+            create_backup,
+            restore_backup,
+            set_always_on_top,
             add_custom_channel,
             get_custom_channel_extra_data,
             edit_custom_channel,
@@ -100,7 +153,6 @@ pub fn run() {
             channel_exists,
             update_source,
             get_epg,
-            download,
             add_epg,
             remove_epg,
             get_epg_ids,
@@ -113,15 +165,48 @@ pub fn run() {
             add_last_watched,
             backup_favs,
             restore_favs,
-            abort_download,
             clear_history,
             is_container,
             cancel_play,
             hide_channel,
             hide_group,
             remove_from_history,
-            get_expiry
+            get_expiry,
+            organise_library,
+            get_categories,
+            get_totals,
+            get_show_episodes,
+            get_episodes_after,
+            get_details,
+            get_cast,
+            get_with_actor,
+            search_actors,
+            find_saved_title,
+            get_episode_of,
+            get_progress,
+            get_unfinished,
+            get_popular,
+            get_recently_added,
+            get_skips,
+            get_poster,
+            get_rating,
+            get_picture,
+            refresh_guide,
+            get_now_playing,
+            get_schedule,
+            get_timeline,
+            get_vpn,
+            add_vpn,
+            set_vpn_login,
+            set_vpn,
+            choose_vpn,
+            rename_vpn,
+            remove_vpn,
+            check_vpn
         ])
+        .register_asynchronous_uri_scheme_protocol("picture", |_, request, responder| {
+            tauri::async_runtime::spawn(async move { responder.respond(pictures::answer(request).await) });
+        })
         .setup(|app| {
             app.manage(Mutex::new(AppState {
                 ..Default::default()
@@ -130,19 +215,43 @@ pub fn run() {
             if *ENABLE_TRAY_ICON {
                 let _ = build_tray_icon(app);
             }
+            // First, as the rest may use the internet.
+            vpn::start(app.handle().clone());
+            downloads::start(app.handle().clone());
+            open_page(app)?;
+            #[cfg(windows)]
+            set_window_icons(app)?;
+            window_place::restore(app.handle())?;
             Ok(())
         })
-        .on_window_event(|_window, event| match event {
-            #[cfg(any(target_os = "macos", target_os = "windows"))]
-            tauri::WindowEvent::CloseRequested { api, .. } => {
-                if !*ENABLE_TRAY_ICON {
-                    return;
+        .on_window_event(|_window, event| {
+            window_place::window_event(_window.app_handle(), event);
+            explorer::window_event(_window, event);
+            match event {
+                tauri::WindowEvent::Resized(_) => video_area::window_resized(_window),
+                tauri::WindowEvent::CloseRequested { api, .. } if embedded::is_playing() => {
+                    // Lets a recording be finished first, then closes again.
+                    api.prevent_close();
+                    _ = _window.hide();
+                    let window = _window.clone();
+                    tauri::async_runtime::spawn(async move {
+                        embedded::stop_all().await;
+                        if !*ENABLE_TRAY_ICON {
+                            _ = window.destroy();
+                        }
+                    });
                 }
+                #[cfg(any(target_os = "macos", target_os = "windows"))]
+                tauri::WindowEvent::CloseRequested { api, .. } => {
+                    if !*ENABLE_TRAY_ICON {
+                        return;
+                    }
 
-                _window.hide().unwrap();
-                api.prevent_close();
+                    _window.hide().unwrap();
+                    api.prevent_close();
+                }
+                _ => {}
             }
-            _ => {}
         })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
@@ -150,6 +259,7 @@ pub fn run() {
             tauri::RunEvent::Exit => {
                 let state = app.state::<Mutex<AppState>>();
                 restream::kill_ffmpeg(&mut *state.blocking_lock());
+                vpn::stop();
             }
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => {
@@ -164,61 +274,160 @@ pub fn run() {
         });
 }
 
+/// Makes YouTube's player start at 1080p, by saving that as if it was picked with its cog. It would otherwise go by the size
+/// of the video. What the user picks there later is kept. YouTube has no official way to ask for this.
+const YOUTUBE_QUALITY: &str = r#"
+if (location.hostname === "www.youtube.com") {
+  try {
+    const key = "yt-player-quality";
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+    const now = Date.now();
+    if (!saved || !(saved.expiration > now)) {
+      const data = JSON.stringify({ quality: 1080, previousQuality: 720 });
+      localStorage.setItem(key, JSON.stringify({ data, expiration: now + 360 * 24 * 3600 * 1000, creation: now }));
+    }
+  } catch {
+    // Then it picks one itself.
+  }
+}
+"#;
+
+/// Makes the window. Links that want one of their own, such as those in YouTube's player, go to the user's browser.
+fn open_page(app: &tauri::App) -> tauri::Result<()> {
+    let config = &app.config().app.windows[0];
+    tauri::WebviewWindowBuilder::from_config(app, config)?
+        .initialization_script_for_all_frames(YOUTUBE_QUALITY)
+        .on_new_window(|url, _| {
+            if ["http", "https"].contains(&url.scheme()) {
+                _ = open::that_detached(url.as_str());
+            }
+            tauri::webview::NewWindowResponse::Deny
+        })
+        .build()?;
+    Ok(())
+}
+
+/// The menu of the icon next to the clock. Without an id it's a line.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+const TRAY_MENU: &[(&str, &str)] = &[
+    ("open", "Open"),
+    ("", ""),
+    ("home", "Home"),
+    ("live", "Live TV"),
+    ("movies", "Movies"),
+    ("series", "Series"),
+    ("favourites", "Favourites"),
+    ("", ""),
+    ("last", "Last Channel"),
+    ("recordings", "Recordings"),
+    ("downloads", "Downloads"),
+    ("", ""),
+    ("refresh", "Refresh Playlist"),
+    ("settings", "Settings"),
+    ("", ""),
+    ("quit", "Quit"),
+];
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn open_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn build_tray_icon(app: &mut tauri::App) -> anyhow::Result<()> {
-    let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let show_i = MenuItem::with_id(app, "show", "Show", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show_i, &quit_i])?;
+    let menu = Menu::new(app)?;
+    for (id, name) in TRAY_MENU {
+        let item: Box<dyn IsMenuItem<_>> = if id.is_empty() {
+            Box::new(PredefinedMenuItem::separator(app)?)
+        } else {
+            Box::new(MenuItem::with_id(app, *id, *name, true, None::<&str>)?)
+        };
+        menu.append(item.as_ref())?;
+    }
     TrayIconBuilder::new()
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "quit" => {
-                app.exit(0);
+                window_place::save(app);
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    embedded::stop_all().await;
+                    app.exit(0);
+                });
             }
-            "show" => {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+            "open" => open_window(app),
+            choice => {
+                open_window(app);
+                // The page does the rest, in tray.service.ts.
+                _ = app.emit("tray", choice);
             }
-            _ => {}
         })
         .on_tray_icon_event(|tray, event| match event {
             TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
                 ..
-            } => {
-                let app = tray.app_handle();
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
-            }
+            } => open_window(tray.app_handle()),
             _ => {}
         })
-        .icon(app.default_window_icon().unwrap().clone())
+        .icon(get_small_icon(app))
         .build(app)?;
     Ok(())
+}
+
+/// The simple mango next to the name of the window, and the logo in the taskbar and when switching windows.
+#[cfg(windows)]
+fn set_window_icons(app: &tauri::App) -> anyhow::Result<()> {
+    use windows_sys::Win32::{
+        System::LibraryLoader::GetModuleHandleW,
+        UI::WindowsAndMessaging::{
+            GetSystemMetrics, ICON_BIG, IDI_APPLICATION, IMAGE_ICON, LR_SHARED, LoadImageW, SM_CXICON, SM_CYICON,
+            SendMessageW, WM_SETICON,
+        },
+    };
+    let window = app.get_webview_window("main").context("no main window")?;
+    window.set_icon(get_small_icon(app))?;
+    // Windows would otherwise enlarge the small one. The logo is in the program itself, under this number.
+    // SAFETY: the window exists, and a shared icon stays for as long as the program runs.
+    unsafe {
+        let (width, height) = (GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON));
+        let logo = LoadImageW(GetModuleHandleW(std::ptr::null()), IDI_APPLICATION, IMAGE_ICON, width, height, LR_SHARED);
+        if !logo.is_null() {
+            SendMessageW(window.hwnd()?.0 as _, WM_SETICON, ICON_BIG as usize, logo as isize);
+        }
+    }
+    Ok(())
+}
+
+/// A simple mango, as the logo has too much detail for this size.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn get_small_icon(app: &tauri::App) -> tauri::image::Image<'static> {
+    let screen = app.primary_monitor().ok().flatten();
+    if screen.is_some_and(|x| x.scale_factor() <= 1.0) {
+        // Drawn at this size, so Windows doesn't blur it.
+        tauri::include_image!("icons/tray-16.png")
+    } else {
+        tauri::include_image!("icons/tray-32.png")
+    }
 }
 
 fn map_err_frontend(e: Error) -> String {
     return format!("{:?}", e);
 }
 
-#[tauri::command(async)]
-fn get_m3u8(source: Source) -> Result<(), String> {
-    m3u::read_m3u8(source, false).map_err(map_err_frontend)
+#[tauri::command]
+async fn add_playlist(app: AppHandle, source: Source) -> Result<setup::Added, setup::Failure> {
+    setup::add_playlist(app, source).await
 }
 
 #[tauri::command]
-async fn get_m3u8_from_link(source: Source) -> Result<(), String> {
-    m3u::get_m3u8_from_link(source, false)
-        .await
-        .map_err(map_err_frontend)
+fn cancel_setup() {
+    setup::cancel();
 }
 
 #[tauri::command]
@@ -238,22 +447,126 @@ async fn play(
 async fn play_embedded(
     app: AppHandle,
     channel: Channel,
-    initial: Vec<embedded::PlayerSetting>,
+    request: embedded::PlayRequest,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<(), String> {
-    embedded::play(app, channel, initial, state)
+    embedded::play(app, channel, request, state)
         .await
         .map_err(map_err_frontend)
 }
 
 #[tauri::command]
-async fn set_embedded(app: AppHandle, setting: embedded::PlayerSetting) -> Result<(), String> {
-    embedded::set(app, setting).await.map_err(map_err_frontend)
+async fn set_embedded(
+    app: AppHandle,
+    session: u32,
+    setting: embedded::PlayerSetting,
+) -> Result<(), String> {
+    embedded::set(app, session, setting)
+        .await
+        .map_err(map_err_frontend)
 }
 
 #[tauri::command]
-async fn skip_embedded(app: AppHandle, seconds: f64) -> Result<(), String> {
-    embedded::skip(app, seconds).await.map_err(map_err_frontend)
+async fn get_embedded_details(
+    app: AppHandle,
+    session: u32,
+) -> Result<embedded::StreamDetails, String> {
+    embedded::get_details(app, session)
+        .await
+        .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn place_embedded(
+    app: AppHandle,
+    areas: Vec<(u32, video_area::Area)>,
+) -> Result<(), String> {
+    embedded::place(app, areas).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn skip_embedded(
+    app: AppHandle,
+    session: u32,
+    seconds: f64,
+    live: bool,
+) -> Result<(), String> {
+    embedded::skip(app, session, seconds, live)
+        .await
+        .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn seek_embedded(app: AppHandle, session: u32, seconds: f64) -> Result<(), String> {
+    embedded::seek_to(app, session, seconds)
+        .await
+        .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn next_embedded(app: AppHandle, session: u32) -> Result<(), String> {
+    embedded::next_episode(app, session)
+        .await
+        .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn stop_embedded(session: u32) {
+    embedded::stop(session);
+}
+
+#[tauri::command]
+async fn record_embedded(
+    app: AppHandle,
+    session: u32,
+    on: bool,
+    path: Option<String>,
+) -> Result<Option<String>, String> {
+    embedded::record(app, session, on, path)
+        .await
+        .map_err(map_err_frontend)
+}
+
+/// Chromecasts on the network. Takes a few seconds.
+#[tauri::command]
+async fn find_speakers() -> Result<Vec<speaker::Speaker>, String> {
+    speaker::find().await.map_err(map_err_frontend)
+}
+
+/// One that wasn't found, by its address.
+#[tauri::command]
+fn add_speaker(address: String) -> Result<speaker::Speaker, String> {
+    speaker::from_address(&address).map_err(|e| e.to_string())
+}
+
+/// Plays the sound of a video on a speaker. Resolves when it's back on this PC.
+#[tauri::command]
+async fn cast_sound(app: AppHandle, session: u32, speaker: speaker::Speaker, title: String, shift: f64) -> Result<(), String> {
+    let result = speaker::cast(app, session, speaker, title, shift).await;
+    result.map_err(|e| {
+        log::log(format!("The speaker stopped: {e:?}"));
+        e.to_string()
+    })
+}
+
+#[tauri::command]
+fn stop_casting() {
+    speaker::stop();
+}
+
+#[tauri::command]
+fn change_speaker(session: u32, change: speaker::Command) {
+    speaker::tell(session, change);
+}
+
+/// Where Windows keeps which apps may be reached from the network.
+#[tauri::command]
+fn open_firewall() -> Result<(), String> {
+    std::process::Command::new("control.exe")
+        .args(["/name", "Microsoft.WindowsFirewall", "/page", "pageConfigureApps"])
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -272,6 +585,87 @@ fn update_settings(settings: Settings) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
+fn show_file(app: AppHandle, path: String) -> Result<(), String> {
+    settings::show_file(&app, &path).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn open_saved_folder(app: AppHandle, downloads: bool) -> Result<(), String> {
+    settings::open_saved_folder(&app, downloads).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_file_size(app: AppHandle, channel: Channel) -> Result<downloads::FileSize, String> {
+    downloads::get_file_size(&app, channel).await.map_err(map_err_frontend)
+}
+
+/// The folder, and how many bytes still fit there.
+#[tauri::command(async)]
+fn get_download_folder() -> Result<(String, Option<u64>), String> {
+    let folder = settings::get_download_folder().map_err(map_err_frontend)?;
+    let free = settings::get_free_space(&folder);
+    Ok((folder, free))
+}
+
+#[tauri::command(async)]
+fn get_saved_files() -> Result<Vec<saved::SavedFile>, String> {
+    saved::list().map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn add_downloads(app: AppHandle, items: Vec<saved::NewDownload>) -> Result<saved::Added, String> {
+    let added = saved::add_downloads(items).map_err(map_err_frontend);
+    // Also when one of them failed, as the ones before it are on the list.
+    downloads::wake(&app);
+    added
+}
+
+#[tauri::command(async)]
+fn cancel_downloads(app: AppHandle, ids: Vec<i64>) -> Result<(), String> {
+    downloads::cancel(&app, ids).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn retry_downloads(app: AppHandle, ids: Vec<i64>) -> Result<(), String> {
+    for id in ids {
+        saved::set_problem(id, None).map_err(map_err_frontend)?;
+    }
+    downloads::wake(&app);
+    Ok(())
+}
+
+#[tauri::command]
+async fn find_cut(app: AppHandle, session: u32, seconds: f64) -> Result<f64, String> {
+    embedded::find_cut(app, session, seconds).await.map_err(map_err_frontend)
+}
+
+/// Returns the path of the file it's in.
+#[tauri::command]
+async fn trim_recording(id: i64, start: f64, end: f64, replace: bool, title: String) -> Result<String, String> {
+    let path = trim::trim(id, start, end, replace, &title).await.map_err(map_err_frontend)?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Returns the path it has now.
+#[tauri::command(async)]
+fn rename_recording(id: i64, title: String) -> Result<String, String> {
+    let path = saved::rename_recording(id, &title).map_err(map_err_frontend)?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn find_youtube(link: String) -> Result<youtube::Video, String> {
+    youtube::find(&link).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn delete_saved_file(app: AppHandle, id: i64) -> Result<(), String> {
+    saved::delete(id).map_err(map_err_frontend)?;
+    downloads::wake(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
 fn search(filters: Filters) -> Result<Vec<Channel>, String> {
     sql::search(filters).map_err(map_err_frontend)
 }
@@ -282,22 +676,22 @@ fn bulk_update(filters: Filters, action: u8) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn get_xtream(source: Source) -> Result<(), String> {
-    xtream::get_xtream(source, false)
-        .await
-        .map_err(map_err_frontend)
+async fn refresh_playlists(
+    app: AppHandle,
+    id: u64,
+    only: Option<i64>,
+) -> Result<Option<Vec<refresh::Outcome>>, String> {
+    refresh::refresh(app, id, only).await.map_err(map_err_frontend)
 }
 
 #[tauri::command]
-async fn refresh_source(source: Source) -> Result<(), String> {
-    utils::refresh_source(source)
-        .await
-        .map_err(map_err_frontend)
+fn cancel_refresh(id: u64) {
+    refresh::cancel(id);
 }
 
-#[tauri::command]
-async fn refresh_all() -> Result<(), String> {
-    utils::refresh_all().await.map_err(map_err_frontend)
+#[tauri::command(async)]
+fn reorder_favorites(ids: Vec<i64>, filters: Filters) -> Result<(), String> {
+    sql::reorder_favorites(ids, filters).map_err(map_err_frontend)
 }
 
 #[tauri::command]
@@ -329,6 +723,8 @@ fn hide_group(id: i64, hidden: bool) -> Result<(), String> {
 
 #[tauri::command(async)]
 fn remove_from_history(id: i64) -> Result<(), String> {
+    let forget = || sql::get_channels_by_ids(&[id])?.iter().try_for_each(progress::forget);
+    forget().map_err(map_err_frontend)?;
     sql::remove_last_watched(id).map_err(map_err_frontend)
 }
 
@@ -362,6 +758,26 @@ fn delete_database(app: AppHandle) -> Result<(), String> {
     utils::create_nuke_request().map_err(map_err_frontend)?;
     app.exit(0);
     Ok(())
+}
+
+#[tauri::command(async)]
+fn create_backup(path: String) -> Result<(), String> {
+    backup::create(&path).map_err(map_err_frontend)
+}
+
+/// The app starts again to put it back.
+#[tauri::command]
+async fn restore_backup(app: AppHandle, path: String) -> Result<(), String> {
+    backup::request_restore(&path).map_err(map_err_frontend)?;
+    embedded::stop_all().await;
+    app.request_restart();
+    Ok(())
+}
+
+#[tauri::command]
+fn set_always_on_top(window: tauri::WebviewWindow, on: bool) -> Result<(), String> {
+    explorer::forget_on_top();
+    window.set_always_on_top(on).map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
@@ -462,37 +878,143 @@ fn channel_exists(name: String, url: String, source_id: i64) -> Result<bool, Str
 }
 
 #[tauri::command(async)]
-fn update_source(source: Source) -> Result<(), String> {
+fn update_source(mut source: Source) -> Result<(), String> {
+    setup::fix_address(&mut source);
     sql::update_source(source).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn organise_library() -> Result<usize, String> {
+    library::organise_existing().map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_categories(
+    source_ids: Vec<i64>,
+    media_type: u8,
+) -> Result<Vec<library::Category>, String> {
+    library::get_categories(source_ids, media_type).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_totals(source_ids: Vec<i64>) -> Result<std::collections::HashMap<u8, i64>, String> {
+    library::get_totals(source_ids).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_show_episodes(show: Channel) -> Result<Vec<library::Episode>, String> {
+    library::get_show_episodes(show)
+        .await
+        .map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_episodes_after(channel: Channel) -> Result<Vec<Channel>, String> {
+    sql::find_all_episodes_after(&channel).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_poster(channel: Channel) -> Result<Option<String>, String> {
+    details::get_poster(channel).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_rating(channel: Channel) -> Result<Option<details::Rating>, String> {
+    details::get_rating(channel).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_picture(url: String) -> Result<tauri::ipc::Response, String> {
+    details::get_picture(&url)
+        .await
+        .map(tauri::ipc::Response::new)
+        .map_err(map_err_frontend)
+}
+
+/// How far these were watched, in the same order.
+#[tauri::command(async)]
+fn get_progress(channels: Vec<Channel>) -> Result<Vec<Option<progress::Progress>>, String> {
+    progress::get(&channels).map_err(map_err_frontend)
+}
+
+/// What to go on with, the last one first.
+#[tauri::command(async)]
+fn get_unfinished(source_ids: Vec<i64>, media_type: u8) -> Result<Vec<progress::Unfinished>, String> {
+    progress::get_unfinished(&source_ids, media_type).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_popular(media_type: u8) -> Result<Vec<Channel>, String> {
+    popular::get(media_type).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_recently_added(media_type: u8) -> Result<Vec<Channel>, String> {
+    popular::get_added(media_type).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_episode_of(channel: Channel) -> Result<Option<saved::EpisodeOf>, String> {
+    saved::get_episode_of(&channel).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_cast(channel: Channel) -> Result<Vec<cast::Actor>, String> {
+    cast::get(channel).await.map_err(map_err_frontend)
+}
+
+/// The other films and shows with this actor.
+#[tauri::command]
+async fn get_with_actor(channel: Option<Channel>, name: String, id: Option<i64>) -> Result<Vec<Channel>, String> {
+    cast::get_others(channel, &name, id).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn search_actors(query: String) -> Result<Vec<cast::FoundActor>, String> {
+    cast::search(&query).await.map_err(map_err_frontend)
+}
+
+/// The film or show of a download.
+#[tauri::command(async)]
+fn find_saved_title(id: i64) -> Result<Option<Channel>, String> {
+    saved::find_title(id).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_skips(app: AppHandle, session: u32, channel: Channel, duration: f64) -> Result<skips::Skips, String> {
+    skips::get(app, session, channel, duration).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_details(channel: Channel) -> Result<details::Details, String> {
+    details::get_details(channel)
+        .await
+        .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn refresh_guide(app: AppHandle, force: bool) -> Result<(), String> {
+    guide::refresh(app, force).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_now_playing(channel_ids: Vec<i64>) -> Result<Vec<guide::NowPlaying>, String> {
+    guide::get_now_playing(channel_ids).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_schedule(channel: Channel) -> Result<guide::Schedule, String> {
+    guide::get_schedule(channel).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_timeline(channel_ids: Vec<i64>, from: i64, to: i64) -> Result<Vec<guide::Row>, String> {
+    guide::get_timeline(channel_ids, from, to).map_err(map_err_frontend)
 }
 
 #[tauri::command]
 async fn get_epg(channel: Channel) -> Result<Vec<EPG>, String> {
     xtream::get_epg(channel).await.map_err(map_err_frontend)
-}
-
-#[tauri::command]
-async fn download(
-    state: State<'_, Mutex<AppState>>,
-    app: AppHandle,
-    channel: Channel,
-    download_id: String,
-    path: Option<String>,
-) -> Result<(), String> {
-    utils::download(state.clone(), app, channel, &download_id, path)
-        .await
-        .map_err(map_err_frontend)
-}
-
-#[tauri::command]
-async fn abort_download(
-    state: State<'_, Mutex<AppState>>,
-    source_id: i64,
-    download_id: String,
-) -> Result<(), String> {
-    mpv::cancel_play(source_id, download_id, state)
-        .await
-        .map_err(map_err_frontend)
 }
 
 #[tauri::command]
@@ -585,6 +1107,7 @@ fn restore_favs(id: i64, path: String) -> Result<(), String> {
 
 #[tauri::command(async)]
 fn clear_history() -> Result<(), String> {
+    progress::forget_all().map_err(map_err_frontend)?;
     sql::clear_history().map_err(map_err_frontend)
 }
 
@@ -609,4 +1132,51 @@ async fn get_expiry(source_id: i64) -> Result<Option<i64>, String> {
     xtream::get_expiry(source_id)
         .await
         .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+fn get_vpn() -> vpn::Status {
+    vpn::get_status()
+}
+
+#[tauri::command]
+async fn add_vpn(app: AppHandle, path: std::path::PathBuf) -> Result<vpn::Status, String> {
+    vpn::add(&app, path).await.map_err(map_err_frontend)?;
+    Ok(vpn::get_status())
+}
+
+#[tauri::command]
+async fn set_vpn_login(app: AppHandle, id: u32, username: String, password: String) -> Result<vpn::Status, String> {
+    vpn::set_login(&app, id, &username, &password).await.map_err(map_err_frontend)?;
+    Ok(vpn::get_status())
+}
+
+#[tauri::command]
+async fn set_vpn(app: AppHandle, on: bool) -> Result<vpn::Status, String> {
+    vpn::set_on(&app, on).await.map_err(map_err_frontend)?;
+    Ok(vpn::get_status())
+}
+
+#[tauri::command]
+async fn choose_vpn(app: AppHandle, id: u32) -> Result<vpn::Status, String> {
+    vpn::choose(&app, id).await.map_err(map_err_frontend)?;
+    Ok(vpn::get_status())
+}
+
+#[tauri::command]
+async fn rename_vpn(id: u32, name: String) -> Result<vpn::Status, String> {
+    vpn::rename(id, &name).map_err(map_err_frontend)?;
+    Ok(vpn::get_status())
+}
+
+#[tauri::command]
+async fn remove_vpn(app: AppHandle, id: u32) -> Result<vpn::Status, String> {
+    vpn::remove(&app, id).await.map_err(map_err_frontend)?;
+    Ok(vpn::get_status())
+}
+
+#[tauri::command]
+async fn check_vpn() -> Result<vpn::Status, String> {
+    vpn::check_location().await.map_err(map_err_frontend)?;
+    Ok(vpn::get_status())
 }

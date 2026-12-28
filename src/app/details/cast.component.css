@@ -1,0 +1,121 @@
+:host {
+  display: block;
+  padding: 1.75rem 2.5rem 0;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+h2 {
+  margin: 0;
+  font: 600 1.15rem/1.3 var(--heading);
+}
+
+.heading button {
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  font-size: 0.88rem;
+}
+
+.heading button:hover {
+  color: var(--text);
+}
+
+/* One row. The others are there, but have no height */
+ul {
+  display: grid;
+  grid-template-rows: auto;
+  grid-template-columns: repeat(auto-fill, minmax(6.75rem, 1fr));
+  grid-auto-rows: 0;
+  column-gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.all {
+  grid-auto-rows: auto;
+  row-gap: 1.25rem;
+}
+
+li {
+  min-width: 0;
+  overflow: hidden;
+}
+
+li button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+}
+
+li button:hover strong {
+  color: var(--accent);
+}
+
+li button:hover .photo::after,
+li button:focus-visible .photo::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  content: "";
+}
+
+.photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.25rem;
+  height: 5.25rem;
+  margin: 0 auto 0.6rem;
+  overflow: hidden;
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--raised);
+  font: 600 1.35rem/1 var(--heading);
+}
+
+.photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* These are tall, with the face at the top */
+  object-position: center 15%;
+}
+
+strong,
+small {
+  display: block;
+  overflow: hidden;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+strong {
+  font-weight: 600;
+}
+
+small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 760px) {
+  :host {
+    padding-inline: 1.25rem;
+  }
+}

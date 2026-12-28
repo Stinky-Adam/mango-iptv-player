@@ -54,6 +54,11 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - Test with a large playlist and fix anything slow.
 - Suggest whether to upgrade Angular, but don't start without asking.
 - Build a Windows installer that works without Claude Code.
+- The installer adds a Windows firewall permission for casting: only for `MangoIPTV.exe`, incoming, on Private and Public
+  networks. Uninstalling removes it. Nobody should have to set that by hand. Installing then needs one "Yes" from Windows.
+  Check it by casting from the installed app.
+  It also has to remove "Block" entries for that program: Windows makes them when a box in its question stays empty, and they
+  win from "Allow", even when the box is ticked later.
 
 ## Progress
 
@@ -69,10 +74,55 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - [x] Stage 2: owner confirmed smooth resizing, sound and no buffering
 - [x] Stage 2: full screen and fading play, volume, subtitle, audio and rewind controls.
       Keys: F and Esc full screen, left/right skip 10 seconds, up/down volume
-- [ ] Stage 2: longer play test
-- [ ] Stage 2: corner player, recording, reconnecting, stream limits, fallback setting
+- [x] Stage 2: longer play test (9 minutes watching and recording a real channel)
+- [x] Stage 2: corner player, Multiview (two videos), recording, stream limits, separate-window
+      setting
+- [ ] Stage 2: owner still has to try the above
+- [x] Stage 3: redesign built: sidebar, channels, films, series, player, settings, pop-ups
+- [x] Stage 3: film and series details, TV guide
+- [ ] Stage 3: owner still has to look at the redesign
+- [x] Stage 3: icon: the owner supplied their own logo, used for the app, Windows and tray
+- [x] Stage 3: player extras: settings menu, stream details, EPG next to the video, seconds buffered
+- [x] Stage 3: installer name (`tauri.conf.json`) and README. No installer has been made yet: that is Stage 4
+- [x] Stage 3: first-time setup in steps, settings with defaults, backup, sleep timer, stay on top, three-step
+      "Delete everything"
+- [x] Stage 3: refresh button with live progress, EPG beside the channels, own order for favourites, films and
+      episodes apart in the history, size changes at once, instant Close
+- [x] Stage 3: Recordings and Downloads pages, whole seasons, choice of folder, red dot while recording
+- [x] VPN only for this app, for every provider with a WireGuard file: switch in the sidebar, pop-up with live proof
+- [x] VPN: works with the owner's own WireGuard file
+- [x] YouTube videos and live streams in Multiview, starting at 1080p
+- [x] Recordings: trim, rename. Messages open the app's own Recordings or Downloads page
+- [x] VPN: OpenVPN files (.ovpn) work too, next to WireGuard. 
+- [x] VPN: connects to a real OpenVPN server with a login
+- [ ] VPN: see whether that OpenVPN file expires
+- [ ] Owner still has to try YouTube, trimming and renaming
+- [x] Progress through films and episodes, with a bar on the Continue button. Skip intro and Next episode buttons
+- [x] Cast row with photos. Clicking an actor shows what else in the playlist they're in
+- [x] Subtitles menu: size, position, colour, background and timing
+- [x] The owner's new logo ("IPTV PLAYER" on the sign), and the simple mango next to the window's name
+- [x] Checked the whole app for bugs, and made it use less memory on small PCs
+- [x] Rows at the top of Movies and Series: Continue watching, and what's popular right now. Drag them or use the buttons
+- [x] Cast the sound to a Chromecast: button in the player, speaker list, volume, picture kept in step
+- [x] Cast: works on a real Google speaker (play, pause, skip, volume, stop), after allowing it in the firewall
+- [x] A download opens the page of its film or series, ratings on what an actor is in, and searching by actor
+- [x] Home page: the first page of the app, with its own setting. Popular and recently added rows with auto-scroll, and a switch for each row
+- [ ] Owner still has to try these
+- [x] Stage 4: tested with 290,000 entries: added in 16 seconds, pages within 0.12 seconds, searches under half a second. Nothing needed fixing
+- [x] Stage 4: installer (version 1.0.0), installed on the owner's PC. Live TV, recording, trimming and casting work from there, without a firewall question
+- [x] Stage 4: uninstalling removes everything except the playlists and settings, and the installer clears "Block" entries from the firewall
+- [ ] Stage 4: "Delete the application data" in the uninstaller was never tried: not with the owner's own data
+- [ ] Angular: advised to upgrade later, on a branch of its own. The owner still has to decide
+- [x] GitHub: page, screenshots, description and download text prepared (README, `screenshots`, `scripts/github`)
+- [ ] GitHub: the owner looks at the preview. Only then: commit, push, description, topics, sharing picture (`screenshots/social-preview.jpg`)
+      and release 1.0.0 with the installer
 
 ## Notes
+
+- This file is public. Anything personal (devices, providers, names) goes in `CLAUDE.local.md`, which git leaves alone.
+- The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that.
+- The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
+  with that name, as the download button on the page points to it.
 
 - This project's Node 20 is in `%USERPROFILE%\.mangoiptv-tools\node20`. Put it first on
   PATH before running npm. Rust is in `%USERPROFILE%\.cargo\bin`.
@@ -92,5 +142,187 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - Never log stream addresses or mpv arguments: they contain the owner's login.
 - Never read or observe an mpv property in the "node" format: libmpv-wrapper 0.1.1 overwrites
   memory and crashes the app. Ask for "string" and parse the JSON.
-- Rewinding uses mpv's in-memory buffer: 768 MiB behind, 1 GiB ahead (`embedded.rs`).
+- 4K: on some older graphics cards, mpv 0.42's d3d11va drops
+  half the frames of 4K channels there, so the player uses dxva2 (`HARDWARE_DECODING`). HDR10 and HLG are
+  converted by gpu-next. `profile=fast` makes HDR visibly darker.
+- Rewinding uses mpv's in-memory buffer: 768 MiB behind, 1 GiB ahead, and less on PCs with under 18 GB of memory
+  (`get_buffers` in `embedded.rs`).
 - Development builds print `[embedded stats]` lines (dropped frames, fps) every 5 seconds.
+- Always test with real channels. The owner's provider allows 2 connections at once. A fake
+  channel is only for forced dropouts.
+- Design: the owner's colours (dark wine background, lighter boxes, orange) are tokens at the top
+  of `src/styles.css`. Headings Century Gothic, text Segoe UI. It's for a Windows PC, not a TV.
+- `#page` scrolls instead of the window. The videos are native windows behind the transparent
+  page, and the page has a hole where the mini player is (`video_area.rs`, `player.service.ts`).
+- Live streams arrive in bursts about 8 to 10 seconds apart, so a stream has only stalled when
+  the player runs out of video. Saving a recording takes until the next burst.
+- Playlists list every episode separately. `library.rs` turns those into shows.
+- The numbers in a playlist's addresses can be others than the provider's own. Match the guide by
+  name (`guide.rs`), and check the title of film details (`xtream.rs`).
+- The guide and film details can be downloaded again: `guide.sqlite` and `details.sqlite` in the
+  cache folder. Details the provider leaves out come from Cinemeta (based on IMDb). Only the title
+  is sent there.
+- Angular 17: don't use `??` or `?.` in the `track` of an `@for`, as that breaks the page.
+- In Multiview both channels have sound, each with its own volume and mute (`PlayerSession`). The one
+  clicked last gets the keyboard shortcuts. It always starts side by side, 50/50.
+- The player's settings menu is `player-options.component`, its values `PlayerOptions`. Picture levels, motion
+  lines and subtitle size are remembered; shape, speed and sound timing belong to one stream.
+- The EPG button gives the guide 24% of the window (`BESIDE_GUIDE` in `layout.ts`, and `.beside-video`). In the
+  lists it is a column of its own, so it never covers channels. Never in Multiview.
+- Channel names keep "UHD" and "4K", which also give a label in the top right of the box (`names.ts`). They
+  come from the name, not from the stream. The buttons on a box are in the top left.
+- Boxes get their orange hover border inside the edge: outside it, `content-visibility` cuts it off.
+- The finished program is `MangoIPTV.exe` (`mainBinaryName`), so an installer never mistakes the installed Fred
+  TV's `open_tv.exe` for this app. Development builds are still called `open_tv.exe`.
+- Adding a playlist goes through `setup.rs`. It tries every likely address, and a link as a login or the
+  other way round, before it gives a `Problem`, which `problems.ts` explains in plain words.
+- To try things without the owner's data, start a development build with `MANGOIPTV_TEST_DATA=test` (data in
+  `%APPDATA%\MangoIPTV-test`) and `WEBVIEW2_USER_DATA_FOLDER` set to a temporary folder.
+- Backups contain the login: never commit a `.mangobackup`. One is put back at the next start (`backup.rs`), and
+  what it replaced stays in `before-restore.sqlite`.
+- Put `[(ngModel)]` before `(ngModelChange)`: the other way round, a list saves the previous choice.
+- Every refresh goes through `refresh.rs` and the pop-up in `src/app/refresh/`: it asks, shows live progress and
+  what changed. The automatic one skips the question. Whatever plays is closed first, as a refresh gives every
+  channel a new id.
+- Favourites have their own sort (`favorites_sort`). "User Defined" uses `channels.favorite_place`, which also
+  survives a refresh. Dragging is in `reorder.directive.ts`: Angular 17's own can't do grids.
+- In the history, "Series" means watched episodes, which are saved as films with a `series_id`.
+- A link that contains a login becomes a login at its next refresh (`switch_to_login`): the provider's lists take
+  seconds, a whole playlist from a link almost a minute. It stays a link if under 90% of the names match. Episodes
+  then come when a show is opened (`episodes_listed`); watched ones are kept through a refresh.
+- Every `report` of a refresh is also where Cancel stops it, by failing; the transaction is then undone.
+- "Go live" and forward skip whatever isn't needed to bridge the 10 seconds between two bursts (`getCatchUp`). It's
+  offered once that is known, about 13 seconds after opening, and after a press only when playback fell behind again.
+- Channels open with about half a minute of stored video. `Opening` (`embedded.rs`) keeps the player
+  paused and hidden until all of it is in, and then starts 15 seconds from its end. Not when recording, or turned off.
+- Clicking a programme in the EPG timeline opens a pop-up about only that one (`programme-modal.component`).
+- The EPG timeline is dragged by changing one style, `--view` (`timeline.component`): the programmes are placed by CSS.
+- Always show the window with Tauri's `show()`, never `ShowWindow`: the window otherwise disappears in full screen.
+- Before the switch to a login: a copy of the database in `%APPDATA%\MangoIPTV\data\backup-before-login`.
+- Covers show the same rating as the film's page (`get_rating` in `details.rs`): IMDb's, or else the provider's. It's
+  looked up when a cover comes into view, and kept. Names on covers never break inside a word (`whole-words.directive.ts`).
+- Recording starts with the picture on screen: mpv's `dump-cache` writes from memory and carries on. Always run it with
+  "async", as it otherwise blocks the player until the recording ends. Stop cuts off what wasn't shown yet (`Recording::finish`).
+  Recording from the moment a channel opens, and after a reconnect, uses `stream-record`.
+- Recordings and downloads are listed in the table `saved_files` (`saved.rs`, pages in `src/app/saved/`). A download has a
+  `job` until it's finished; the address is then forgotten, as it contains the login. Until then the file ends in `.part`.
+- `downloads.rs` downloads one thing at a time, also after a restart. It makes room when watching needs the stream
+  (`pause_downloads`), carries on where it was, and keeps 1 GB of the disk free.
+- Download on a show's page lets you choose seasons and episodes (`download-modal.component`), starting with the season
+  that is open. The arrow next to an episode downloads just that one. Sizes come from the provider, one at a time
+  (`get_file_size`, about 0.7 seconds each, only with a stream to spare). The total is an estimate until all are known.
+- Episodes are often called only by their title: `find_show` in `saved.rs` looks up the show and season.
+- Before the list of downloads: a copy of the database in `%APPDATA%\MangoIPTV\data\backup-before-downloads`.
+- `src-tauri/target` once grew to 27 GB. `Cargo.toml` now leaves out what isn't needed.
+  Check its size now and then, and run `cargo clean` in `src-tauri` when it's over about 8 GB. Delete test files after testing.
+- Closing a video removes it from the page first, then shuts down mpv. A closing player answers "Nothing is
+  playing", which the page ignores.
+- The owner may be working on another virtual desktop. For tests, set `MANGOIPTV_DESKTOP` to the id of the desktop
+  where the app should open (`dev_desktop.rs`, development builds only). It then never takes the focus.
+- Bootstrap already styles class names like `.row`: don't use those in components.
+- The glow at the top of every page is `--glow` in `src/styles.css`: orange, or the main colour of the
+  artwork on a film or show's page (`glow.service.ts`).
+- The window opens where it was last (`window_place.rs`, `window.json` in the data folder). It starts
+  hidden in `tauri.conf.json`, so it doesn't jump.
+- VPN (`src-tauri/src/vpn/`): `tunnel.rs` is WireGuard inside the app (boringtun and smoltcp), `proxy.rs` a local way into
+  it with a password. Windows doesn't know about it, so nothing else on the PC uses it. If it's on but not connected, nothing
+  gets out. Every connection has to go through it: use `vpn::client()` instead of reqwest's own, `vpn::get_proxy()` for
+  mpv and ffmpeg, and the `picture` pipe for every `<img>` from the internet (`pictures.rs`). Only the address check goes around
+  it on purpose, and the outside address for "Re-stream".
+- OpenVPN (`vpn/openvpn/`): `config.rs` reads the file, `session.rs` is the conversation with the server, `crypto.rs` and `tls.rs` the encryption,
+  `mod.rs` the connection. The owner types the VPN login in the pop-up: it's in `vpn.json`, protected by Windows (`secret.rs`), and never goes back
+  to the page. A file that needs a login isn't used until there is one. After a refused login it only tries again every 5 minutes.
+- OpenVPN's compression only changes how the data is packed (`Framing`). When the file asks for it, `introduce` has to say "comp-lzo", or the
+  server leaves it out without telling. `is_bare` notices that too.
+- To test OpenVPN: `test_openvpn.rs` has a pretend server (its certificates are made for the tests), and `pretend_openvpn_server` one with
+  the real internet behind it. `test_real_openvpn_server` tries a real file with a made-up login: don't run it often.
+- VPN files are kept in `vpn.json` in the data folder, with the private key: never print, log or commit them. They aren't
+  in backups. Switching restarts what plays, in the same place (`reroute` in `embedded.rs`).
+- Pictures wait up to 5 minutes for the VPN and try again after a switch (`pictures.rs`): the page asks for each only once, so
+  logos used to stay away after a failed try.
+- To test the VPN without a provider: `pretend_server.rs` is a VPN server on this PC. It comes out at the normal address, so the
+  app rightly says "Not hiding you". With a real file: `test_real_file` in `vpn/mod.rs`.
+- YouTube (`youtube-player.component`, `youtube.rs`) is its official embedded player with its own buttons; only links of videos, no
+  channels. It counts as a `PlayerSession` with `youtube`, so mpv commands are skipped. The lists in `app.component` keep their order,
+  as moving an iframe reloads it. A small channel on top of it needs a hole in the video (`getHoleIn`).
+- The page itself uses a second local proxy without a password (`start_for_page` in `vpn/mod.rs`, port 47163). YouTube refuses VPN
+  addresses ("not a bot"), so only its hosts (`YOUTUBE` in `proxy.rs`) take the normal connection. The pop-ups say so. Don't add others.
+- 1080p: the window saves YouTube's own quality choice (`YOUTUBE_QUALITY` in `lib.rs`). That isn't official, so it may stop working.
+  The window is made in `open_page`, not by `tauri.conf.json`, and opens links in the normal browser.
+- Trimming (`trim.rs`, `trim-bar.component`) converts nothing, so the start can only be at a keyframe: `find_cut` asks mpv for it. ffmpeg
+  looks 0.13 seconds early, hence `MARGIN`. A replaced original goes to the Recycle Bin.
+- A recording's title is tidied like a channel's name, unless `named` is set (renamed or trimmed). Renaming changes the file too.
+- `npm run tauri dev -- --no-watch` doesn't restart the app with every change of the Rust code.
+- The Categories button next to the title is always there, and the title is never cut off: the search moves down instead.
+- The logo is `src-tauri/app-icon.png`. After changing it, run `npx tauri icon src-tauri/app-icon.png`,
+  and copy `icon.ico` to `src/favicon.ico` and a small PNG to `src/assets/logo.png`. The system tray has its own icon,
+  a simple mango (its menu is `TRAY_MENU` in `lib.rs`, done by `tray.service.ts`; the owner wants short names there): `src-tauri/icons/tray.svg`, drawn to `tray-16.png` and `tray-32.png`.
+- Its small version next to the window's name is that same mango (`set_window_icons` in `lib.rs`); the taskbar keeps the logo.
+- How far things were watched is in the table `progress` (`progress.rs`, `progress.service.ts`). It goes by the title, not the
+  channel's id, so it survives a refresh. Before it was added: a copy of the database in `data\backup-before-progress`. In
+  the separate mpv window only mpv's own memory works, for films.
+- The rows (`continue-row`, `popular-row`, both in `scroll-row.component`) are only at the top of all movies and all series.
+  "Continue" comes from `get_unfinished` in `progress.rs`: after a finished episode it offers the next one, or opens the show when
+  the provider has to be asked. The x only hides it (`continue-removed` in the page's storage) until it's watched again.
+- "Popular right now" (`popular.rs`) is Cinemeta's popular list, renewed every 6 hours and matched with the playlist by title and
+  year. The owner wants recent ones only: films from this year and last, and shows that weren't over before that.
+- Home (`dashboard.component`, `atHome` in `home.component`): continue watching, favourite and recent channels, both popular rows. Empty rows
+  stay away. The popular rows are also still on the Movies and Series pages, as the owner asked. `section` is then the one from before.
+  Everything there is smaller: the sizes are the variables at the top of `dashboard.component.css`, which only count on that page.
+  Searching there (`search-everywhere.component`) finds channels, films, series and actors, 20 in a row.
+- "Recently added" is in the same box as "Popular", only on Home (`popular-row.component`, `get_added` in `popular.rs`). It comes from the column
+  `added`, filled at every refresh (`get_added` in `xtream.rs`): films have a date. Of series the provider only gives when they last changed, so
+  their numbers decide. Playlists without a login have no dates. Before it was added: a copy of the database in `data\backup-before-added`.
+- Every row on Home can be turned off in the settings, and with "Edit Homepage" at the bottom of Home (`edit-home-modal.component`): `HOME_ROWS` in
+  `models/settings.ts`, saved as `home_hidden`.
+- "Hide all", "Add all to favourites" and "Remove all from favourites" change the whole list, and can not be undone: `askForAll` in `home.component`
+  asks first. So does "Clear history".
+- The app says "movies" everywhere, not "films".
+- The first page is `start_section`: empty is Home, 255 (`LAST_PAGE`) is where it was left off. Favourites is `default_view`.
+- In tests, never send a key press to `document` itself: the shortcuts then stop until the page reloads. Use `document.body`, or real keys.
+- Auto-scroll of that row (`auto-roll.ts`) starts after 4 seconds without mouse or keyboard, and rests under the mouse, behind a video and out of view.
+  Scrolling only goes by whole pixels, so `.belt` is moved by the rest. The switch is `auto-scroll` in the page's storage, off at first. Home has
+  its own, `auto-scroll-home`, on at first and shared by both rows.
+- Rotten Tomatoes scores: the owner only wants them if free, without a key or limit. Looked for in December 2026: there is no such source.
+- Films without a working cover get one from Cinemeta too (`findPoster` in `channel-tile.component`).
+- Skip intro and the start of the credits (`skips.rs`): chapters in the file, or else IntroDB (introdb.app), which only gets the
+  IMDb number, season and episode. Many shows aren't in it. Without a time for the credits, "Next episode" comes near the end.
+- Cast (`cast.rs`): photos from TVmaze, by IMDb number or name. What else an actor is in comes from TVmaze and Cinemeta (at most
+  20 films) and is matched with the playlist by title and year. Wikidata refuses the app without contact details.
+- Searching in Movies or Series also finds actors (`search` in `cast.rs`, `actor-results.component`): people from TVmaze whose name has
+  every word that was typed, and only those with something in the playlist. Cinemeta gives at most 20 films of an actor, also with `skip`.
+- A download finds its film or show by name (`find_title` in `saved.rs`), as a refresh changes the ids. Going back returns to the Downloads
+  page (`savedBefore` in `home.component`).
+- Watch what comes into view outside Angular (`runOutsideAngular`), and then only draw that tile again (`update` in `channel-tile.component`).
+  Each cover used to check the whole page, which froze the app with thousands of them. The list only loads more once the last part is
+  drawn (`heightBefore` in `home.component`).
+- Tests that call the page directly, such as `home().chooseSection()`, run outside Angular, so nothing is drawn. Click the buttons instead.
+- Closed captions of American TV (`eia_608`) come with places at the left and invisible spaces. `Captions` in `embedded.rs`
+  hides mpv's version and draws them itself. Every new subtitle option has to be added there too (`CaptionLook`).
+- Casting (`src-tauri/src/speaker/`, `speaker.service.ts`, `speaker-menu.component`): only the sound, on purpose. It takes no second
+  connection: mpv's `dump-cache` sends its memory to a local address (`picture.rs`), `matroska.rs` keeps only the sound, ffmpeg makes MP3
+  of it, and the speaker fetches that from a small web server with an address nobody can guess (`sound.rs`).
+- The picture waits for the speaker, never the other way round (`keeper.rs`): the speaker tells which moment it plays. After every skip,
+  reconnect or next episode the sound starts again from where the picture is. Something always has to read what mpv sends, or both hang.
+- `dump-cache` can only do one thing at a time. While casting, a recording uses `stream-record`, so it begins with what arrives from then
+  on (up to about 15 seconds later than the picture). Casting is refused while a recording comes from memory.
+- Speakers are found by Windows itself (`find.rs`), which needs no permission. Fetching the sound does: Windows asks once per program. The
+  network may be "Public" in Windows, so that box has to be ticked. A new location of the program (the installer) asks again.
+- To test casting without a speaker: `pretend_speaker` in `test_speaker.rs`, at 127.0.0.1:8019. Test builds print `[speaker timing]`.
+  Which speakers may be used for tests is in `CLAUDE.local.md`. Put the volume back afterwards.
+- `explorer.rs` opens folders in front of the app, also when the app stays on top.
+- To measure how heavy the app is, use an optimised build: `npm run tauri dev -- --release --no-watch` with
+  `CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true`. The normal test build is many times slower at the VPN's encryption.
+- The installer: `scripts/build-installer.ps1` (5 minutes the first time), with `tauri.installer.conf.json` on top of `tauri.conf.json`. It comes out in
+  `src-tauri/target/installer/release/bundle/nsis`. What goes in it is in `src-tauri/lib/deps` and `lib/runtime` (not in git, see the README). Write new
+  versions in `installer/THIRD-PARTY.txt`. The firewall part is `installer/hooks.nsh`.
+- Rust and C put file locations in the program, with the name of the Windows account. The script takes them out. Before sharing an installer,
+  unpack it with 7-Zip and look for that name, and for the owner's login and VPN details, without printing those.
+- The installed app uses its own mpv, ffmpeg and yt-dlp from its `deps` folder (`get_bin`, `use_bundled_programs` in `utils.rs`). Development
+  builds use those on the PATH.
+- The installed app and development builds share the playlists, favourites and settings, and can't run at the same time. What is in the page's storage
+  (like `auto-scroll`) is separate. `ng` doesn't exist in the installed app, so tests there have to use the page itself.
+- Start the installer through Explorer. Started by a program in the background, Windows hides its question and gives up after 2 minutes.
+- Before the first installation: a copy of the database in `%APPDATA%\MangoIPTV\data\backup-before-installer`.
+- Before the redesign: local git ref `refs/backup/before-redesign`, and a copy of the database in
+  `%APPDATA%\MangoIPTV\data\backup-before-redesign`.

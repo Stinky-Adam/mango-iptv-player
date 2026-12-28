@@ -1,0 +1,37 @@
+@if (chosen) {
+  <div class="people">
+    @for (actor of actors; track actor.name) {
+      <button
+        class="person"
+        [class.current]="actors.length > 1 && actor === chosen"
+        [title]="'Everything with ' + actor.name"
+        (click)="actor === chosen ? showAll(actor) : choose(actor)"
+      >
+        <span class="photo">
+          <span>{{ getInitials(actor.name) }}</span>
+          @if (actor.photo) {
+            <img [src]="actor.photo | picture" alt="" draggable="false" (error)="actor.photo = null" />
+          }
+        </span>
+        <span class="who">
+          <strong>{{ actor.name }}</strong>
+          <small>{{ describe(actor) }}</small>
+        </span>
+      </button>
+    }
+  </div>
+  @if (channels.length > 0) {
+    <!-- A loop, so another actor's row starts at the beginning -->
+    @for (actor of [chosen]; track actor.name) {
+      <app-scroll-row [name]="heading">
+        @for (channel of channels; track channel.id) {
+          <app-channel-tile
+            [channel]="channel"
+            (open)="open.emit(channel)"
+            (menu)="menu.emit({ event: $event, channel })"
+          ></app-channel-tile>
+        }
+      </app-scroll-row>
+    }
+  }
+}

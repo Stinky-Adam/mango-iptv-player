@@ -1,0 +1,34 @@
+<div class="modal-header">
+  <h4 class="modal-title">Use YouTube video</h4>
+  <button class="round" title="Close (Esc)" (click)="close()"><app-icon name="close"></app-icon></button>
+</div>
+<form class="modal-body" (submit)="$event.preventDefault(); play()">
+  <label for="youtube-link">Paste the link of a YouTube video or live stream</label>
+  <div class="line">
+    <input
+      id="youtube-link"
+      class="form-control"
+      name="link"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="https://www.youtube.com/watch?v=..."
+      ngbAutofocus
+      [(ngModel)]="link"
+      (ngModelChange)="problem = undefined"
+    />
+    <button class="btn btn-primary" type="submit" [disabled]="busy || !link.trim()">
+      <app-icon name="play"></app-icon>{{ busy ? "Opening" : "Play" }}
+    </button>
+  </div>
+  @if (problem) {
+    <p class="problem" role="alert">{{ problem }}</p>
+  } @else {
+    <p>
+      It plays next to what you're watching, with YouTube's own buttons.
+      @if (vpn.status.on) {
+        YouTube refuses most VPNs, so the video uses your normal connection. Your channels stay on the VPN.
+      }
+    </p>
+  }
+</form>

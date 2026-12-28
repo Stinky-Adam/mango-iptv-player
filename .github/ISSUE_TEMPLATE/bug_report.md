@@ -1,20 +1,21 @@
 ---
 name: Bug report
-about: Create a report to help Fred TV improve
+about: Tell what goes wrong in MangoIPTV
 title: "[BUG]"
 labels: ''
-assignees: Fredolx
+assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is. If it's a complex bug, please provide step-by-step instructions to reproduce it. Feel free to mail your playlist with credentials to my e-mail if it's a parsing issue: frederic.lachapelle7@gmail.com
+**Never include your playlist, its address or your login: everyone can read this.**
 
-**Screenshots/Videos**
-If applicable, add screenshots/videos to help explain your problem.
+**What goes wrong**
+A clear description, with the steps to make it happen again.
 
-**Please provide the following information**
- - OS: [e.g. Windows 11 Enterprise IOT LTSC]
- - App Version [e.g. 1.9.0]
- - How the app was installed [e.g. Microsoft Store, Flathub..]
- - If it's a media problem (playing, recording... channels), have you tried playing the same stream(s) on a standalone MPV or using a different player?
+**Screenshots**
+If they help. Check that no address or login is visible.
+
+**About your PC**
+ - Windows version:
+ - MangoIPTV version:
+ - If a channel doesn't play well: does it play well in mpv or another player?

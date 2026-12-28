@@ -1,0 +1,79 @@
+<div class="modal-header">
+  <h4 class="modal-title">Download {{ what }}</h4>
+</div>
+<div class="modal-body">
+  @if (seasons) {
+    <div class="choose">
+      <span>Choose whole seasons or single episodes</span>
+      @if (getAvailable(all).length > 0) {
+        <button class="btn btn-secondary btn-sm" (click)="toggle(all)">{{ isChosen(all) ? "Choose none" : "Choose all" }}</button>
+      }
+    </div>
+    @for (season of seasons; track season) {
+      <div class="season">
+        <div class="heading">
+          <input
+            class="form-check-input"
+            type="checkbox"
+            [attr.aria-label]="'Download ' + season.name"
+            [checked]="isChosen(season.episodes)"
+            [indeterminate]="countChosen(season.episodes) > 0 && !isChosen(season.episodes)"
+            [disabled]="getAvailable(season.episodes).length === 0"
+            (change)="toggle(season.episodes)"
+          />
+          <button class="fold" title="Show the episodes" [attr.aria-expanded]="season.open" (click)="season.open = !season.open; askSizes()">
+            <strong>{{ season.name }}</strong>
+            <small>{{ describe(season) }}</small>
+            <app-icon [name]="season.open ? 'up' : 'down'"></app-icon>
+          </button>
+        </div>
+        @if (season.open) {
+          @for (episode of season.episodes; track episode.download.channel.id) {
+            <label [class.taken]="getStatus(episode)">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                [checked]="chosen.has(episode)"
+                [disabled]="!!getStatus(episode)"
+                (change)="toggle([episode])"
+              />
+              <span class="number">{{ episode.number }}</span>
+              <span class="title">{{ episode.title }}</span>
+              <small>{{ getStatus(episode) ?? getSize(episode) }}</small>
+            </label>
+          }
+        }
+      </div>
+    }
+  }
+  @if (!seasons) {
+    <ng-container [ngTemplateOutlet]="where"></ng-container>
+  }
+</div>
+@if (seasons) {
+  <div class="below"><ng-container [ngTemplateOutlet]="where"></ng-container></div>
+}
+<div class="modal-footer">
+  @if (total) {
+    <div class="total" [class.too-large]="tooLarge" [title]="tooLarge ? 'This does not fit on your disk' : ''">
+      <strong>{{ total }}</strong>
+      <small>{{ tooLarge ? "Only " : "" }}{{ freeText }}</small>
+    </div>
+  }
+  <button class="btn btn-secondary" (click)="activeModal.close('cancel')">Cancel</button>
+  <button class="btn btn-primary" [disabled]="!folder || (seasons && chosen.size === 0)" (click)="download()" ngbAutofocus>
+    <app-icon name="download"></app-icon>{{ button }}
+  </button>
+</div>
+
+<ng-template #where>
+  <div class="folder">
+    <app-icon name="folder"></app-icon>
+    <div>
+      <small>Saved in</small>
+      <div class="selectable" [title]="folder">{{ shortFolder }}{{ inside ? "\\" + inside : "" }}</div>
+    </div>
+    <button class="btn btn-secondary" title="Also used for your next downloads" (click)="change()">Change</button>
+  </div>
+  <p class="hint">You can keep watching meanwhile. Find it under Downloads on the left.</p>
+</ng-template>

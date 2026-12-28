@@ -1,0 +1,121 @@
+<header>
+  <h1>{{ page === "downloads" ? "Downloads" : "Recordings" }}</h1>
+  @if (count) {
+    <span class="count">{{ count }}</span>
+  }
+  <button class="btn btn-secondary" title="Open in File Explorer" (click)="openFolder()">
+    <app-icon name="folder"></app-icon>Open the {{ page }} folder
+  </button>
+</header>
+
+@for (group of getGroups(); track trackGroup($index, group)) {
+  <section [class.season]="group.title">
+    @if (group.title) {
+      <div class="heading">
+        <button
+          class="fold"
+          [title]="folded.has(group.key) ? 'Show the episodes' : 'Hide the episodes'"
+          [attr.aria-expanded]="!folded.has(group.key)"
+          (click)="toggle(group)"
+        >
+          <app-icon [name]="folded.has(group.key) ? 'right' : 'down'"></app-icon>
+        </button>
+        <button class="title" title="Go to this series" (click)="openTitle(group.files[0])">{{ group.title }}</button>
+        <span class="about">{{ describeGroup(group) }}</span>
+        @if (getUnfinished(group); as unfinished) {
+          @if (unfinished.length > 0) {
+            <button class="btn btn-secondary btn-sm" (click)="saved.cancel(unfinished)">Cancel the rest</button>
+          }
+        }
+      </div>
+    }
+    @if (!folded.has(group.key)) {
+      @for (file of group.files; track file.id) {
+        <div class="file" [class.missing]="file.missing" [class.pointed-out]="file.path === saved.pointedOut">
+          <div
+            class="picture"
+            [class.wide]="file.recording"
+            [class.link]="!file.recording"
+            [title]="file.recording ? '' : file.show ? 'Go to this series' : 'Go to this movie'"
+            (click)="file.recording || openTitle(file)"
+          >
+            <app-icon [name]="file.recording ? 'record' : 'film'"></app-icon>
+            @if (getImage(file); as image) {
+              <img [src]="image | picture" alt="" loading="lazy" draggable="false" (error)="$any($event.target).hidden = true" />
+            }
+          </div>
+          <div class="words">
+            @if (renaming?.id === file.id) {
+              <form class="rename" (submit)="$event.preventDefault(); rename(file)" (keydown)="$event.stopPropagation()" (keydown.escape)="renaming = undefined">
+                <input
+                  class="form-control"
+                  name="name"
+                  type="text"
+                  aria-label="Name"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="120"
+                  [(ngModel)]="renaming!.name"
+                />
+                <button class="btn btn-primary" type="submit" [disabled]="!renaming!.name.trim()">Save</button>
+                <button class="btn btn-secondary" type="button" (click)="renaming = undefined">Cancel</button>
+              </form>
+            } @else if (file.recording) {
+              <div class="name selectable">{{ saved.getTitle(file) }}</div>
+            } @else {
+              <button class="name title" [title]="file.show ? 'Go to this series' : 'Go to this movie'" (click)="openTitle(file)">
+                {{ saved.getTitle(file) }}
+              </button>
+            }
+            <small [class.problem]="file.problem || file.missing" [class.now]="file.recording_now || file.id === saved.trimming">{{ describe(file) }}</small>
+            @if (saved.getPercent(file); as percent) {
+              <div class="line"><span [style.width.%]="percent"></span></div>
+            }
+          </div>
+          <div class="buttons">
+            @if (file.id === saved.trimming || file.id === renaming?.id) {
+              <!-- Nothing else to do until that's finished. -->
+            } @else if (file.waiting) {
+              @if (file.problem) {
+                <button class="btn btn-secondary" (click)="saved.retry([file])">Try again</button>
+              }
+              <button class="round" title="Cancel this download" (click)="saved.cancel([file])"><app-icon name="close"></app-icon></button>
+            } @else {
+              @if (!file.missing && !file.recording_now) {
+                <button class="btn btn-primary" data-tile (click)="play(file)"><app-icon name="play"></app-icon>Play</button>
+                @if (file.recording) {
+                  <button class="btn btn-secondary" title="Cut off the start or the end" [disabled]="saved.trimming !== undefined" (click)="trim(file)">
+                    <app-icon name="scissors"></app-icon>Trim
+                  </button>
+                }
+              }
+              @if (!file.missing) {
+                <button class="btn btn-secondary" title="Show this file in File Explorer" (click)="saved.showInFolder(file.path)">
+                  <app-icon name="folder"></app-icon>Open folder
+                </button>
+              }
+              @if (file.recording && !file.missing && !file.recording_now) {
+                <button class="round" title="Rename" (click)="startRenaming(file)"><app-icon name="edit"></app-icon></button>
+              }
+              @if (!file.recording_now) {
+                <button class="round" [title]="file.missing ? 'Take it off this list' : 'Delete'" (click)="saved.delete(file)">
+                  <app-icon [name]="file.missing ? 'close' : 'trash'"></app-icon>
+                </button>
+              }
+            }
+          </div>
+        </div>
+      }
+    }
+  </section>
+} @empty {
+  <div class="empty">
+    <p>
+      @if (page === "downloads") {
+        Nothing here yet. Open a movie or series and press Download.
+      } @else {
+        Nothing here yet. Press Record while you watch something.
+      }
+    </p>
+  </div>
+}

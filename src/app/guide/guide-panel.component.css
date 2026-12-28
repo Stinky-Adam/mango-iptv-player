@@ -1,0 +1,158 @@
+:host {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 1.1rem 1.1rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--line);
+  background: var(--raised);
+  animation: slide 0.2s ease-out;
+}
+
+/* It has to cover the desktop at once, as there is no video or page behind it */
+:host(.beside-video) {
+  position: fixed;
+  right: 0;
+  z-index: 1001;
+  width: 24%;
+  animation: none;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(2rem);
+    opacity: 0;
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  height: 5.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.logo img {
+  max-width: 11rem;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45));
+}
+
+.logo span {
+  color: var(--faint);
+  font: 600 3rem/1 var(--heading);
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font: 600 1.35rem/1.2 var(--heading);
+}
+
+.current strong {
+  font-size: 1.05rem;
+}
+
+.line {
+  height: 3px;
+  margin: 0.55rem 0 0.4rem;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.line span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+small,
+.event,
+.nothing {
+  color: var(--muted);
+}
+
+.current p {
+  margin-top: 0.6rem;
+  color: #ddd5d3;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.dot {
+  color: var(--recording);
+}
+
+.nothing {
+  margin-top: 1.5rem;
+}
+
+h3 {
+  margin: 1.35rem 0 0.35rem;
+  color: var(--faint);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.programme {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  margin: 0 -0.6rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.programme:hover,
+.opened {
+  background: var(--box);
+}
+
+time {
+  padding-top: 0.42rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0;
+}
+
+.text p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.bell {
+  width: 2.1rem;
+  height: 2.1rem;
+  background: none;
+  opacity: 0;
+}
+
+.programme:hover .bell,
+.bell.on,
+.bell:focus-visible {
+  opacity: 1;
+}

@@ -55,6 +55,7 @@ fn start_ffmpeg_listening(channel: Channel, restream_dir: PathBuf) -> Result<Chi
         .and_then(|id| sql::get_source_from_id(id).ok());
     let playlist_dir = get_playlist_dir(restream_dir);
     let url = channel.url.context("no channel url")?;
+    crate::vpn::check_address(&url)?;
     let mut command = Command::new(get_bin(FFMPEG_BIN_NAME));
     #[cfg(target_os = "windows")]
     command.creation_flags(CREATE_NO_WINDOW);
@@ -77,6 +78,9 @@ fn start_ffmpeg_listening(channel: Channel, restream_dir: PathBuf) -> Result<Chi
         }
         if url.starts_with("https") {
             command.args(["-tls_verify", "0"]);
+        }
+        if let Some(proxy) = crate::vpn::get_proxy()? {
+            command.args(["-http_proxy", &proxy]);
         }
         command.args(RECONNECT_ARGS);
         let source_url = source.as_ref().and_then(|s| s.url.as_deref());
@@ -241,7 +245,8 @@ pub async fn get_network_info() -> Result<NetworkInfo> {
     Ok(NetworkInfo {
         port,
         local_ips: get_ips(port)?,
-        wan_ip: get_wan_ip(port).await?,
+        // Watching at home works without it.
+        wan_ip: get_wan_ip(port).await.ok(),
     })
 }
 
@@ -256,6 +261,6 @@ fn get_ips(port: u16) -> Result<Vec<String>> {
 async fn get_wan_ip(port: u16) -> Result<String> {
     Ok(format!(
         "http://{}:{port}/stream.m3u8",
-        reqwest::get(WAN_IP_API).await?.text().await?
+        reqwest::get(WAN_IP_API).await?.error_for_status()?.text().await?
     ))
 }

@@ -1,0 +1,179 @@
+<section class="hero" [class.plain]="!loading && !details?.background">
+  @if (background) {
+    <div class="art" [style.background-image]="'url(' + (background | picture) + ')'"></div>
+  }
+  <button class="round back" title="Back (Esc)" (click)="back.emit()"><app-icon name="back"></app-icon></button>
+
+  <div class="intro">
+    <div class="poster">
+      @if (poster) {
+        <img [src]="poster | picture" [alt]="title" draggable="false" (error)="poster = undefined" />
+      } @else {
+        <span>{{ title }}</span>
+      }
+    </div>
+    <div class="about">
+      @if (logo) {
+        <img class="logo" [src]="logo | picture" [alt]="title" draggable="false" (error)="logo = undefined" />
+      } @else {
+        <h1>{{ title }}</h1>
+      }
+      <div class="line">
+        @if (details?.rating; as rating) {
+          <span class="rating" [title]="details!.rating_from_imdb ? 'Rating on IMDb' : 'Rating'">
+            <app-icon name="starred"></app-icon>{{ rating }}
+          </span>
+        }
+        @if (year) {
+          <span>{{ year }}</span>
+        }
+        @if (show && seasons.length > 0) {
+          <span>{{ seasons.length }} {{ seasons.length === 1 ? "season" : "seasons" }}</span>
+        }
+        @if (length) {
+          <span>{{ length }}</span>
+        }
+        @if (details?.genres?.length) {
+          <span>{{ details!.genres.slice(0, 3).join(", ") }}</span>
+        }
+      </div>
+      <p class="description" [class.waiting]="loading">
+        {{ details?.description ?? (loading ? "" : "There is no description for this one.") }}
+      </p>
+      <div class="buttons">
+        @if (main; as channel) {
+          @if (progress.getUnfinished(channel)) {
+            <button class="btn btn-primary big continue" data-tile (click)="play(channel)">
+              <app-icon name="play"></app-icon>Continue {{ show ? getCode(upNext!) : "" }}
+              <span class="left">{{ progress.describe(channel) }}</span>
+              <span class="through"><span [style.width.%]="progress.getPercent(channel)"></span></span>
+            </button>
+            <button class="btn btn-secondary big" data-tile (click)="play(channel, true)">Start again</button>
+          } @else {
+            <button class="btn btn-primary big" data-tile (click)="play(channel)">
+              <app-icon name="play"></app-icon>Play {{ show ? getCode(upNext!) : "" }}
+            </button>
+          }
+        }
+        @if (details?.trailer) {
+          <button class="btn btn-secondary big" data-tile title="Opens YouTube in your browser" (click)="openTrailer()">
+            Trailer<app-icon name="external"></app-icon>
+          </button>
+        }
+        <button
+          class="round"
+          data-tile
+          [class.on]="channel.favorite"
+          [title]="channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
+          (click)="actions.toggleFavorite(channel)"
+        >
+          <app-icon [name]="channel.favorite ? 'starred' : 'star'"></app-icon>
+        </button>
+        @if (show) {
+          @if (episodes.length > 0) {
+            <button class="btn btn-secondary big" data-tile title="Choose seasons or episodes" (click)="chooseDownloads()">
+              <app-icon name="download"></app-icon>Download
+            </button>
+          }
+        } @else {
+          @if (getFile(channel); as file) {
+            <button class="btn btn-secondary big" data-tile title="Show your downloads" (click)="saved.open('downloads')">
+              @if (saved.isUnfinished(file)) {
+                <app-icon name="download"></app-icon>{{ saved.getPercent(file) | number: "1.0-0" }}%
+              } @else {
+                <app-icon name="check"></app-icon>Downloaded
+              }
+            </button>
+          } @else {
+            <button class="btn btn-secondary big" data-tile (click)="actions.download([{ channel }], '&quot;' + title + '&quot;')">
+              <app-icon name="download"></app-icon>Download
+            </button>
+          }
+        }
+        <button class="round" data-tile title="More" (click)="menu.emit({ event: $event, channel })">
+          <app-icon name="more"></app-icon>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (details?.cast; as cast) {
+  @if (cast.length > 0) {
+    <app-cast [channel]="channel" [names]="cast" (open)="open.emit($event)"></app-cast>
+  }
+}
+
+@if (facts.length > 0) {
+  <dl class="facts">
+    @for (fact of facts; track fact.name) {
+      <div>
+        <dt>{{ fact.name }}</dt>
+        <dd>{{ fact.value }}</dd>
+      </div>
+    }
+  </dl>
+}
+
+@if (show) {
+  <section class="episodes">
+    @if (loadingEpisodes) {
+      <app-loading></app-loading>
+    }
+    <div class="seasons">
+      @for (number of seasons; track number) {
+        <button [class.current]="season === number" [attr.aria-pressed]="season === number" (click)="season = number">{{ getSeasonName(number) }}</button>
+      }
+    </div>
+    @for (episode of shownEpisodes; track episode.channel.id) {
+      <div
+        class="episode"
+        data-tile
+        tabindex="0"
+        role="button"
+        [class.playing]="actions.isPlaying(episode.channel)"
+        (click)="play(episode.channel)"
+        (keydown.enter)="play(episode.channel)"
+        (contextmenu)="menu.emit({ event: $event, channel: episode.channel })"
+      >
+        <div class="still">
+          @if (getEpisodeImage(episode); as image) {
+            <img [src]="image | picture" alt="" loading="lazy" draggable="false" (error)="usePoster($event)" />
+          }
+          <app-icon name="play"></app-icon>
+          @if (progress.getPercent(episode.channel); as percent) {
+            <div class="watched"><span [style.width.%]="percent"></span></div>
+          }
+        </div>
+        <div class="words">
+          <div class="name"><span>{{ episode.number }}</span>{{ episode.title }}</div>
+          @if (episode.info?.description; as text) {
+            <p>{{ text }}</p>
+          }
+          @if (episode.info?.released; as date) {
+            <small>{{ date | date: "d MMMM y" }}</small>
+          }
+          @if (progress.describe(episode.channel); as text) {
+            <small class="so-far">{{ text }}</small>
+          }
+        </div>
+        @if (getFile(episode.channel); as file) {
+          @if (saved.isUnfinished(file)) {
+            <span class="percent">{{ saved.getPercent(file) ? (saved.getPercent(file) | number: "1.0-0") + "%" : "Waiting" }}</span>
+          } @else {
+            <button class="round" title="Downloaded. Show it in File Explorer" (click)="$event.stopPropagation(); saved.showInFolder(file.path)">
+              <app-icon name="check"></app-icon>
+            </button>
+          }
+        } @else {
+          <button class="round" title="Download this episode" (click)="$event.stopPropagation(); downloadEpisode(episode)">
+            <app-icon name="download"></app-icon>
+          </button>
+        }
+        <button class="round" title="More" (click)="menu.emit({ event: $event, channel: episode.channel })">
+          <app-icon name="more"></app-icon>
+        </button>
+      </div>
+    }
+  </section>
+}

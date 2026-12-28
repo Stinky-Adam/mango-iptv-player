@@ -22,7 +22,7 @@ export class ImportModalComponent {
       multiple: false,
       directory: false,
       canCreateDirectories: false,
-      title: "Select Fred TV export file",
+      title: "Choose the file to import",
       filters: [{ name: "extension", extensions: ["otv", "otvg"] }],
     });
     if (file == null) {
@@ -30,7 +30,7 @@ export class ImportModalComponent {
     }
     this.nameOverride = this.nameOverride?.trim();
     if (this.nameOverride == "") this.nameOverride = undefined;
-    let fail = await this.memory.tryIPC("Successfully imported file", "Failed to import file", () =>
+    let fail = await this.memory.tryIPC("The file has been imported", "The file couldn't be imported", () =>
       invoke("import", { sourceId: this.source_id, path: file, nameOverride: this.nameOverride }),
     );
     this.memory.RefreshSources.next(true);

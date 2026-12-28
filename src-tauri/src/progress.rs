@@ -1,0 +1,516 @@
+//! How far films, episodes and recordings were watched, so they can go on from there. Kept by name and episode, as a
+//! refresh gives everything another number, and a downloaded episode is the same one.
+
+use std::collections::HashMap;
+
+use anyhow::Result;
+use chrono::Utc;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::Serialize;
+
+use crate::{media_type, source_type, sql, types::Channel};
+
+const FILM: u8 = 0;
+const EPISODE: u8 = 1;
+/// A recording, or a file that can't be recognised.
+const FILE: u8 = 2;
+
+/// Less than this isn't worth going back to.
+const MIN_SECONDS: f64 = 30.0;
+/// Only the credits are left then.
+const FINISHED_AT: f64 = 0.95;
+const MAX_CREDITS: f64 = 300.0;
+/// When someone chooses the next episode from here on, this one is done too.
+const SKIPPED_AT: f64 = 0.8;
+/// A bit earlier than where it stopped, to get back into it.
+const BACK_UP: f64 = 3.0;
+/// More than fit next to each other, as some can be taken away.
+const MAX_UNFINISHED: usize = 24;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Key {
+    source_id: i64,
+    kind: u8,
+    /// Of an episode, the name of its show.
+    pub title: String,
+    pub season: i64,
+    pub episode: i64,
+}
+
+impl Key {
+    pub fn is_episode(&self) -> bool {
+        self.kind == EPISODE
+    }
+
+    /// The show that this episode belongs to.
+    pub fn get_show(&self) -> Result<Channel> {
+        let known = sql::get_conn()?
+            .query_row(
+                "SELECT * FROM channels WHERE name = ? AND media_type = 2 AND source_id = ? LIMIT 1",
+                params![self.title, self.source_id],
+                sql::row_to_channel,
+            )
+            .optional()?;
+        // Of a download, the playlist may be gone.
+        Ok(known.unwrap_or_else(|| Channel {
+            id: None,
+            name: self.title.clone(),
+            url: None,
+            group: None,
+            image: None,
+            media_type: media_type::SERIE,
+            source_id: None,
+            series_id: None,
+            group_id: None,
+            favorite: false,
+            stream_id: None,
+            tv_archive: None,
+            season_id: None,
+            episode_num: None,
+            hidden: None,
+        }))
+    }
+}
+
+/// In whole seconds.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Progress {
+    position: i64,
+    duration: i64,
+    finished: bool,
+    /// Since 1970.
+    updated: i64,
+}
+
+/// Looks up the keys of several at once, as those of one show have a lot in common.
+#[derive(Default)]
+struct Finder {
+    shows: HashMap<(i64, u64), Option<String>>,
+    seasons: HashMap<i64, i64>,
+}
+
+impl Finder {
+    /// Nothing for live channels, and for shows as a whole.
+    fn find(&mut self, conn: &Connection, channel: &Channel) -> Result<Option<Key>> {
+        if channel.media_type != media_type::MOVIE {
+            return Ok(None);
+        }
+        // Recordings and downloads, see toChannel in saved-files.component.ts
+        if let Some(id) = channel.id.filter(|x| *x < -1000) {
+            return find_saved(conn, -1000 - id);
+        }
+        let film = |kind| Key {
+            source_id: channel.source_id.unwrap_or_default(),
+            kind,
+            title: channel.name.clone(),
+            season: 0,
+            episode: 0,
+        };
+        let (Some(series_id), Some(source_id)) = (channel.series_id, channel.source_id) else {
+            return Ok(Some(film(FILM)));
+        };
+        let show = match self.shows.get(&(source_id, series_id)) {
+            Some(show) => show.clone(),
+            None => {
+                let show = conn
+                    // The type is written out, as the index is only for shows.
+                    .prepare_cached("SELECT name FROM channels WHERE source_id = ? AND url = ? AND media_type = 2")?
+                    .query_row(params![source_id, series_id.to_string()], |row| row.get(0))
+                    .optional()?;
+                self.shows.insert((source_id, series_id), show.clone());
+                show
+            }
+        };
+        let (Some(title), Some(season_id), Some(episode)) = (show, channel.season_id, channel.episode_num) else {
+            return Ok(Some(film(FILE)));
+        };
+        let season = match self.seasons.get(&season_id) {
+            Some(season) => *season,
+            None => {
+                let season = conn
+                    .prepare_cached("SELECT season_number FROM seasons WHERE id = ?")?
+                    .query_row([season_id], |row| row.get(0))
+                    .optional()?
+                    .unwrap_or(1);
+                self.seasons.insert(season_id, season);
+                season
+            }
+        };
+        Ok(Some(Key { source_id, kind: EPISODE, title, season, episode }))
+    }
+}
+
+fn find_saved(conn: &Connection, id: i64) -> Result<Option<Key>> {
+    let file = Key { source_id: 0, kind: FILE, title: id.to_string(), season: 0, episode: 0 };
+    let found = conn
+        .query_row("SELECT recording, key, title, show, season, episode FROM saved_files WHERE id = ?", [id], |row| {
+            Ok((
+                row.get::<_, bool>(0)?,
+                row.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                row.get::<_, String>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<i64>>(4)?,
+                row.get::<_, Option<i64>>(5)?,
+            ))
+        })
+        .optional()?;
+    let Some((recording, key, title, show, season, episode)) = found else {
+        return Ok(None);
+    };
+    // Starts with the playlist, see `get_key` in saved.rs.
+    let Some(source_id) = key.split('|').next().and_then(|x| x.parse().ok()).filter(|_| !recording) else {
+        return Ok(Some(file));
+    };
+    Ok(Some(match (show, season, episode) {
+        (Some(title), Some(season), Some(episode)) => Key { source_id, kind: EPISODE, title, season, episode },
+        (None, ..) => Key { source_id, kind: FILM, title, season: 0, episode: 0 },
+        _ => file,
+    }))
+}
+
+pub fn get_keys(channels: &[Channel]) -> Result<Vec<Option<Key>>> {
+    let conn = sql::get_conn()?;
+    let mut finder = Finder::default();
+    channels.iter().map(|x| finder.find(&conn, x)).collect()
+}
+
+fn load(conn: &Connection, key: &Key) -> Result<Option<Progress>> {
+    let progress = conn
+        .prepare_cached(
+            "SELECT position, duration, finished, updated FROM progress
+             WHERE source_id = ? AND kind = ? AND title = ? AND season = ? AND episode = ?",
+        )?
+        .query_row(params![key.source_id, key.kind, key.title, key.season, key.episode], |row| {
+            Ok(Progress { position: row.get(0)?, duration: row.get(1)?, finished: row.get(2)?, updated: row.get(3)? })
+        })
+        .optional()?;
+    Ok(progress)
+}
+
+/// In the same order. Nothing for what was never watched.
+pub fn get(channels: &[Channel]) -> Result<Vec<Option<Progress>>> {
+    let conn = sql::get_conn()?;
+    let mut finder = Finder::default();
+    let mut result = Vec::with_capacity(channels.len());
+    for channel in channels {
+        let key = finder.find(&conn, channel)?;
+        result.push(key.map(|key| load(&conn, &key)).transpose()?.flatten());
+    }
+    Ok(result)
+}
+
+/// Where to go on. Nothing when it wasn't watched, or completely.
+pub fn get_start(key: &Key) -> Result<Option<f64>> {
+    let progress = load(&*sql::get_conn()?, key)?.filter(|x| !x.finished);
+    Ok(progress.map(|x| (x.position as f64 - BACK_UP).max(0.0)))
+}
+
+/// A film that wasn't watched to the end, or a show with something left to watch.
+#[derive(Debug, Serialize)]
+pub struct Unfinished {
+    /// The film or show.
+    channel: Channel,
+    /// What to play of a show. Nothing when the next episode is only known after asking the provider.
+    episode: Option<Channel>,
+    season: i64,
+    number: i64,
+    /// Nothing when it's the next episode, and that wasn't started yet.
+    progress: Option<Progress>,
+    /// When something of it was last watched, since 1970.
+    updated: i64,
+}
+
+/// Where to go on with a show.
+#[derive(Debug, PartialEq)]
+struct UpNext {
+    show: i64,
+    episode: Option<i64>,
+    season: i64,
+    number: i64,
+    progress: Option<Progress>,
+}
+
+/// The last one first. Films, or shows.
+pub fn get_unfinished(source_ids: &[i64], media_type: u8) -> Result<Vec<Unfinished>> {
+    let conn = sql::get_conn()?;
+    let mut result = Vec::new();
+    for (key, progress) in get_latest(&conn, if media_type == media_type::SERIE { EPISODE } else { FILM })? {
+        if result.len() == MAX_UNFINISHED {
+            break;
+        }
+        if !source_ids.contains(&key.source_id) {
+            continue;
+        }
+        let updated = progress.updated;
+        if key.is_episode() {
+            let Some(next) = find_up_next(&conn, key, progress)? else { continue };
+            let Some(channel) = get_channel(&conn, next.show)? else { continue };
+            let episode = next.episode.map(|id| get_channel(&conn, id)).transpose()?.flatten();
+            let UpNext { season, number, progress, .. } = next;
+            result.push(Unfinished { channel, episode, season, number, progress, updated });
+        } else if let Some(channel) = find_film(&conn, &key)?.map(|id| get_channel(&conn, id)).transpose()?.flatten() {
+            result.push(Unfinished { channel, episode: None, season: 0, number: 0, progress: Some(progress), updated });
+        }
+    }
+    Ok(result)
+}
+
+/// Unfinished films, or the last episode of every show, also when it was finished.
+fn get_latest(conn: &Connection, kind: u8) -> Result<Vec<(Key, Progress)>> {
+    let query = if kind == EPISODE {
+        // SQLite takes the other columns from the row with the highest one.
+        "SELECT source_id, title, season, episode, position, duration, finished, MAX(updated) AS latest FROM progress
+         WHERE kind = ? GROUP BY source_id, title ORDER BY latest DESC"
+    } else {
+        "SELECT source_id, title, season, episode, position, duration, finished, updated FROM progress
+         WHERE kind = ? AND finished = 0 ORDER BY updated DESC"
+    };
+    let latest = conn
+        .prepare_cached(query)?
+        .query_map([kind], |row| {
+            let key =
+                Key { source_id: row.get(0)?, kind, title: row.get(1)?, season: row.get(2)?, episode: row.get(3)? };
+            Ok((key, Progress { position: row.get(4)?, duration: row.get(5)?, finished: row.get(6)?, updated: row.get(7)? }))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(latest)
+}
+
+fn get_channel(conn: &Connection, id: i64) -> Result<Option<Channel>> {
+    Ok(conn.prepare_cached("SELECT * FROM channels WHERE id = ?")?.query_row([id], sql::row_to_channel).optional()?)
+}
+
+fn find_film(conn: &Connection, key: &Key) -> Result<Option<i64>> {
+    let id = conn
+        .prepare_cached(
+            "SELECT id FROM channels
+             WHERE name = ? AND source_id = ? AND media_type = 1 AND series_id IS NULL AND hidden = 0 LIMIT 1",
+        )?
+        .query_row(params![key.title, key.source_id], |row| row.get(0))
+        .optional()?;
+    Ok(id)
+}
+
+/// The episode itself, or the one after it when it was finished. Nothing after the last one.
+fn find_up_next(conn: &Connection, key: Key, progress: Progress) -> Result<Option<UpNext>> {
+    let show: Option<(i64, String, bool)> = conn
+        .prepare_cached(
+            "SELECT c.id, c.url, c.episodes_listed OR s.source_type != ? FROM channels c JOIN sources s ON s.id = c.source_id
+             WHERE c.name = ? AND c.source_id = ? AND c.media_type = 2 AND c.hidden = 0 LIMIT 1",
+        )?
+        .query_row(params![source_type::XTREAM, key.title, key.source_id], |row| {
+            // Playlists always have all of them, see `has_all_episodes` in sql.rs.
+            Ok((row.get(0)?, row.get(1)?, row.get::<_, Option<bool>>(2)?.unwrap_or(false)))
+        })
+        .optional()?;
+    let Some((show, url, listed)) = show else { return Ok(None) };
+    let Ok(series_id) = url.parse::<i64>() else { return Ok(None) };
+    if !progress.finished {
+        let episode = conn
+            .prepare_cached(
+                "SELECT c.id FROM channels c JOIN seasons s ON s.id = c.season_id
+                 WHERE c.series_id = ? AND c.source_id = ? AND s.season_number = ? AND c.episode_num = ? LIMIT 1",
+            )?
+            .query_row(params![series_id, key.source_id, key.season, key.episode], |row| row.get(0))
+            .optional()?;
+        let progress = Some(progress);
+        return Ok(Some(UpNext { show, episode, season: key.season, number: key.episode, progress }));
+    }
+    let next: Option<(i64, i64, i64)> = conn
+        .prepare_cached(
+            "SELECT c.id, s.season_number, c.episode_num FROM channels c JOIN seasons s ON s.id = c.season_id
+             WHERE c.series_id = ? AND c.source_id = ? AND c.hidden = 0
+               AND (s.season_number, c.episode_num) > (?, ?)
+             ORDER BY s.season_number, c.episode_num LIMIT 1",
+        )?
+        .query_row(params![series_id, key.source_id, key.season, key.episode], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+        })
+        .optional()?;
+    // After a refresh, only the watched episodes are known until the show is opened. One further on isn't the next then.
+    let direct = |season, number| (season, number) == (key.season, key.episode + 1);
+    match next {
+        Some((id, season, number)) if listed || direct(season, number) => {
+            let progress = load(conn, &Key { season, episode: number, ..key })?.filter(|x| !x.finished);
+            Ok(Some(UpNext { show, episode: Some(id), season, number, progress }))
+        }
+        None if listed => Ok(None),
+        _ => Ok(Some(UpNext { show, episode: None, season: 0, number: 0, progress: None })),
+    }
+}
+
+fn is_finished(position: f64, duration: f64, skipped: bool) -> bool {
+    let credits = (duration * (1.0 - FINISHED_AT)).min(MAX_CREDITS);
+    duration > 0.0 && (position >= duration - credits || (skipped && position >= duration * SKIPPED_AT))
+}
+
+/// `skipped` when the next episode was chosen before this one had ended. Returns what is remembered now, unless that
+/// didn't change.
+pub fn save(key: &Key, position: f64, duration: f64, skipped: bool) -> Result<Option<Progress>> {
+    let finished = is_finished(position, duration, skipped);
+    if duration <= 0.0 || (!finished && position < MIN_SECONDS) {
+        return Ok(None);
+    }
+    let progress =
+        Progress { position: position as i64, duration: duration as i64, finished, updated: Utc::now().timestamp() };
+    store(&*sql::get_conn()?, key, &progress)?;
+    Ok(Some(progress))
+}
+
+fn store(conn: &Connection, key: &Key, progress: &Progress) -> Result<()> {
+    conn.prepare_cached("INSERT OR REPLACE INTO progress VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?.execute(params![
+        key.source_id,
+        key.kind,
+        key.title,
+        key.season,
+        key.episode,
+        progress.position,
+        progress.duration,
+        progress.finished,
+        progress.updated
+    ])?;
+    Ok(())
+}
+
+pub fn forget(channel: &Channel) -> Result<()> {
+    let conn = sql::get_conn()?;
+    if let Some(key) = Finder::default().find(&conn, channel)? {
+        conn.execute(
+            "DELETE FROM progress WHERE source_id = ? AND kind = ? AND title = ? AND season = ? AND episode = ?",
+            params![key.source_id, key.kind, key.title, key.season, key.episode],
+        )?;
+    }
+    Ok(())
+}
+
+/// Of a recording that was deleted or trimmed, as another one can get its number.
+pub fn forget_file(id: i64) -> Result<()> {
+    sql::get_conn()?
+        .execute("DELETE FROM progress WHERE kind = ? AND source_id = 0 AND title = ?", params![FILE, id.to_string()])?;
+    Ok(())
+}
+
+pub fn forget_all() -> Result<()> {
+    sql::get_conn()?.execute("DELETE FROM progress", [])?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod test_progress {
+    use super::*;
+
+    #[test]
+    fn knows_when_it_was_finished() {
+        // An episode of 45 minutes and a film of 3 hours.
+        assert!(!is_finished(2500.0, 2700.0, false));
+        assert!(is_finished(2570.0, 2700.0, false));
+        assert!(!is_finished(10_400.0, 10_800.0, false));
+        assert!(is_finished(10_510.0, 10_800.0, false));
+        // The next one was chosen.
+        assert!(is_finished(2300.0, 2700.0, true));
+        assert!(!is_finished(600.0, 2700.0, true));
+        assert!(!is_finished(600.0, 0.0, true));
+    }
+
+    #[test]
+    fn finds_it_again() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(sql::PROGRESS_TABLES_TEST).unwrap();
+        let insert = |id: i64, name: &str, url: &str, kind: u8, series: Option<i64>, season: Option<i64>, episode: Option<i64>| {
+            conn.execute(
+                "INSERT INTO channels (id, name, url, media_type, source_id, series_id, season_id, episode_num)
+                 VALUES (?, ?, ?, ?, 7, ?, ?, ?)",
+                params![id, name, url, kind, series, season, episode],
+            )
+            .unwrap();
+        };
+        insert(1, "The Show", "500", 2, None, None, None);
+        insert(2, "Pilot", "http://x/1.mkv", 1, Some(500), Some(9), Some(3));
+        conn.execute("INSERT INTO seasons VALUES (9, 2)", []).unwrap();
+        conn.execute(
+            "INSERT INTO saved_files VALUES (4, 0, '7|1.mkv|Pilot', 'Pilot', 'The Show', 2, 3), (5, 1, NULL, 'BBC One', NULL, NULL, NULL)",
+            [],
+        )
+        .unwrap();
+        let channel = |id: i64, name: &str, series_id: Option<u64>| Channel {
+            id: Some(id),
+            name: name.into(),
+            url: None,
+            group: None,
+            image: None,
+            media_type: media_type::MOVIE,
+            source_id: Some(7).filter(|_| id > 0),
+            series_id,
+            group_id: None,
+            favorite: false,
+            stream_id: None,
+            tv_archive: None,
+            season_id: series_id.map(|_| 9),
+            episode_num: series_id.map(|_| 3),
+            hidden: None,
+        };
+        let mut finder = Finder::default();
+        let mut find = |x: &Channel| finder.find(&conn, x).unwrap().unwrap();
+        let episode = find(&channel(2, "Pilot", Some(500)));
+        assert_eq!((episode.title.as_str(), episode.season, episode.episode), ("The Show", 2, 3));
+        // The downloaded one goes on where the other stopped.
+        assert_eq!(find(&channel(-1004, "The Show – S02 E03 – Pilot", None)), episode);
+        assert_eq!(find(&channel(-1005, "BBC One", None)).kind, FILE);
+        assert_eq!(find(&channel(8, "Heat (1995)", None)).kind, FILM);
+
+        let progress = Progress { position: 100, duration: 2700, finished: false, updated: 1 };
+        store(&conn, &episode, &progress).unwrap();
+        assert_eq!(load(&conn, &episode).unwrap(), Some(progress.clone()));
+        let later = Progress { position: 200, ..progress };
+        store(&conn, &episode, &later).unwrap();
+        assert_eq!(load(&conn, &episode).unwrap(), Some(later));
+    }
+
+    #[test]
+    fn knows_what_to_go_on_with() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(sql::PROGRESS_TABLES_TEST).unwrap();
+        conn.execute_batch(
+            "INSERT INTO seasons VALUES (8, 1), (9, 2);
+             INSERT INTO sources VALUES (7, 2);
+             INSERT INTO channels (id, name, url, media_type, source_id, series_id, season_id, episode_num, episodes_listed) VALUES
+               (1, 'The Show', '500', 2, 7, NULL, NULL, NULL, 1),
+               (2, 'One', 'a', 1, 7, 500, 8, 1, NULL),
+               (3, 'Two', 'b', 1, 7, 500, 8, 2, NULL),
+               (4, 'Three', 'c', 1, 7, 500, 9, 1, NULL),
+               (5, 'Heat', 'd', 1, 7, NULL, NULL, NULL, NULL);",
+        )
+        .unwrap();
+        let key = |kind, title: &str, season, episode| Key { source_id: 7, kind, title: title.into(), season, episode };
+        let progress = |finished, updated| Progress { position: 100, duration: 2700, finished, updated };
+        let up_next = || {
+            let (key, progress) = get_latest(&conn, EPISODE).unwrap().remove(0);
+            find_up_next(&conn, key, progress).unwrap()
+        };
+        let expect = |episode, season, number, progress| Some(UpNext { show: 1, episode, season, number, progress });
+
+        store(&conn, &key(EPISODE, "The Show", 1, 1), &progress(false, 1)).unwrap();
+        assert_eq!(up_next(), expect(Some(2), 1, 1, Some(progress(false, 1))));
+        // Then the next one, also in the next season.
+        store(&conn, &key(EPISODE, "The Show", 1, 1), &progress(true, 2)).unwrap();
+        assert_eq!(up_next(), expect(Some(3), 1, 2, None));
+        store(&conn, &key(EPISODE, "The Show", 1, 2), &progress(true, 3)).unwrap();
+        assert_eq!(up_next(), expect(Some(4), 2, 1, None));
+        assert_eq!(get_latest(&conn, EPISODE).unwrap().len(), 1);
+        // The provider has to say whether there is one in between.
+        conn.execute("UPDATE channels SET episodes_listed = NULL", []).unwrap();
+        assert_eq!(up_next(), expect(None, 0, 0, None));
+        // Nothing is left after the last one.
+        conn.execute("UPDATE channels SET episodes_listed = 1 WHERE id = 1", []).unwrap();
+        store(&conn, &key(EPISODE, "The Show", 2, 1), &progress(true, 4)).unwrap();
+        assert_eq!(up_next(), None);
+
+        store(&conn, &key(FILM, "Heat", 0, 0), &progress(false, 5)).unwrap();
+        store(&conn, &key(FILM, "Gone", 0, 0), &progress(true, 6)).unwrap();
+        let films = get_latest(&conn, FILM).unwrap();
+        assert_eq!(films.len(), 1);
+        assert_eq!(find_film(&conn, &films[0].0).unwrap(), Some(5));
+        conn.execute("UPDATE channels SET hidden = 1", []).unwrap();
+        assert_eq!(find_film(&conn, &films[0].0).unwrap(), None);
+    }
+}

@@ -21,7 +21,7 @@ export class ErrorService {
       .error(
         message
           ? message + ". Click here for more info"
-          : "An error occured. Click here for more info",
+          : "Something went wrong. Click here for more info",
       )
       .onTap.pipe(take(1))
       .subscribe(() => this.showError(error));
@@ -37,7 +37,18 @@ export class ErrorService {
     this.toastr.info(message);
   }
 
+  /** Takes away the messages, which can cover buttons. */
+  public clear() {
+    this.toastr.clear();
+  }
+
   public success(message: string) {
     this.toastr.success(message);
+  }
+
+  /** A message with a button under it. Clicking anywhere on it works too. */
+  public successWithButton(message: string, button: string, onClick: () => void) {
+    const options = { toastClass: "ngx-toastr with-button", timeOut: 10000 };
+    this.toastr.success(button, message, options).onTap.pipe(take(1)).subscribe(onClick);
   }
 }

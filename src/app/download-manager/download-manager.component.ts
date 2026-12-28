@@ -1,27 +1,18 @@
-import { Component, OnInit } from "@angular/core";
-import { DownloadService } from "../download.service";
-import { Download } from "../models/download";
+import { Component } from "@angular/core";
+import { SavedFile, SavedService } from "../saved/saved.service";
 
+/** Shows how far the downloads are while something else is on the page. */
 @Component({
   selector: "app-download-manager",
   templateUrl: "./download-manager.component.html",
   styleUrl: "./download-manager.component.css",
 })
-export class DownloadManagerComponent implements OnInit {
-  isMinimized: boolean = false;
-  constructor(public downloadService: DownloadService) {}
+export class DownloadManagerComponent {
+  constructor(public saved: SavedService) {}
 
-  ngOnInit(): void {}
-
-  getDownloads() {
-    return Array.from(this.downloadService.Downloads.values());
-  }
-
-  toggleMinimize() {
-    this.isMinimized = !this.isMinimized;
-  }
-
-  async cancelDownload(downloadId: string) {
-    await this.downloadService.abortDownload(downloadId);
+  /** The one that is busy, or else the next. */
+  get current(): SavedFile | undefined {
+    const files = this.saved.unfinished;
+    return files.find((x) => x.id === this.saved.progress?.id) ?? files[0];
   }
 }

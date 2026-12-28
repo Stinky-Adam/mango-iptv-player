@@ -1,4 +1,4 @@
-import { Component, Input, NgZone, OnDestroy } from "@angular/core";
+import { Component, Input } from "@angular/core";
 import { EPG } from "../../models/epg";
 import { MemoryService } from "../../memory.service";
 import { invoke } from "@tauri-apps/api/core";
@@ -6,10 +6,9 @@ import { EPGNotify } from "../../models/epgNotify";
 import { ErrorService } from "../../error.service";
 import { Channel } from "../../models/channel";
 import { MediaType } from "../../models/mediaType";
-import { DownloadService } from "../../download.service";
-import { Subscription, take } from "rxjs";
-import { Download } from "../../models/download";
+import { SavedFile, SavedService } from "../../saved/saved.service";
 import { save } from "@tauri-apps/plugin-dialog";
+import { PlayerService } from "../../embedded-player/player.service";
 import { getDateFormatted, getExtension, sanitizeFileName } from "../../utils";
 
 @Component({
@@ -17,12 +16,12 @@ import { getDateFormatted, getExtension, sanitizeFileName } from "../../utils";
   templateUrl: "./epg-modal-item.component.html",
   styleUrl: "./epg-modal-item.component.css",
 })
-export class EpgModalItemComponent implements OnDestroy {
+export class EpgModalItemComponent {
   constructor(
     public memory: MemoryService,
     private error: ErrorService,
-    private download: DownloadService,
-    private ngZone: NgZone,
+    private saved: SavedService,
+    private player: PlayerService,
   ) { }
   @Input()
   epg?: EPG;
@@ -33,22 +32,13 @@ export class EpgModalItemComponent implements OnDestroy {
   @Input()
   channelId?: number;
   playing: boolean = false;
-  progress: number = 0;
-  subscriptions: Subscription[] = [];
-
-  ngAfterViewInit(): void {
-    let download = this.download.Downloads.get(this.getDownloadId());
-    if (download) {
-      this.downloadSubscribe(download);
-    }
-  }
 
   notificationOn(): boolean {
     return this.memory.Watched_epgs.has(this.epg!.epg_id);
   }
 
   async toggleNotification() {
-    if (this.memory.LoadingNotification || !this.memory.trayEnabled) return;
+    if (this.memory.LoadingNotification || !this.memory.Settings.enable_tray_icon) return;
     this.memory.LoadingNotification = true;
     if (!this.notificationOn()) {
       try {
@@ -90,22 +80,14 @@ export class EpgModalItemComponent implements OnDestroy {
       favorite: false,
       source_id: this.sourceId,
     };
-    try {
-      await invoke("play", {
-        channel: channel,
-        record: false,
-        safeMode: false,
-      });
-    } catch (e) {
-      console.error(e);
-      this.error.handleError(e);
-    } finally {
-      this.playing = false;
-    }
+    // The guide would cover the video.
+    if (this.memory.Settings.embedded_player) this.memory.ModalRef?.close("close");
+    await this.player.play(channel);
+    this.playing = false;
   }
 
   downloading() {
-    return this.download.Downloads.has(this.getDownloadId());
+    return !!this.file && this.saved.isUnfinished(this.file);
   }
 
   getDownloadId() {
@@ -114,7 +96,7 @@ export class EpgModalItemComponent implements OnDestroy {
 
   async downloadTimeshift() {
     let file = undefined;
-    if (this.memory.IsContainer || this.memory.AlwaysAskSave) {
+    if (this.memory.IsContainer || this.memory.Settings.always_ask_save) {
       file = await save({
         canCreateDirectories: true,
         title: "Select where to save catchback",
@@ -133,34 +115,19 @@ export class EpgModalItemComponent implements OnDestroy {
       favorite: false,
       source_id: this.sourceId,
     };
-    let download = await this.download.addDownload(
-      this.getDownloadId(),
-      channel,
-    );
-    this.downloadSubscribe(download);
-    await this.download.download(download.id, file);
+    await this.saved.add([{ channel, key: this.getDownloadId(), path: file }]);
   }
 
-  downloadSubscribe(download: Download) {
-    let progressUpdate = download.progressUpdate.subscribe((progress) => {
-      this.ngZone.run(() => {
-        this.progress = Math.trunc(progress);
-      });
-    });
-    this.subscriptions.push(progressUpdate);
-    this.subscriptions.push(
-      download.complete.pipe(take(1)).subscribe((_) => {
-        progressUpdate.unsubscribe();
-        this.progress = 0;
-      }),
-    );
+  private get file(): SavedFile | undefined {
+    return this.saved.find({}, this.getDownloadId());
+  }
+
+  get progress(): number {
+    return this.saved.getPercent(this.file) ?? 0;
   }
 
   async cancelTimeshiftDownload() {
-    await this.download.abortDownload(this.getDownloadId());
+    if (this.file) await this.saved.cancel([this.file]);
   }
 
-  ngOnDestroy() {
-    this.subscriptions.forEach((x) => x.unsubscribe());
-  }
 }

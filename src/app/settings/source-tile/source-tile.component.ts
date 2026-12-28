@@ -1,108 +1,153 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, OnInit } from "@angular/core";
 import { Source } from "../../models/source";
 import { SourceType } from "../../models/sourceType";
 import { invoke } from "@tauri-apps/api/core";
+import { RefreshService } from "../../refresh/refresh.service";
 import { MemoryService } from "../../memory.service";
 import { EditChannelModalComponent } from "../../edit-channel-modal/edit-channel-modal.component";
-import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
+import { ChannelActionsService } from "../../channel-actions.service";
+import { IconName } from "../../icon/icon.component";
+import { SECTIONS } from "../../sidebar/sidebar.component";
 import { EditGroupModalComponent } from "../../edit-group-modal/edit-group-modal.component";
 import { ImportModalComponent } from "../../import-modal/import-modal.component";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { CHANNEL_EXTENSION, FAVS_BACKUP, PLAYLIST_EXTENSION } from "../../models/extensions";
 import { sanitizeFileName } from "../../utils";
+
+const DAY_MS = 86_400_000;
 
 @Component({
   selector: "app-source-tile",
   templateUrl: "./source-tile.component.html",
   styleUrl: "./source-tile.component.css",
 })
-export class SourceTileComponent {
+export class SourceTileComponent implements OnInit {
   @Input("source")
   source?: Source;
   @Input("expiry")
   expiry?: number;
-  showUsername = false;
-  showPassword = false;
-  loading = false;
+  /** How many channels, films and shows it has. */
+  counts: { name: string; total: number }[] = [];
+  /** Hidden at first. The address can contain the login too. */
+  showLogin = false;
+  typeNames: Record<number, string> = {
+    [SourceType.M3U]: "Playlist file",
+    [SourceType.M3ULink]: "Playlist link",
+    [SourceType.Xtream]: "Xtream login",
+    [SourceType.Custom]: "Your own channels",
+  };
   sourceTypeEnum = SourceType;
   editing = false;
   editableSource: Source = {};
-  defaultUserAgent = "Fred TV";
+  defaultUserAgent = "MangoIPTV";
 
   constructor(
     public memory: MemoryService,
-    private modal: NgbModal,
+    private actions: ChannelActionsService,
+    public refresher: RefreshService,
   ) { }
 
-  get_source_type_name() {
-    if (!this.source) return null;
-    return SourceType[this.source.source_type!];
+  async ngOnInit() {
+    try {
+      const totals = await invoke<Record<number, number>>("get_totals", { sourceIds: [this.source!.id] });
+      this.counts = SECTIONS.filter((x) => totals[x.type]).map((x) => ({ name: x.name, total: totals[x.type] }));
+    } catch (e) {
+      // The rest is just as useful without.
+      console.error(e);
+    }
   }
 
-  async refresh() {
-    if (this.source?.source_type == SourceType.Xtream) this.memory.SeriesRefreshed.clear();
-    await this.memory.tryIPC("Successfully updated source", "Failed to refresh source", () =>
-      invoke("refresh_source", { source: this.source }),
-    );
+  get icon(): IconName {
+    const icons: Record<number, IconName> = {
+      [SourceType.M3U]: "file",
+      [SourceType.M3ULink]: "link",
+      [SourceType.Xtream]: "user",
+      [SourceType.Custom]: "edit",
+    };
+    return icons[this.source!.source_type!];
+  }
+
+  /** What is hidden at first. */
+  get secret(): string {
+    if (this.source?.source_type === SourceType.Xtream) return "address and login";
+    return this.source?.source_type === SourceType.M3U ? "where the file is" : "address";
+  }
+
+  get daysLeft(): number {
+    return Math.floor((this.expiry! * 1000 - Date.now()) / DAY_MS);
+  }
+
+  /** Such as "3 months left". */
+  get timeLeft(): string {
+    const days = this.daysLeft;
+    if (days < 0) return "Expired";
+    if (days === 0) return "Ends today";
+    if (days < 60) return `${days} ${days === 1 ? "day" : "days"} left`;
+    if (days < 730) return `${Math.floor(days / 30.4)} months left`;
+    return `${Math.floor(days / 365)} years left`;
+  }
+
+  /** Such as "2 hours ago". */
+  get refreshed(): string {
+    if (!this.source?.last_updated) return "Not yet";
+    const minutes = Math.floor((Date.now() - this.source.last_updated * 1000) / 60_000);
+    const say = (count: number, what: string) => `${count} ${what}${count === 1 ? "" : "s"} ago`;
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return say(minutes, "minute");
+    if (minutes < 48 * 60) return say(Math.floor(minutes / 60), "hour");
+    return say(Math.floor(minutes / 1440), "day");
+  }
+
+  get custom() {
+    return this.source?.source_type === SourceType.Custom;
   }
 
   async delete() {
-    await this.memory.tryIPC("Successfully deleted source", "Failed to delete source", () =>
+    const sure = await ask(
+      `"${this.source?.name}" will be deleted, with its favourites and history. This can't be undone.`,
+      { title: "MangoIPTV", kind: "warning", okLabel: "Delete this playlist", cancelLabel: "Keep it" },
+    );
+    if (!sure) return;
+    await this.memory.tryIPC("The playlist is deleted", "The playlist couldn't be deleted", () =>
       invoke("delete_source", { id: this.source?.id }),
     );
     this.memory.RefreshSources.next(true);
   }
 
   async toggleEnabled() {
-    await this.memory.tryIPC("Successfully toggled source", "Failed to toggle source", () =>
-      invoke("toggle_source", { value: !this.source?.enabled, sourceId: this.source?.id }),
+    const on = !this.source?.enabled;
+    const name = this.source?.name;
+    await this.memory.tryIPC(`"${name}" is turned ${on ? "on" : "off"}`, "That couldn't be changed", () =>
+      invoke("toggle_source", { value: on, sourceId: this.source?.id }),
     );
     this.memory.RefreshSources.next(true);
   }
 
-  async addCustomChannel() {
-    this.memory.ModalRef = this.modal.open(EditChannelModalComponent, {
-      backdrop: "static",
-      size: "xl",
-      keyboard: false,
-    });
-    this.memory.ModalRef.result.then((_) => (this.memory.ModalRef = undefined));
-    this.memory.ModalRef.componentInstance.name = "EditCustomChannelModal";
-    this.memory.ModalRef.componentInstance.channel.data.source_id = this.source?.id;
+  addCustomChannel() {
+    const modal = this.actions.openModal(EditChannelModalComponent, "EditCustomChannelModal");
+    modal.componentInstance.channel.data.source_id = this.source?.id;
   }
 
-  async addCustomGroup() {
-    this.memory.ModalRef = this.modal.open(EditGroupModalComponent, {
-      backdrop: "static",
-      size: "xl",
-      keyboard: false,
-    });
-    this.memory.ModalRef.result.then((_) => (this.memory.ModalRef = undefined));
-    this.memory.ModalRef.componentInstance.name = "EditCustomGroupModal";
-    this.memory.ModalRef.componentInstance.group.source_id = this.source?.id;
+  addCustomGroup() {
+    const modal = this.actions.openModal(EditGroupModalComponent, "EditCustomGroupModal");
+    modal.componentInstance.group.source_id = this.source?.id;
   }
 
-  async import() {
-    this.memory.ModalRef = this.modal.open(ImportModalComponent, {
-      backdrop: "static",
-      size: "xl",
-      keyboard: false,
-    });
-    this.memory.ModalRef.result.then((_) => (this.memory.ModalRef = undefined));
-    this.memory.ModalRef.componentInstance.name = "ImportModalComponent";
-    this.memory.ModalRef.componentInstance.source_id = this.source?.id;
+  import() {
+    const modal = this.actions.openModal(ImportModalComponent, "ImportModalComponent");
+    modal.componentInstance.source_id = this.source?.id;
   }
 
   async share() {
     let file = await save({
       canCreateDirectories: true,
-      title: "Select where to export custom source",
+      title: "Choose where to save it",
       defaultPath: sanitizeFileName(this.source?.name!) + PLAYLIST_EXTENSION,
     });
     if (file) {
       await this.memory.tryIPC(
-        `Successfully exported source in ${file}`,
-        "Failed to export source",
+        `Saved to ${file}`,
+        "That couldn't be saved",
         () => invoke("share_custom_source", { source: this.source, path: file }),
       );
     }
@@ -114,7 +159,7 @@ export class SourceTileComponent {
   }
 
   async save() {
-    await this.memory.tryIPC("Successfully saved changes", "Failed to save changes", async () => {
+    await this.memory.tryIPC("Your changes are saved", "Your changes couldn't be saved", async () => {
       this.editableSource.user_agent = this.editableSource.user_agent?.trim();
       this.editableSource.stream_user_agent = this.editableSource.stream_user_agent?.trim();
       if (this.editableSource.user_agent == "") this.editableSource.user_agent = undefined;
@@ -131,8 +176,8 @@ export class SourceTileComponent {
     const file = await open({
       multiple: false,
       directory: false,
-      title: "Select a new m3u file for source",
-      filters: [{ name: "extension", extensions: ["m3u", "m3u8"] }],
+      title: "Choose the new playlist file",
+      filters: [{ name: "Playlists", extensions: ["m3u", "m3u8"] }],
     });
     if (file) {
       this.editableSource.url = file;
@@ -147,13 +192,13 @@ export class SourceTileComponent {
   async backupFavs() {
     const file = await save({
       canCreateDirectories: true,
-      title: "Select where to save favorites",
-      defaultPath: `${sanitizeFileName(this.source?.name!)}_favs${FAVS_BACKUP}`,
+      title: "Choose where to save your favourites",
+      defaultPath: `${sanitizeFileName(this.source?.name!)}_favourites${FAVS_BACKUP}`,
     });
     if (file) {
       await this.memory.tryIPC(
-        "Successfully saved favorites backup",
-        "Failed to save favorites backup",
+        "Your favourites are backed up",
+        "Your favourites couldn't be backed up",
         async () => {
           await invoke("backup_favs", { id: this.source?.id, path: file });
         },
@@ -164,15 +209,15 @@ export class SourceTileComponent {
   async restoreFavs() {
     const file = await open({
       canCreateDirectories: false,
-      title: "Select a favorites backup",
+      title: "Choose a backup of your favourites",
       directory: false,
       multiple: false,
-      filters: [{ name: "extension", extensions: ["otvf"] }],
+      filters: [{ name: "Favourites", extensions: ["otvf"] }],
     });
     if (file) {
       await this.memory.tryIPC(
-        "Successfully saved favorites backup",
-        "Failed to save favorites backup",
+        "Your favourites are back",
+        "Your favourites couldn't be put back",
         async () => {
           await invoke("restore_favs", { id: this.source?.id, path: file });
         },

@@ -1,0 +1,80 @@
+<div class="top">
+  <button
+    class="round"
+    [class.on]="channel.favorite"
+    [title]="channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
+    (click)="actions.toggleFavorite(channel)"
+  >
+    <app-icon [name]="channel.favorite ? 'starred' : 'star'"></app-icon>
+  </button>
+  <button class="round" title="Close (Esc)" (click)="close.emit()"><app-icon name="close"></app-icon></button>
+</div>
+
+<div class="logo">
+  @if (image) {
+    <img [src]="image | picture" alt="" draggable="false" (error)="image = undefined" />
+  } @else {
+    <span>{{ initials }}</span>
+  }
+</div>
+<h2>{{ name.title }}</h2>
+
+@if (now; as programme) {
+  <div class="current">
+    <strong>{{ programme.title }}</strong>
+    <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
+    <small>{{ formatClock(programme.start) }} to {{ formatClock(programme.stop) }}</small>
+    @if (programme.description) {
+      <p>{{ programme.description }}</p>
+    }
+  </div>
+} @else if (name.event) {
+  <p class="event">{{ name.event }}</p>
+}
+
+<div class="buttons">
+  @if (!besideVideo) {
+    <button class="btn btn-primary" (click)="actions.play(channel)"><app-icon name="play"></app-icon>Watch</button>
+    <button class="btn btn-secondary" (click)="actions.play(channel, { record: true })">
+      <app-icon class="dot" name="record"></app-icon>Record
+    </button>
+  }
+  @if (!besideVideo && actions.canAddToMultiview(channel)) {
+    <button class="btn btn-secondary" (click)="actions.addToMultiview(channel)">
+      <app-icon name="multiview"></app-icon>Multiview
+    </button>
+  }
+  @if (archive) {
+    <button class="btn btn-secondary" (click)="openArchive()"><app-icon name="history"></app-icon>Earlier</button>
+  }
+</div>
+
+@if (loading) {
+  <app-loading></app-loading>
+} @else if (days.length === 0) {
+  <p class="nothing">Your provider has no TV guide for this channel.</p>
+}
+
+@for (day of days; track day.name) {
+  <h3>{{ day.name }}</h3>
+  @for (programme of day.programmes; track programme.start) {
+    <div class="programme" [class.opened]="opened === programme" (click)="opened = opened === programme ? undefined : programme">
+      <time>{{ formatClock(programme.start) }}</time>
+      <div class="text">
+        <span>{{ programme.title }}</span>
+        @if (opened === programme && programme.description) {
+          <p>{{ programme.description }}</p>
+        }
+      </div>
+      <button
+        class="round bell"
+        [class.on]="reminders.has(channel, programme)"
+        [disabled]="!reminders.possible"
+        [title]="reminders.getHint(channel, programme)"
+        (click)="$event.stopPropagation(); reminders.toggle(channel, programme)"
+      >
+        <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>
+      </button>
+    </div>
+  }
+}

@@ -1,0 +1,48 @@
+<div
+  class="player"
+  [class.front]="area.front"
+  [class.mini]="player.mini"
+  [class.under-buttons]="player.multiview && !player.mini && area.y < 0.05 && area.x + area.width > 0.95"
+  [style.left.%]="area.x * 100"
+  [style.top.%]="area.y * 100"
+  [style.width.%]="area.width * 100"
+  [style.height.%]="area.height * 100"
+  [style.clip-path]="player.getHoleIn(session)"
+>
+  @if (!player.mini || !player.multiview) {
+    <div class="strip" [class.idle]="!visible && !player.mini" [class.movable]="isInset" (pointerdown)="drag($event)">
+      <button class="words" (click)="close()"><app-icon name="back"></app-icon>Close</button>
+      <!-- YouTube shows its name. -->
+      <span class="spacer"></span>
+      @if (player.mini) {
+        <button title="Make it large again" aria-label="Make it large again" (click)="player.setMini(false)">
+          <app-icon name="fullscreen"></app-icon>
+        </button>
+      } @else if (!player.multiview) {
+        <button title="Multiview: watch a channel next to this one" aria-label="Multiview" (click)="player.startChoosing()">
+          <app-icon name="multiview"></app-icon>
+        </button>
+        <button title="Mini player: keep watching in the corner while you browse" aria-label="Mini player" (click)="player.setMini(true)">
+          <app-icon name="mini"></app-icon>
+        </button>
+        <button
+          [title]="player.fullscreen ? 'Leave full screen (Esc)' : 'Full screen (F)'"
+          [attr.aria-label]="player.fullscreen ? 'Leave full screen' : 'Full screen'"
+          (click)="player.setFullscreen(!player.fullscreen)"
+        >
+          <app-icon [name]="player.fullscreen ? 'window' : 'fullscreen'"></app-icon>
+        </button>
+      }
+    </div>
+  }
+  <iframe
+    #frame
+    [src]="address"
+    [title]="session.channel.name"
+    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+    referrerpolicy="strict-origin-when-cross-origin"
+  ></iframe>
+  @if (player.mini && player.multiview) {
+    <div class="surface" title="Click to make it large again" (click)="player.setMini(false)"></div>
+  }
+</div>

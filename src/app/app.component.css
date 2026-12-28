@@ -1,0 +1,50 @@
+/* Scrolls instead of the window, so the hole for the mini player stays in place */
+#page {
+  position: fixed;
+  inset: 0;
+  overflow-y: scroll;
+  background: var(--page);
+}
+
+/* Next to the mini player */
+.choosing {
+  position: fixed;
+  bottom: 20px;
+  left: 17.25rem;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* What the sidebar and the mini player leave */
+  max-width: calc(100% - 17.25rem - clamp(240px, 30vw, 460px) - 40px);
+  padding: 0.7rem 0.75rem 0.7rem 1.1rem;
+  border-radius: 11px;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-weight: 600;
+}
+
+.choosing span {
+  margin-right: 0.5rem;
+}
+
+.choosing .btn {
+  --bs-btn-color: var(--on-accent);
+  --bs-btn-bg: rgba(35, 21, 10, 0.16);
+  --bs-btn-hover-color: var(--on-accent);
+  --bs-btn-hover-bg: rgba(35, 21, 10, 0.28);
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Where the sidebar is narrow */
+@media (max-width: 900px) {
+  .choosing {
+    left: 5rem;
+    flex-wrap: wrap;
+    max-width: calc(100% - 5rem - 300px);
+  }
+}

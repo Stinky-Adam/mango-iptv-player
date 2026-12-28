@@ -1,5 +1,8 @@
+use crate::library;
 use crate::log;
+use crate::refresh::{Cancelled, Step};
 use crate::media_type;
+use crate::source_type;
 use crate::sql;
 use crate::sql::insert_season;
 use crate::types::Channel;
@@ -7,7 +10,9 @@ use crate::types::ChannelPreserve;
 use crate::types::EPG;
 use crate::types::Season;
 use crate::types::Source;
+use crate::titles::{parse_title, simplify};
 use crate::types::XtreamStatus;
+use crate::utils::get_client;
 use crate::utils::get_local_time;
 use crate::utils::get_user_agent_from_source;
 use crate::utils::{check_channel_drop, check_missing_sections};
@@ -17,16 +22,23 @@ use base64::prelude::BASE64_STANDARD;
 use chrono::DateTime;
 use chrono::Local;
 use chrono::NaiveDateTime;
-use reqwest::Client;
 use rusqlite::Transaction;
 use serde::Deserialize;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 use tokio::join;
+use tokio::task::block_in_place;
 use tokio::time::timeout;
 use url::Url;
 
+/// How many a playlist consists of.
+const LISTS: u8 = 6;
+/// In channels, films or shows.
+const REPORT_EVERY: usize = 1000;
+/// How much of a playlist has to be in the lists too before they replace it.
+const MUST_MATCH: f64 = 0.9;
 const GET_LIVE_STREAMS: &str = "get_live_streams";
 const GET_VODS: &str = "get_vod_streams";
 const GET_SERIES: &str = "get_series";
@@ -34,11 +46,14 @@ const GET_SERIES_INFO: &str = "get_series_info";
 const GET_SERIES_CATEGORIES: &str = "get_series_categories";
 const GET_LIVE_STREAM_CATEGORIES: &str = "get_live_categories";
 const GET_VOD_CATEGORIES: &str = "get_vod_categories";
+const GET_VOD_INFO: &str = "get_vod_info";
 const GET_EPG: &str = "get_simple_data_table";
 const DEFAULT_EXTENSION: &str = "ts";
 const HLS_STREAM_EXTENSION: &str = "m3u8";
 const NO_SEASON_NUMBER: i64 = -9999;
 const STATUS_TIMEOUT: Duration = Duration::from_secs(10);
+const INFO_TIMEOUT: Duration = Duration::from_secs(12);
+const LIST_TIMEOUT: Duration = Duration::from_secs(90);
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct XtreamStream {
@@ -54,11 +69,35 @@ struct XtreamStream {
     container_extension: Option<String>,
     #[serde(default)]
     tv_archive: serde_json::Value,
+    /// Of films, in seconds since 1970.
+    #[serde(default)]
+    added: serde_json::Value,
+    /// Of shows: whenever anything about them changed.
+    #[serde(default)]
+    last_modified: serde_json::Value,
 }
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct XtreamSeries {
-    seasons: Vec<XtreamSeason>,
-    episodes: HashMap<String, Vec<XtreamEpisode>>,
+    /// Left out or empty by some providers. The episodes say in which season they are too.
+    #[serde(default)]
+    seasons: Option<Vec<XtreamSeason>>,
+    /// By season. A list of lists, or an empty one, with some providers.
+    #[serde(default)]
+    episodes: serde_json::Value,
+}
+
+/// Leaves out those that make no sense, instead of all of them.
+fn read_episodes(episodes: serde_json::Value) -> Vec<XtreamEpisode> {
+    let seasons: Vec<serde_json::Value> = match episodes {
+        serde_json::Value::Object(seasons) => seasons.into_iter().map(|(_, x)| x).collect(),
+        serde_json::Value::Array(seasons) => seasons,
+        _ => Vec::new(),
+    };
+    let listed = seasons.into_iter().flat_map(|season| match season {
+        serde_json::Value::Array(episodes) => episodes,
+        other => vec![other],
+    });
+    listed.filter_map(|x| serde_json::from_value(x).ok()).collect()
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -76,7 +115,9 @@ struct XtreamSeason {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct XtreamEpisode {
     id: serde_json::Value,
+    #[serde(default)]
     title: String,
+    #[serde(default = "get_usual_extension")]
     container_extension: String,
     #[serde(default)]
     episode_num: serde_json::Value,
@@ -85,6 +126,10 @@ struct XtreamEpisode {
     #[serde(default)]
     info: serde_json::Value,
 }
+fn get_usual_extension() -> String {
+    "mp4".to_string()
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct XtreamEpisodeInfo {
     movie_image: Option<String>,
@@ -115,7 +160,108 @@ struct XtreamEPGItem {
     end: serde_json::Value,
 }
 
-fn build_xtream_url(source: &mut Source) -> Result<Url> {
+/// The same source with its Xtream login. Links to a playlist often contain one, which gives
+/// access to more than just the playlist.
+pub fn with_login(mut source: Source) -> Option<Source> {
+    if source.source_type == source_type::XTREAM {
+        return Some(source);
+    }
+    if source.source_type != source_type::M3U_LINK {
+        return None;
+    }
+    let mut url = Url::parse(source.url.as_ref()?).ok()?;
+    let base = url.path().strip_suffix("/get.php")?.to_string();
+    let get = |name| {
+        let (_, value) = url.query_pairs().find(|(key, _)| key == name)?;
+        Some(value.into_owned())
+    };
+    (source.username, source.password) = (Some(get("username")?), Some(get("password")?));
+    url.set_path(&format!("{base}/player_api.php"));
+    url.set_query(None);
+    source.url = Some(url.to_string());
+    Some(source)
+}
+
+/// The provider's number for a channel or film.
+pub fn get_stream_id(channel: &Channel) -> Option<u64> {
+    channel.stream_id.or_else(|| {
+        let url = channel.url.as_ref()?.split('?').next()?;
+        let (_, file) = url.rsplit_once('/')?;
+        file.split('.').next()?.parse().ok()
+    })
+}
+
+/// Asks the provider for more about something. The source should come from `with_login`.
+async fn request<T: serde::de::DeserializeOwned>(
+    mut source: Source,
+    action: &str,
+    parameter: Option<(&str, String)>,
+    limit: Duration,
+) -> Result<T> {
+    let mut url = build_xtream_url(&mut source)?;
+    let user_agent = get_user_agent_from_source(&source)?;
+    if let Some((name, value)) = parameter {
+        url.query_pairs_mut().append_pair(name, &value);
+    }
+    timeout(limit, get_xtream_http_data(url, action, &user_agent))
+        .await
+        .context("The provider took too long to answer")?
+}
+
+pub async fn get_live_streams<T: serde::de::DeserializeOwned>(source: &Source) -> Result<T> {
+    let source = with_login(source.clone()).context("no login")?;
+    request(source, GET_LIVE_STREAMS, None, LIST_TIMEOUT).await
+}
+
+pub async fn get_movie_info(source: Source, channel: &Channel) -> Result<serde_json::Value> {
+    let source = with_login(source).context("no login")?;
+    let id = get_stream_id(channel).context("no stream id")?.to_string();
+    let mut response: serde_json::Value =
+        request(source, GET_VOD_INFO, Some(("vod_id", id)), INFO_TIMEOUT).await?;
+    // Some providers use other numbers in their playlists, which then belong to another film.
+    if channel.stream_id.is_none() && !is_same_film(&channel.name, &response) {
+        bail!("The provider describes another film");
+    }
+    Ok(response["info"].take())
+}
+
+fn is_same_film(name: &str, response: &serde_json::Value) -> bool {
+    let (title, year) = parse_title(name);
+    [&response["movie_data"]["name"], &response["info"]["name"]]
+        .into_iter()
+        .filter_map(serde_json::Value::as_str)
+        .map(parse_title)
+        .any(|(other, other_year)| {
+            simplify(&title) == simplify(&other)
+                && (year.is_none() || other_year.is_none() || year == other_year)
+        })
+}
+
+pub async fn get_show_info(source: Source, channel: &Channel) -> Result<serde_json::Value> {
+    let id = channel.url.clone().context("no series id")?;
+    get_info(source, GET_SERIES_INFO, ("series_id", id)).await
+}
+
+async fn get_info(
+    source: Source,
+    action: &str,
+    parameter: (&str, String),
+) -> Result<serde_json::Value> {
+    let mut response: serde_json::Value =
+        request(source, action, Some(parameter), INFO_TIMEOUT).await?;
+    Ok(response["info"].take())
+}
+
+/// Address of the whole TV guide, and the user agent to use for it.
+pub fn get_guide_url(source: &Source) -> Result<(Url, String)> {
+    let mut source = with_login(source.clone()).context("no login")?;
+    let mut url = build_xtream_url(&mut source)?;
+    let path = url.path().rsplit_once('/').context("Invalid URL")?.0.to_string();
+    url.set_path(&format!("{path}/xmltv.php"));
+    Ok((url, get_user_agent_from_source(&source)?))
+}
+
+pub fn build_xtream_url(source: &mut Source) -> Result<Url> {
     let mut url = Url::parse(&source.url.clone().context("Missing URL")?)?;
     let (base, _) = url.as_str().rsplit_once('/').context("Invalid URL")?;
     source.url_origin = Some(base.to_string());
@@ -131,7 +277,34 @@ fn build_xtream_url(source: &mut Source) -> Result<Url> {
     Ok(url)
 }
 
-pub async fn get_xtream(mut source: Source, wipe: bool) -> Result<()> {
+/// What to do with what the provider lists.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Saving {
+    New,
+    Refresh,
+    /// Instead of a playlist from a link. Fails if that had much that isn't in these lists.
+    Switch,
+}
+
+type List<T> = Result<Vec<T>>;
+
+/// One kind, with its categories.
+struct Section {
+    kind: u8,
+    name: &'static str,
+    streams: List<XtreamStream>,
+    categories: List<XtreamCategory>,
+    /// How far saving is before this one, from 0 to 1.
+    from: f64,
+}
+
+/// Tells `report` which lists have come in and how far saving them is. Every `report` is also a
+/// chance to stop: when it fails, nothing is changed.
+pub async fn get_xtream(
+    mut source: Source,
+    saving: Saving,
+    report: impl Fn(Step) -> Result<()> + Send + Sync,
+) -> Result<()> {
     let url = build_xtream_url(&mut source)?;
     let user_agent = get_user_agent_from_source(&source)?;
     let live_extension = timeout(
@@ -146,100 +319,122 @@ pub async fn get_xtream(mut source: Source, wipe: bool) -> Result<()> {
         log::log(format!("{:?}", e));
         DEFAULT_EXTENSION.to_string()
     });
+    let lists = Lists { url: &url, user_agent: &user_agent, received: AtomicU8::new(0), report: &report };
+    report(Step::Lists { received: 0, total: LISTS })?;
     let (live, live_cats, vods, vods_cats, series, series_cats) = join!(
-        get_xtream_http_data::<Vec<XtreamStream>>(url.clone(), GET_LIVE_STREAMS, &user_agent),
-        get_xtream_http_data::<Vec<XtreamCategory>>(
-            url.clone(),
-            GET_LIVE_STREAM_CATEGORIES,
-            &user_agent
-        ),
-        get_xtream_http_data::<Vec<XtreamStream>>(url.clone(), GET_VODS, &user_agent),
-        get_xtream_http_data::<Vec<XtreamCategory>>(url.clone(), GET_VOD_CATEGORIES, &user_agent),
-        get_xtream_http_data::<Vec<XtreamStream>>(url.clone(), GET_SERIES, &user_agent),
-        get_xtream_http_data::<Vec<XtreamCategory>>(
-            url.clone(),
-            GET_SERIES_CATEGORIES,
-            &user_agent
-        ),
+        lists.get::<XtreamStream>(GET_LIVE_STREAMS),
+        lists.get::<XtreamCategory>(GET_LIVE_STREAM_CATEGORIES),
+        lists.get::<XtreamStream>(GET_VODS),
+        lists.get::<XtreamCategory>(GET_VOD_CATEGORIES),
+        lists.get::<XtreamStream>(GET_SERIES),
+        lists.get::<XtreamCategory>(GET_SERIES_CATEGORIES),
     );
+    let sections = [
+        Section { kind: media_type::LIVESTREAM, name: "live", streams: live, categories: live_cats, from: 0.1 },
+        Section { kind: media_type::MOVIE, name: "vods", streams: vods, categories: vods_cats, from: 0.25 },
+        Section { kind: media_type::SERIE, name: "series", streams: series, categories: series_cats, from: 0.8 },
+    ];
+    block_in_place(|| save(source, saving, sections, &live_extension, report))
+}
+
+fn save(
+    mut source: Source,
+    saving: Saving,
+    sections: [Section; 3],
+    live_extension: &str,
+    report: impl Fn(Step) -> Result<()>,
+) -> Result<()> {
+    report(Step::Saving { part: 0.0 })?;
     let mut sql = sql::get_conn()?;
     let tx = sql.transaction()?;
-    let mut channel_preserve: Vec<ChannelPreserve> = Vec::new();
+    let mut preserved: Vec<ChannelPreserve> = Vec::new();
+    let mut episodes = Vec::new();
     let mut counts_before: HashMap<u8, usize> = HashMap::new();
-    if wipe {
-        counts_before = sql::count_channels_by_media_type(&tx, source.id.context("no source id")?)?;
-        channel_preserve =
-            sql::get_preserve(&tx, source.id.context("no source id")?).unwrap_or_default();
-        sql::wipe(&tx, source.id.context("Source should have id")?)?;
+    let mut names_before = HashMap::new();
+    if saving != Saving::New {
+        let source_id = source.id.context("no source id")?;
+        counts_before = sql::count_channels_by_media_type(&tx, source_id)?;
+        if saving == Saving::Switch {
+            names_before = sql::get_names(&tx, source_id)?;
+        }
+        preserved = sql::get_preserve(&tx, source_id, false).unwrap_or_default();
+        episodes = sql::get_marked_episodes(&tx, source_id)?;
+        sql::wipe(&tx, source_id)?;
     } else {
         source.id = Some(sql::create_or_find_source_by_name(&tx, &source)?);
     }
+    let source_id = source.id.context("no source id")?;
+    let ends = [sections[1].from, sections[2].from, 0.95];
     let mut errors = Vec::new();
-    live.and_then(|live: Vec<XtreamStream>| {
-        process_xtream(
-            &tx,
-            live,
-            live_cats?,
-            &source,
-            media_type::LIVESTREAM,
-            &live_extension,
-        )
-    })
-    .unwrap_or_else(|e| {
-        let e = e.context("Failed to process live");
-        log::log(format!("{:?}", e));
-        errors.push(e);
-    });
-    vods.and_then(|vods: Vec<XtreamStream>| {
-        process_xtream(
-            &tx,
-            vods,
-            vods_cats?,
-            &source,
-            media_type::MOVIE,
-            DEFAULT_EXTENSION,
-        )
-    })
-    .unwrap_or_else(|e| {
-        let e = e.context("Failed to process vods");
-        log::log(format!("{:?}", e));
-        errors.push(e);
-    });
-    series
-        .and_then(|series: Vec<XtreamStream>| {
-            process_xtream(
-                &tx,
-                series,
-                series_cats?,
-                &source,
-                media_type::SERIE,
-                DEFAULT_EXTENSION,
-            )
-        })
-        .unwrap_or_else(|e| {
-            let e = e.context("Failed to process series");
-            log::log(format!("{:?}", e));
-            errors.push(e);
+    for (section, end) in sections.into_iter().zip(ends) {
+        let Section { kind, name, streams, categories, from } = section;
+        let extension =
+            if kind == media_type::LIVESTREAM { live_extension } else { DEFAULT_EXTENSION };
+        let result = streams.and_then(|streams| {
+            process_xtream(&tx, streams, categories?, &source, kind, extension, |part| {
+                report(Step::Saving { part: from + (end - from) * part })
+            })
         });
-    let errors: Vec<String> = errors.iter().map(|e| format!("{:?}", e)).collect();
-    if errors.len() > 2 {
-        match tx.rollback() {
-            Ok(_) => {}
-            Err(e) => log::log(format!("Failed to rollback tx: {:?}", e)),
+        match result {
+            Err(e) if e.is::<Cancelled>() => return Err(e),
+            Err(e) => {
+                let e = e.context(format!("Failed to process {name}"));
+                log::log(format!("{e:?}"));
+                errors.push(format!("{e:?}"));
+            }
+            Ok(()) => {}
         }
+    }
+    if errors.len() > 2 || (saving == Saving::Switch && !errors.is_empty()) {
         bail!("Too many Xtream requests failed\n\n{}", errors.join("\n\n"));
     }
-    if wipe {
-        let counts_after =
-            sql::count_channels_by_media_type(&tx, source.id.context("no source id")?)?;
+    library::label_groups(&tx, source_id)?;
+    if saving != Saving::New {
+        let counts_after = sql::count_channels_by_media_type(&tx, source_id)?;
         check_missing_sections(&counts_before, &counts_after)
             .and_then(|_| check_channel_drop(&counts_before, &counts_after))
             .map_err(|e| anyhow!("{e}\n\n{}", errors.join("\n\n")))?;
-        sql::restore_preserve(&tx, source.id.context("no source id")?, channel_preserve)?;
+        if saving == Saving::Switch {
+            check_same_names(&names_before, &sql::get_names(&tx, source_id)?)?;
+            sql::make_login(&tx, &source)?;
+        }
+        sql::restore_preserve(&tx, source_id, preserved)?;
+        sql::restore_marked_episodes(&tx, source_id, episodes)?;
     }
+    report(Step::Saving { part: 0.95 })?;
     sql::analyze(&tx)?;
     tx.commit()?;
     Ok(())
+}
+
+fn check_same_names(
+    before: &HashMap<u8, HashSet<String>>,
+    after: &HashMap<u8, HashSet<String>>,
+) -> Result<()> {
+    for (kind, names) in before {
+        let found = after.get(kind).map_or(0, |x| names.intersection(x).count());
+        if (found as f64) < names.len() as f64 * MUST_MATCH {
+            bail!("Only {found} of {} are in the lists too (kind {kind})", names.len());
+        }
+    }
+    Ok(())
+}
+
+/// Counts the lists that make up a playlist while they come in.
+struct Lists<'a, F: Fn(Step) -> Result<()>> {
+    url: &'a Url,
+    user_agent: &'a String,
+    received: AtomicU8,
+    report: &'a F,
+}
+
+impl<F: Fn(Step) -> Result<()>> Lists<'_, F> {
+    async fn get<T: serde::de::DeserializeOwned>(&self, action: &str) -> Result<Vec<T>> {
+        let list = get_xtream_http_data(self.url.clone(), action, self.user_agent).await;
+        let received = self.received.fetch_add(1, Ordering::Relaxed) + 1;
+        (self.report)(Step::Lists { received, total: LISTS })?;
+        list
+    }
 }
 
 async fn get_xtream_http_data<T>(mut url: Url, action: &str, user_agent: &String) -> Result<T>
@@ -254,11 +449,7 @@ async fn fetch_json<T>(url: Url, user_agent: &String) -> Result<T>
 where
     T: serde::de::DeserializeOwned,
 {
-    let client = Client::builder()
-        .user_agent(user_agent)
-        .danger_accept_invalid_certs(true)
-        .build()?;
-    let response = client.get(url).send().await.map_err(|e| e.without_url())?;
+    let response = get_client(user_agent)?.get(url).send().await.map_err(|e| e.without_url())?;
     if !response.status().is_success() {
         bail!("Xtream request failed, status: {}", response.status());
     }
@@ -273,6 +464,7 @@ fn process_xtream(
     source: &Source,
     stream_type: u8,
     default_extension: &str,
+    report: impl Fn(f64) -> Result<()>,
 ) -> Result<()> {
     let cats: HashMap<String, String> = cats
         .into_iter()
@@ -282,7 +474,12 @@ fn process_xtream(
         })
         .collect();
     let mut groups: HashMap<String, i64> = HashMap::new();
-    for live in streams {
+    let count = streams.len();
+    let added = get_added(&streams, stream_type);
+    for (place, (live, added)) in streams.into_iter().zip(added).enumerate() {
+        if place % REPORT_EVERY == 0 {
+            report(place as f64 / count as f64)?;
+        }
         let category_name = get_cat_name(&cats, get_serde_json_string(&live.category_id));
         convert_xtream_live_to_channel(
             live,
@@ -295,11 +492,67 @@ fn process_xtream(
             sql::set_channel_group_id(&mut groups, &mut channel, &tx, source.id.as_ref().unwrap())
                 .unwrap_or_else(|e| log::log(format!("{:?}", e)));
             sql::insert_channel(&tx, channel)?;
+            if let Some(added) = added {
+                sql::set_added(tx, added)?;
+            }
             Ok(())
         })
         .unwrap_or_else(|e| log::log(format!("{:?}", e)));
     }
     Ok(())
+}
+
+/// When each film or show was added, as far as the provider says. Of shows it only says when they last changed, which is also
+/// when something was corrected. But they are numbered in the order they came, so a show was there before anything that
+/// happened to the ones with a higher number.
+fn get_added(streams: &[XtreamStream], kind: u8) -> Vec<Option<i64>> {
+    let read = |value| get_serde_json_u64(value).filter(|x| *x > 0);
+    let to_time = |x: Option<u64>| x.map(|x| x as i64);
+    if kind == media_type::MOVIE {
+        return streams.iter().map(|x| to_time(read(&x.added))).collect();
+    }
+    let mut added = vec![None; streams.len()];
+    if kind == media_type::SERIE {
+        let mut numbered: Vec<(u64, usize)> =
+            streams.iter().enumerate().filter_map(|(place, x)| Some((read(&x.series_id)?, place))).collect();
+        numbered.sort_unstable_by(|a, b| b.cmp(a));
+        let mut earliest: Option<u64> = None;
+        for (_, place) in numbered {
+            let changed = read(&streams[place].last_modified);
+            earliest = [earliest, changed].into_iter().flatten().min();
+            added[place] = to_time(earliest);
+        }
+    }
+    added
+}
+
+#[cfg(test)]
+mod test_added {
+    use super::*;
+    use serde_json::json;
+
+    fn read(streams: serde_json::Value) -> Vec<XtreamStream> {
+        serde_json::from_value(streams).unwrap()
+    }
+
+    #[test]
+    fn films_have_a_date() {
+        let films = read(json!([{"stream_id": 1, "added": "1700000000"}, {"stream_id": 2, "added": 0}, {"stream_id": 3}]));
+        assert_eq!(get_added(&films, media_type::MOVIE), [Some(1700000000), None, None]);
+        assert_eq!(get_added(&films, media_type::LIVESTREAM), [None, None, None]);
+    }
+
+    #[test]
+    fn corrected_shows_are_not_new() {
+        let shows = read(json!([
+            {"series_id": 10, "last_modified": "900"},
+            {"series_id": "30", "last_modified": "800"},
+            {"series_id": 20, "last_modified": "500"},
+            {"series_id": 25},
+            {"series_id": 5, "last_modified": "100"},
+        ]));
+        assert_eq!(get_added(&shows, media_type::SERIE), [Some(500), Some(800), Some(500), Some(800), Some(100)]);
+    }
 }
 
 fn get_cat_name(cats: &HashMap<String, String>, category_id: Option<String>) -> Option<String> {
@@ -386,32 +639,36 @@ fn get_media_type_string(stream_type: u8) -> Result<String> {
 }
 
 pub async fn get_episodes(channel: Channel) -> Result<()> {
-    let series_id = channel.url.context("no url")?.parse()?;
-    if sql::series_has_episodes(series_id, channel.source_id.context("no source id")?)
-        .unwrap_or_else(|e| {
-            log::log(format!("{:?}", e));
-            return false;
-        })
-    {
+    let series_id: u64 = channel.url.as_ref().context("no url")?.parse()?;
+    let source_id = channel.source_id.context("no source id")?;
+    if sql::has_all_episodes(series_id, source_id).unwrap_or_else(|e| {
+        log::log(format!("{:?}", e));
+        false
+    }) {
         return Ok(());
     }
+    match fetch_episodes(channel, series_id).await {
+        // The ones that were watched are always there.
+        Err(e) if sql::series_has_episodes(series_id, source_id)? => {
+            log::log(format!("Not all episodes: {e:?}"));
+            Ok(())
+        }
+        result => result,
+    }
+}
+
+async fn fetch_episodes(channel: Channel, series_id: u64) -> Result<()> {
     let mut source = sql::get_source_from_id(channel.source_id.context("no source id")?)?;
     let mut url = build_xtream_url(&mut source)?;
     let user_agent = get_user_agent_from_source(&source)?;
     url.query_pairs_mut()
         .append_pair("series_id", &series_id.to_string());
-    let mut series =
+    let series =
         get_xtream_http_data::<XtreamSeries>(url, GET_SERIES_INFO, &user_agent).await?;
-    let mut episodes: Vec<XtreamEpisode> = series
-        .episodes
-        .into_values()
-        .flat_map(|episode| episode)
-        .collect();
-    series
-        .seasons
-        .sort_by_key(|f| get_serde_json_i64(&f.season_number));
+    let mut episodes = read_episodes(series.episodes);
     let seasons: HashMap<i64, XtreamSeason> = series
         .seasons
+        .unwrap_or_default()
         .iter()
         .filter_map(|x| get_serde_json_i64(&x.season_number).map(|y| (y, x.clone())))
         .collect();
@@ -434,7 +691,9 @@ fn insert_episodes(
     default_season_image: Option<String>,
 ) -> Result<()> {
     let mut seasons_db: HashMap<i64, i64> = HashMap::new();
+    let source_id = source.id.context("no source id")?;
     sql::do_tx(|tx| {
+        let before = sql::get_episode_ids(tx, series_id, source_id)?;
         for episode in episodes {
             match insert_episode(
                 episode.clone(),
@@ -454,7 +713,7 @@ fn insert_episodes(
                 }
             }
         }
-        Ok(())
+        sql::finish_episodes(tx, series_id, source_id, &before)
     })
 }
 
@@ -525,7 +784,7 @@ fn get_serde_json_string(value: &serde_json::Value) -> Option<String> {
         .map(|cid| cid.trim().to_string())
 }
 
-fn get_serde_json_u64(value: &serde_json::Value) -> Option<u64> {
+pub fn get_serde_json_u64(value: &serde_json::Value) -> Option<u64> {
     value
         .as_str()
         .and_then(|val| val.trim().parse::<u64>().ok())
@@ -584,19 +843,22 @@ fn episode_to_channel(
 }
 
 pub async fn get_epg(channel: Channel) -> Result<Vec<EPG>> {
-    let mut source = sql::get_source_from_id(channel.source_id.context("no source id")?)?;
+    let source = sql::get_source_from_id(channel.source_id.context("no source id")?)?;
+    let mut source = with_login(source).context("This source has no TV guide")?;
     let mut url = build_xtream_url(&mut source)?;
     let user_agent = get_user_agent_from_source(&source)?;
-    let stream_id = channel.stream_id.context("No stream id")?.to_string();
+    let stream_id = get_stream_id(&channel).context("No stream id")?.to_string();
     url.query_pairs_mut().append_pair("stream_id", &stream_id);
     let epg: XtreamEPG = get_xtream_http_data(url, GET_EPG, &user_agent).await?;
     let url = get_timeshift_url_base(&source)?;
     let current_time = Local::now();
     let mut otv_epgs = Vec::new();
     for item in epg.epg_listings {
-        let item = xtream_epg_to_epg(item, &url, &stream_id)?;
-        if is_valid_epg(&item, &current_time)? {
-            otv_epgs.push(item);
+        // One that makes no sense shouldn't hide the others.
+        match xtream_epg_to_epg(item, &url, &stream_id) {
+            Ok(item) if is_valid_epg(&item, &current_time)? => otv_epgs.push(item),
+            Ok(_) => {}
+            Err(e) => log::log(format!("Left out a programme: {e:#}")),
         }
     }
     Ok(otv_epgs)
@@ -686,8 +948,65 @@ pub async fn get_expiry(source_id: i64) -> Result<Option<i64>> {
 
 #[cfg(test)]
 mod test_xtream {
-    use super::get_live_extension;
+    use super::{get_guide_url, get_live_extension, get_stream_id, with_login};
+    use crate::{
+        source_type,
+        types::{Channel, Source},
+    };
     use serde_json::json;
+
+    fn playlist(url: &str) -> Source {
+        serde_json::from_value::<Source>(json!({
+            "name": "Test", "url": url, "source_type": source_type::M3U_LINK, "enabled": true
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn finds_the_login_in_a_playlist_link() {
+        let link = "http://host.test:80/tv/get.php?username=me&password=a%26b&type=m3u_plus";
+        let source = with_login(playlist(link)).unwrap();
+        assert_eq!(source.username.as_deref(), Some("me"));
+        assert_eq!(source.password.as_deref(), Some("a&b"));
+        assert_eq!(source.url.as_deref(), Some("http://host.test/tv/player_api.php"));
+        let (guide, _) = get_guide_url(&playlist(link)).unwrap();
+        assert_eq!(
+            guide.as_str(),
+            "http://host.test/tv/xmltv.php?username=me&password=a%26b"
+        );
+        assert!(with_login(playlist("http://host.test/list.m3u?username=me")).is_none());
+    }
+
+    #[test]
+    fn finds_the_number_of_a_channel() {
+        let mut channel: Channel = serde_json::from_value(json!({
+            "name": "One", "url": "http://host.test/live/a/b/123.ts", "media_type": 0, "favorite": false
+        }))
+        .unwrap();
+        assert_eq!(get_stream_id(&channel), Some(123));
+        channel.url = Some("http://host.test/play/abc".into());
+        assert_eq!(get_stream_id(&channel), None);
+    }
+
+    #[test]
+    fn reads_every_kind_of_episode_list() {
+        let count = |json| super::read_episodes(json).len();
+        let one = json!({"id": "1", "title": "Pilot", "container_extension": "mkv", "season": 1});
+        assert_eq!(count(json!({"1": [one, one], "2": [one]})), 3);
+        assert_eq!(count(json!([[one], [one, {"title": "no id"}]])), 2);
+        assert_eq!(count(json!([])), 0);
+        assert_eq!(count(json!(null)), 0);
+    }
+
+    #[test]
+    fn notices_another_film() {
+        let same = |name, response| super::is_same_film(name, &response);
+        assert!(same("Heat - 1995", json!({"movie_data": {"name": "Heat (1995)"}})));
+        assert!(same("Heat - 1995", json!({"movie_data": {"name": "Heat"}})));
+        assert!(!same("Heat - 1995", json!({"movie_data": {"name": "Heat (1986)"}})));
+        assert!(!same("Heat - 1995", json!({"movie_data": {"name": "Jaws"}, "info": {}})));
+        assert!(!same("Heat - 1995", json!({"info": []})));
+    }
 
     #[test]
     fn test_get_live_extension() {

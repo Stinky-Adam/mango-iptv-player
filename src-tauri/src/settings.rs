@@ -2,11 +2,13 @@ use std::{collections::HashMap, env::consts::OS};
 
 use anyhow::{Context, Result};
 use directories::UserDirs;
+use tauri::AppHandle;
 
-use crate::{sql, types::Settings};
+use crate::{explorer, sql, types::Settings};
 
 pub const MPV_PARAMS: &str = "mpvParams";
 pub const USE_STREAM_CACHING: &str = "useStreamingCaching";
+pub const START_CLOSE_TO_LIVE: &str = "startCloseToLive";
 pub const RECORDING_PATH: &str = "recordingPath";
 pub const DEFAULT_VIEW: &str = "defaultView";
 pub const VOLUME: &str = "volume";
@@ -18,6 +20,19 @@ pub const DEFAULT_SORT: &str = "defaultSort";
 pub const ENABLE_HWDEC: &str = "enableHWDEC";
 pub const ALWAYS_ASK_SAVE: &str = "alwaysAskSave";
 pub const ENABLE_GPU: &str = "enableGPU";
+pub const EMBEDDED_PLAYER: &str = "embeddedPlayer";
+const START_SECTION: &str = "startSection";
+const RESUME_CHANNEL: &str = "resumeChannel";
+const REFRESH_HOURS: &str = "refreshHours";
+const OPEN_FULLSCREEN: &str = "openFullscreen";
+const PICTURE_SHAPE: &str = "pictureShape";
+const START_VOLUME: &str = "startVolume";
+const AUDIO_LANGUAGE: &str = "audioLanguage";
+const SUBTITLE_LANGUAGE: &str = "subtitleLanguage";
+const FAVORITES_SORT: &str = "favoritesSort";
+const DOWNLOAD_PATH: &str = "downloadPath";
+const SKIP_BUTTONS: &str = "skipButtons";
+const HOME_HIDDEN: &str = "homeHidden";
 
 pub fn get_settings() -> Result<Settings> {
     let map = sql::get_settings()?;
@@ -39,6 +54,20 @@ pub fn get_settings() -> Result<Settings> {
         enable_hwdec: map.get(ENABLE_HWDEC).and_then(|s| s.parse().ok()),
         always_ask_save: map.get(ALWAYS_ASK_SAVE).and_then(|s| s.parse().ok()),
         enable_gpu: map.get(ENABLE_GPU).and_then(|s| s.parse().ok()),
+        embedded_player: map.get(EMBEDDED_PLAYER).and_then(|s| s.parse().ok()),
+        start_section: map.get(START_SECTION).and_then(|s| s.parse().ok()),
+        resume_channel: map.get(RESUME_CHANNEL).and_then(|s| s.parse().ok()),
+        refresh_hours: map.get(REFRESH_HOURS).and_then(|s| s.parse().ok()),
+        open_fullscreen: map.get(OPEN_FULLSCREEN).and_then(|s| s.parse().ok()),
+        picture_shape: map.get(PICTURE_SHAPE).cloned(),
+        start_volume: map.get(START_VOLUME).and_then(|s| s.parse().ok()),
+        start_close_to_live: map.get(START_CLOSE_TO_LIVE).and_then(|s| s.parse().ok()),
+        audio_language: map.get(AUDIO_LANGUAGE).cloned(),
+        subtitle_language: map.get(SUBTITLE_LANGUAGE).cloned(),
+        favorites_sort: map.get(FAVORITES_SORT).and_then(|s| s.parse().ok()),
+        download_path: map.get(DOWNLOAD_PATH).cloned(),
+        skip_buttons: map.get(SKIP_BUTTONS).and_then(|s| s.parse().ok()),
+        home_hidden: map.get(HOME_HIDDEN).cloned(),
     };
     Ok(settings)
 }
@@ -90,11 +119,75 @@ pub fn update_settings(settings: Settings) -> Result<()> {
     if let Some(gpu) = settings.enable_gpu {
         map.insert(ENABLE_GPU.to_string(), Some(gpu.to_string()));
     }
+    if let Some(embedded) = settings.embedded_player {
+        map.insert(EMBEDDED_PLAYER.to_string(), Some(embedded.to_string()));
+    }
+    // For these, empty is a choice too.
+    let mut set = |key: &str, value: Option<String>| map.insert(key.to_string(), value);
+    set(START_SECTION, settings.start_section.map(|x| x.to_string()));
+    set(RESUME_CHANNEL, settings.resume_channel.map(|x| x.to_string()));
+    set(REFRESH_HOURS, settings.refresh_hours.map(|x| x.to_string()));
+    set(OPEN_FULLSCREEN, settings.open_fullscreen.map(|x| x.to_string()));
+    set(PICTURE_SHAPE, settings.picture_shape);
+    set(START_VOLUME, settings.start_volume.map(|x| x.to_string()));
+    set(START_CLOSE_TO_LIVE, settings.start_close_to_live.map(|x| x.to_string()));
+    set(AUDIO_LANGUAGE, settings.audio_language);
+    set(SUBTITLE_LANGUAGE, settings.subtitle_language);
+    set(FAVORITES_SORT, settings.favorites_sort.map(|x| x.to_string()));
+    set(DOWNLOAD_PATH, settings.download_path);
+    set(SKIP_BUTTONS, settings.skip_buttons.map(|x| x.to_string()));
+    set(HOME_HIDDEN, settings.home_hidden);
     sql::update_settings(map)?;
     Ok(())
 }
 
-pub fn get_default_record_path() -> Result<String> {
+/// Where recordings go: the chosen folder, or MangoIPTV's own in Videos.
+pub fn get_recording_folder() -> Result<String> {
+    match get_settings()?.recording_path {
+        Some(folder) => Ok(folder),
+        None => get_default_record_path(),
+    }
+}
+
+pub fn get_download_folder() -> Result<String> {
+    if let Some(folder) = get_settings()?.download_path {
+        return Ok(folder);
+    }
+    let folder = std::path::Path::new(&get_recording_folder()?).join("Downloads");
+    Ok(folder.to_string_lossy().to_string())
+}
+
+/// How many bytes still fit on the disk that a folder is on, or will be.
+pub fn get_free_space(folder: &str) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let folder = std::path::Path::new(folder).ancestors().find(|x| x.is_dir())?;
+    let name: Vec<u16> = folder.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0;
+    let none = std::ptr::null_mut();
+    let found = unsafe { GetDiskFreeSpaceExW(name.as_ptr(), &mut free, none, none) };
+    (found != 0).then_some(free)
+}
+
+pub fn open_saved_folder(app: &AppHandle, downloads: bool) -> Result<()> {
+    let folder = if downloads { get_download_folder()? } else { get_recording_folder()? };
+    // A chosen folder can be deleted, or be on a drive that isn't plugged in.
+    std::fs::create_dir_all(&folder).with_context(|| format!("{folder} can't be found"))?;
+    explorer::open_folder(app, std::path::Path::new(&folder))
+}
+
+/// Opens the folder a recording or download is in, with that file selected.
+pub fn show_file(app: &AppHandle, path: &str) -> Result<()> {
+    let path = std::path::absolute(path)?;
+    if !path.is_file() {
+        // Moved or deleted since.
+        let folder = path.parent().filter(|folder| folder.is_dir());
+        return explorer::open_folder(app, folder.context("The folder can't be found")?);
+    }
+    explorer::show_file(app, &path)
+}
+
+fn get_default_record_path() -> Result<String> {
     let user_dirs = UserDirs::new().context("Failed to get user dirs")?;
     let mut path = user_dirs
         .video_dir()

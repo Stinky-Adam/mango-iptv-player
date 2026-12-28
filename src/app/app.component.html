@@ -1,8 +1,25 @@
-<div [class.invisible]="memory.EmbeddedChannel">
+<div
+  id="page"
+  [class.invisible]="player.sessions.length > 0 && !player.mini"
+  [class.with-mini-player]="player.mini"
+  [style.clip-path]="player.hole"
+>
   <router-outlet></router-outlet>
   <app-download-manager *ngIf="showDownloadManager()"></app-download-manager>
 </div>
-<app-embedded-player
-  *ngIf="memory.EmbeddedChannel as channel"
-  [channel]="channel"
-></app-embedded-player>
+<app-embedded-player *ngFor="let session of videos" [session]="session"></app-embedded-player>
+<app-youtube-player *ngFor="let session of youtubeVideos" [session]="session"></app-youtube-player>
+<app-guide-panel
+  *ngIf="player.guide && !player.mini && !player.multiview && player.active as session"
+  class="beside-video"
+  [channel]="session.channel"
+  [besideVideo]="true"
+  (close)="player.setGuide(false)"
+></app-guide-panel>
+<app-multiview *ngIf="player.multiview && !player.mini"></app-multiview>
+<div *ngIf="player.choosing as choosing" class="choosing">
+  <span *ngIf="choosing.replace">Click a channel to play instead of {{ choosing.replace.channel.name }}</span>
+  <span *ngIf="!choosing.replace">Click a second channel to watch both</span>
+  <button class="btn btn-sm" (click)="player.askYoutube()"><app-icon name="youtube"></app-icon>Use YouTube video</button>
+  <button class="btn btn-sm" (click)="player.setMini(false)">Cancel</button>
+</div>

@@ -1,0 +1,36 @@
+@if (items.length > 0) {
+  <app-scroll-row name="Continue watching" icon="play">
+    @for (item of items; track item.key) {
+      <div
+        class="item"
+        data-tile
+        tabindex="0"
+        role="button"
+        [title]="'Continue ' + item.title"
+        (click)="play(item)"
+        (keydown.enter)="play(item)"
+        (contextmenu)="menu.emit({ event: $event, channel: item.channel })"
+      >
+        <div class="picture">
+          @if (item.image) {
+            <img [src]="item.image | picture" alt="" decoding="async" draggable="false" (error)="item.image = undefined" />
+          }
+          <app-icon name="play"></app-icon>
+        </div>
+        <div class="text">
+          <strong>{{ item.title }}</strong>
+          <span>{{ item.code }}@if (item.code) {<i>·</i>}{{ item.left }}</span>
+          <div class="line"><span [style.width.%]="item.percent"></span></div>
+        </div>
+        <div class="buttons">
+          <button type="button" tabindex="-1" title="Remove from this row" (click)="$event.stopPropagation(); remove(item)">
+            <app-icon name="close"></app-icon>
+          </button>
+          <button type="button" tabindex="-1" title="More about it" (click)="$event.stopPropagation(); open.emit(item.channel)">
+            <app-icon name="info"></app-icon>
+          </button>
+        </div>
+      </div>
+    }
+  </app-scroll-row>
+}

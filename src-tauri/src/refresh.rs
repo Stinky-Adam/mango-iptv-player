@@ -1,0 +1,152 @@
+//! Gets the newest version of the playlists, and tells the page how far it is.
+
+use anyhow::{Result, anyhow};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+use std::sync::atomic::{AtomicU64, Ordering};
+use tokio::{sync::Notify, task::block_in_place};
+
+use crate::{
+    log, m3u,
+    setup::Failure,
+    source_type, sql,
+    types::Source,
+    xtream::{self, Saving},
+};
+
+const PROGRESS_EVENT: &str = "refresh-progress";
+/// Ends waiting for the provider.
+static CANCEL: Notify = Notify::const_new();
+/// The refresh that has to end. Saving looks at this each time it tells how far it is.
+static CANCELLED: AtomicU64 = AtomicU64::new(0);
+
+/// Nothing has changed: whatever was being saved is undone.
+#[derive(Debug)]
+pub struct Cancelled;
+
+impl std::fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("Cancelled")
+    }
+}
+
+impl std::error::Error for Cancelled {}
+
+/// How far one playlist is. Matches `Step` in refresh.service.ts
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(tag = "step", rename_all = "snake_case")]
+pub enum Step {
+    Connecting,
+    Lists { received: u8, total: u8 },
+    /// In bytes. If the provider doesn't say how much there is, `total` is what it was last time.
+    Download { received: u64, total: Option<u64>, exact: bool },
+    /// From 0 to 1.
+    Saving { part: f64 },
+}
+
+#[derive(Clone, Serialize)]
+struct Progress<'a> {
+    name: &'a str,
+    /// Counted from 0.
+    place: usize,
+    count: usize,
+    #[serde(flatten)]
+    step: Step,
+}
+
+#[derive(Serialize)]
+pub struct Outcome {
+    name: String,
+    failure: Option<Failure>,
+}
+
+/// Stops the `refresh` with this number, also if it still has to start. The playlist it is working
+/// on stays as it was.
+pub fn cancel(id: u64) {
+    CANCELLED.store(id, Ordering::Relaxed);
+    CANCEL.notify_waiters();
+}
+
+/// Refreshes all playlists, or only one. Nothing comes back when it was cancelled.
+/// `id` is for `cancel`, and different every time.
+pub async fn refresh(app: AppHandle, id: u64, only: Option<i64>) -> Result<Option<Vec<Outcome>>> {
+    let sources: Vec<Source> = sql::get_sources()?
+        .into_iter()
+        .filter(|x| x.source_type != source_type::CUSTOM && (only.is_none() || x.id == only))
+        .collect();
+    let cancelled = CANCEL.notified();
+    tokio::select! {
+        // If both are ready, everything is already there.
+        biased;
+        outcomes = refresh_each(&app, id, sources) => Ok(outcomes),
+        _ = cancelled => Ok(None),
+    }
+}
+
+async fn refresh_each(app: &AppHandle, id: u64, sources: Vec<Source>) -> Option<Vec<Outcome>> {
+    let count = sources.len();
+    let mut outcomes = Vec::with_capacity(count);
+    for (place, source) in sources.into_iter().enumerate() {
+        let name = source.name.clone();
+        let report = |step| {
+            if CANCELLED.load(Ordering::Relaxed) == id {
+                return Err(Cancelled.into());
+            }
+            let progress = Progress { name: &name, place, count, step };
+            _ = app
+                .emit(PROGRESS_EVENT, progress)
+                .map_err(|e| log::log(format!("{e:?}")));
+            Ok(())
+        };
+        // One that fails doesn't stop the others, and keeps what it had.
+        let failure = match refresh_source(source, report).await {
+            Err(e) if e.is::<Cancelled>() => return None,
+            result => result.err().map(Failure::from),
+        };
+        outcomes.push(Outcome { name: name.clone(), failure });
+    }
+    Some(outcomes)
+}
+
+async fn refresh_source(
+    source: Source,
+    report: impl Fn(Step) -> Result<()> + Send + Sync,
+) -> Result<()> {
+    report(Step::Connecting)?;
+    let id = source.id;
+    match source.source_type {
+        source_type::M3U => block_in_place(|| m3u::read_m3u8(source, true, report))?,
+        source_type::M3U_LINK => {
+            if !switch_to_login(&source, &report).await? {
+                m3u::download(&source, &report).await?;
+                block_in_place(|| m3u::read_m3u8(source, true, report))?;
+            }
+        }
+        source_type::XTREAM => xtream::get_xtream(source, Saving::Refresh, report).await?,
+        _ => return Err(anyhow!("invalid source_type")),
+    }
+    if let Some(id) = id {
+        sql::update_source_last_updated(id)?;
+    }
+    Ok(())
+}
+
+/// Most links to a playlist contain a login, which gets the same in a tenth of the time: providers
+/// put a whole playlist together again for every link. False if this one has to stay a link.
+async fn switch_to_login(
+    source: &Source,
+    report: impl Fn(Step) -> Result<()> + Send + Sync,
+) -> Result<bool> {
+    let Some(login) = xtream::with_login(source.clone()) else {
+        return Ok(false);
+    };
+    let login = Source { source_type: source_type::XTREAM, use_tvg_id: None, ..login };
+    match xtream::get_xtream(login, Saving::Switch, report).await {
+        Ok(()) => Ok(true),
+        Err(e) if e.is::<Cancelled>() => Err(e),
+        Err(e) => {
+            log::log(format!("Stays a playlist link: {e:?}"));
+            Ok(false)
+        }
+    }
+}

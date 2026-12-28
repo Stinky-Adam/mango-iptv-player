@@ -1,0 +1,31 @@
+<div class="modal-header">
+  <h4 class="modal-title selectable">{{ programme.title }}</h4>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close('close')"><app-icon name="close"></app-icon></button>
+</div>
+<div class="modal-body">
+  <p class="status" [class.on]="isOn">{{ status }}</p>
+  @if (isOn) {
+    <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
+  }
+  <dl>
+    <div><dt>Starts</dt><dd>{{ formatClock(programme.start) }}</dd></div>
+    <div><dt>Ends</dt><dd>{{ formatClock(programme.stop) }}</dd></div>
+    <div><dt>Length</dt><dd>{{ formatLength(programme.stop - programme.start) }}</dd></div>
+    <div><dt>Day</dt><dd>{{ formatDay(programme.start) }}</dd></div>
+    <div><dt>Channel</dt><dd>{{ channelName }}</dd></div>
+  </dl>
+  @if (programme.description) {
+    <p class="description selectable">{{ programme.description }}</p>
+  } @else {
+    <p class="none">Your provider has no description for this one.</p>
+  }
+</div>
+<div class="modal-footer">
+  @if (isOn) {
+    <button class="btn btn-primary" (click)="watch()"><app-icon name="play"></app-icon>Watch</button>
+  } @else if (!isOver) {
+    <button class="btn btn-secondary" [disabled]="!reminders.possible" [title]="reminders.getHint(channel, programme)" (click)="reminders.toggle(channel, programme)">
+      <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>{{ reminders.has(channel, programme) ? "Remove reminder" : "Remind me" }}
+    </button>
+  }
+</div>

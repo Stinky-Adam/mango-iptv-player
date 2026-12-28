@@ -1,0 +1,55 @@
+<div
+  style="visibility: hidden; position: fixed"
+  [style.left.px]="position.x"
+  [style.top.px]="position.y"
+  [matMenuTriggerFor]="menu"
+></div>
+<mat-menu #menu="matMenu">
+  <ng-template matMenuContent>
+    @if (channel; as channel) {
+      @if (live || movie) {
+        <button mat-menu-item (click)="actions.play(channel)">{{ live ? "Watch" : "Play" }}</button>
+      }
+      @if ((live || movie) && actions.canAddToMultiview(channel)) {
+        <button mat-menu-item (click)="actions.addToMultiview(channel)">Watch in Multiview</button>
+      }
+      @if (live) {
+        <button mat-menu-item (click)="actions.play(channel, { record: true })">Record</button>
+        <button mat-menu-item (click)="guide.emit(channel)">TV guide</button>
+      }
+      @if (movie) {
+        @if (actions.getProgress(channel) === undefined) {
+          <button mat-menu-item (click)="actions.download([{ channel }], '&quot;' + channel.name + '&quot;')">Download</button>
+        } @else {
+          <button mat-menu-item (click)="actions.cancelDownload(channel)">Cancel download</button>
+        }
+      }
+      @if (!group) {
+        <button mat-menu-item (click)="actions.toggleFavorite(channel)">
+          {{ channel.favorite ? "Remove from favourites" : "Add to favourites" }}
+        </button>
+      }
+      @if (inHistory) {
+        <button mat-menu-item (click)="actions.removeFromHistory(channel)">Remove from history</button>
+      } @else if (!actions.isCustom(channel)) {
+        <button mat-menu-item (click)="actions.toggleHidden(channel)">
+          {{ channel.hidden ? "Show again" : "Hide" }}
+        </button>
+      }
+      @if (live) {
+        <mat-divider></mat-divider>
+        <button mat-menu-item (click)="actions.play(channel, { safeMode: true })">Play in safe mode</button>
+        <button mat-menu-item (click)="actions.restream(channel)">Re-stream</button>
+      }
+      @if (live || movie) {
+        <button mat-menu-item (click)="actions.copyUrl(channel)">Copy address</button>
+      }
+      @if (actions.isCustom(channel)) {
+        <mat-divider></mat-divider>
+        <button mat-menu-item (click)="actions.edit(channel)">Edit</button>
+        <button mat-menu-item (click)="actions.share(channel)">Share</button>
+        <button mat-menu-item (click)="actions.delete(channel)">Delete</button>
+      }
+    }
+  </ng-template>
+</mat-menu>

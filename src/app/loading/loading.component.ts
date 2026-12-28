@@ -2,24 +2,12 @@ import { Component, Input } from "@angular/core";
 
 @Component({
   selector: "app-loading",
-  templateUrl: "./loading.component.html",
+  template: `<div class="circle"></div>
+    @if (text) {
+      <p>{{ text }}</p>
+    }`,
   styleUrl: "./loading.component.css",
 })
 export class LoadingComponent {
-  @Input()
-  center: boolean = false;
-  count = 0;
-  texts: string[] = ["Consider donating to Fred TV", "Loading your channels..."];
-
-  currentText: string = "";
-
-  ngOnInit() {
-    this.displayRandomText();
-    setInterval(() => this.displayRandomText(), 3500);
-  }
-
-  displayRandomText() {
-    if (this.count == this.texts.length) this.count = 0;
-    this.currentText = this.texts[this.count++];
-  }
+  @Input() text = "";
 }

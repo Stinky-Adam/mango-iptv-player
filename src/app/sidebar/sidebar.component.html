@@ -1,0 +1,147 @@
+<div class="brand"><img src="assets/logo.png" alt="" draggable="false" /><strong><span>Mango</span>IPTV</strong></div>
+
+<nav>
+  <button
+    class="item main"
+    [class.current]="atHome && !saved.page"
+    [attr.aria-current]="atHome && !saved.page ? 'page' : null"
+    title="Home"
+    (click)="chooseHome.emit()"
+  >
+    <app-icon name="home"></app-icon>
+    <span class="label">Home</span>
+  </button>
+  @for (item of sections; track item.type) {
+    <button
+      class="item main"
+      [class.current]="isSection(item.type)"
+      [attr.aria-current]="isSection(item.type) ? 'page' : null"
+      [title]="item.name"
+      (click)="chooseSection.emit(item.type)"
+    >
+      <app-icon [name]="item.icon"></app-icon>
+      <span class="label">{{ item.name }}</span>
+      @if (totals[item.type]; as total) {
+        <span class="count">{{ total | number }}</span>
+      }
+    </button>
+  }
+  <div class="gap"></div>
+  <button
+    class="item main favourites"
+    [class.current]="isView(viewMode.Favorites)"
+    [attr.aria-current]="isView(viewMode.Favorites) ? 'page' : null"
+    title="Favourites"
+    (click)="chooseView.emit(viewMode.Favorites)"
+  >
+    <app-icon name="star"></app-icon>
+    <span class="label">Favourites</span>
+  </button>
+</nav>
+
+<button
+  class="header"
+  title="Show all categories"
+  [class.current]="isView(viewMode.Categories) && category === undefined"
+  (click)="chooseView.emit(viewMode.Categories)"
+>
+  {{ heading }}
+</button>
+<div class="categories">
+  @for (group of groups; track getKey(group)) {
+    @if (group.title; as title) {
+      <button
+        class="item"
+        [class.holds]="!isOpen(group) && holdsCurrent(group)"
+        [attr.aria-expanded]="isOpen(group)"
+        (click)="toggle(title)"
+      >
+        <span class="label">{{ title }}</span>
+        <app-icon class="fold" [name]="isOpen(group) ? 'up' : 'down'"></app-icon>
+      </button>
+    }
+    @if (isOpen(group)) {
+      @for (item of group.categories; track item.category.id) {
+        <button
+          class="item"
+          [class.inside]="group.title"
+          [class.current]="!saved.page && category === item.category.id"
+          [title]="item.label"
+          (click)="chooseCategory.emit(item.category)"
+          (contextmenu)="openMenu($event, item.category)"
+        >
+          <span class="label">{{ item.label }}</span>
+          <span class="count">{{ item.category.count | number }}</span>
+        </button>
+      }
+    }
+  }
+</div>
+
+<nav class="bottom">
+  <div class="pair">
+    @for (item of pages; track item.page) {
+      <button
+        class="item main"
+        [class.current]="saved.page === item.page"
+        [attr.aria-current]="saved.page === item.page ? 'page' : null"
+        [title]="item.name"
+        (click)="saved.open(item.page)"
+      >
+        <app-icon [name]="item.icon"></app-icon>
+        <span class="label">{{ item.name }}</span>
+      </button>
+    }
+  </div>
+  <div class="pair">
+    @for (item of views; track item.view) {
+      <button
+        class="item main"
+        [class.current]="isView(item.view)"
+        [attr.aria-current]="isView(item.view) ? 'page' : null"
+        [title]="item.name"
+        (click)="chooseView.emit(item.view)"
+      >
+        <app-icon [name]="item.icon"></app-icon>
+        <span class="label">{{ item.name }}</span>
+      </button>
+    }
+  </div>
+  <div class="vpn {{ vpn.exposed ? 'failing' : vpn.state }}">
+    <button class="item main" [title]="vpn.state === 'none' ? 'Set up a VPN for MangoIPTV only' : 'See how the VPN is doing'" (click)="vpn.open()">
+      <app-icon name="shield"></app-icon>
+      <span class="label">VPN<small>{{ vpn.summary }}</small></span>
+    </button>
+    @if (vpn.state !== "none") {
+      <label class="form-switch" [title]="vpn.status.on ? 'Turn the VPN off' : 'Turn the VPN on'">
+        <input
+          #vpnBox
+          class="form-check-input"
+          type="checkbox"
+          aria-label="Use the VPN"
+          [checked]="vpn.status.on"
+          [disabled]="vpn.busy"
+          (change)="toggleVpn(vpnBox)"
+        />
+      </label>
+    }
+  </div>
+  <button class="item main" title="Get the newest channels, movies and series" (click)="refresh.emit()">
+    <app-icon name="refresh"></app-icon>
+    <span class="label">Refresh Playlist</span>
+  </button>
+  <button class="item main" title="Settings" (click)="router.navigateByUrl('settings')">
+    <app-icon name="settings"></app-icon>
+    <span class="label">Settings</span>
+  </button>
+</nav>
+
+<div
+  style="visibility: hidden; position: fixed"
+  [style.left.px]="position.x"
+  [style.top.px]="position.y"
+  [matMenuTriggerFor]="categoryMenu"
+></div>
+<mat-menu #categoryMenu="matMenu">
+  <button mat-menu-item (click)="hideCategory.emit(clicked)">Hide this category</button>
+</mat-menu>

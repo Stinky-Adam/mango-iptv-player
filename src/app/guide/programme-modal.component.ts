@@ -1,0 +1,57 @@
+import { Component, Input, OnInit } from "@angular/core";
+import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
+import { ChannelActionsService } from "../channel-actions.service";
+import { Channel } from "../models/channel";
+import { Programme } from "../models/library";
+import { describeChannel } from "../names";
+import { formatClock, formatDay, formatLength, GuideService } from "./guide.service";
+import { ReminderService } from "./reminder.service";
+
+/** Everything the guide knows about one programme. */
+@Component({
+  selector: "app-programme-modal",
+  templateUrl: "./programme-modal.component.html",
+  styleUrl: "./programme-modal.component.css",
+})
+export class ProgrammeModalComponent implements OnInit {
+  @Input({ required: true }) programme!: Programme;
+  @Input({ required: true }) channel!: Channel;
+  formatClock = formatClock;
+  formatDay = formatDay;
+  formatLength = formatLength;
+
+  constructor(
+    public activeModal: NgbActiveModal,
+    public guide: GuideService,
+    public reminders: ReminderService,
+    private actions: ChannelActionsService,
+  ) {}
+
+  ngOnInit() {
+    this.reminders.load();
+  }
+
+  get channelName(): string {
+    return describeChannel(this.channel.name).title;
+  }
+
+  get isOn(): boolean {
+    return this.programme.start <= this.guide.time && !this.isOver;
+  }
+
+  get isOver(): boolean {
+    return this.programme.stop <= this.guide.time;
+  }
+
+  /** Such as "Starts in 2 hours" */
+  get status(): string {
+    if (this.isOver) return "Finished";
+    if (this.isOn) return `On now, ${formatLength(this.programme.stop - this.guide.time)} left`;
+    return `Starts in ${formatLength(this.programme.start - this.guide.time)}`;
+  }
+
+  watch() {
+    this.activeModal.close("watch");
+    this.actions.play(this.channel);
+  }
+}

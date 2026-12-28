@@ -1,0 +1,236 @@
+:host {
+  display: block;
+  padding: 0 1.75rem 2.5rem;
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 -1.75rem;
+  padding: 1.1rem 1.75rem;
+  /* The same as the part of the page behind it */
+  background: var(--page) 0 0 / 100% 100vh no-repeat;
+}
+
+h1 {
+  margin: 0;
+  font: 600 1.6rem/1.3 var(--heading);
+}
+
+.count {
+  align-self: baseline;
+  margin-top: 0.72rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+header .btn {
+  margin-left: auto;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.season {
+  margin-bottom: 1rem;
+  padding: 0.35rem 0.75rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--box);
+}
+
+.season .file {
+  margin-bottom: 0;
+  background: none;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fold {
+  display: flex;
+  flex-shrink: 0;
+  margin-right: -0.6rem;
+  padding: 0.65rem 0.25rem;
+  border: 0;
+  color: inherit;
+  background: none;
+}
+
+.title {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+.title:hover,
+.link:hover + .words .title {
+  color: var(--accent);
+}
+
+.heading .title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.about {
+  flex-shrink: 0;
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.link {
+  cursor: pointer;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--box);
+}
+
+.picture {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.8rem;
+  height: 4.2rem;
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--faint);
+  background: var(--box);
+}
+
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--raised);
+}
+
+.picture.wide {
+  width: 4.6rem;
+  height: 3.1rem;
+}
+
+.picture.wide img {
+  padding: 0.35rem;
+  object-fit: contain;
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rename {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin-bottom: 0.3rem;
+}
+
+small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.now {
+  color: var(--accent);
+}
+
+.missing .picture,
+.missing .name {
+  opacity: 0.5;
+}
+
+.line {
+  height: 3px;
+  margin-top: 0.45rem;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.line span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.buttons {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.empty {
+  padding: 4rem 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* The one that a message was about */
+.pointed-out {
+  animation: point-out 3.5s ease-out;
+}
+
+@keyframes point-out {
+  0%,
+  60% {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  100% {
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+
+@media (max-width: 1000px) {
+  .file {
+    flex-wrap: wrap;
+  }
+
+  .words {
+    flex-basis: 12rem;
+  }
+
+  .file .buttons {
+    margin-left: auto;
+  }
+}

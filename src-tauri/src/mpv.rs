@@ -1,8 +1,12 @@
-use crate::settings::get_default_record_path;
+use crate::settings::get_recording_folder;
 use crate::types::{AppState, ChannelHttpHeaders, Source};
 use crate::utils::{find_macos_bin, get_bin, is_ts_stream};
 use crate::{log, sql};
-use crate::{media_type, settings::get_settings, types::Channel};
+use crate::{
+    media_type,
+    settings::get_settings,
+    types::{Channel, Settings},
+};
 use anyhow::{Context, Result};
 use chrono::Local;
 
@@ -34,6 +38,8 @@ const ARG_GPU_PROFILE_HIGH_QUALITY: &str = "--profile=high-quality";
 const ARG_NO_RESUME_PLAYBACK: &str = "--no-resume-playback";
 const ARG_END_OF_OPTIONS: &str = "--";
 const MPV_BIN_NAME: &str = "mpv";
+pub(crate) const ARG_PROXY: &str = "--http-proxy=";
+const ARG_YTDLP_PROXY: &str = "--ytdl-raw-options-append=proxy=";
 const YTDLP_BIN_NAME: &str = "yt-dlp";
 const HTTP_ORIGIN: &str = "origin:";
 const HTTP_REFERRER: &str = "referer:";
@@ -65,7 +71,8 @@ pub async fn play(
                 .ok()
         })
         .or(None);
-    let args = get_play_args(&channel, record, record_path, safe_mode, &source)?;
+    let record_path = if record { Some(get_record_path(record_path)?) } else { None };
+    let args = get_play_args(&channel, record, record_path.clone(), safe_mode, &source)?;
 
     if let Some(source) = source.as_ref() {
         _ = crate::utils::handle_max_streams(source, &state)
@@ -93,6 +100,9 @@ pub async fn play(
         .await
         .map_err(|e| log::log(format!("{:?}", e)));
     }
+    if let Some(source) = source.as_ref() {
+        crate::utils::pause_downloads(source, &state).await;
+    }
     let result: Result<()> = tokio::select! {
         status = cmd.wait() => {
             let status = status?;
@@ -108,6 +118,10 @@ pub async fn play(
         }
     };
 
+    if let Some(path) = record_path.map(std::path::PathBuf::from).filter(|x| x.exists()) {
+        _ = crate::saved::add_recording(&path, &channel.name, false, channel.image.as_deref())
+            .map_err(|e| log::log(format!("{:?}", e)));
+    }
     if let Some(source_id) = source.as_ref().and_then(|s| s.id) {
         _ = crate::utils::remove_from_play_stop(state, &source_id, &channel_id.to_string())
             .await
@@ -156,14 +170,7 @@ pub(crate) fn get_play_args(
         args.push(ARG_GPU_PROFILE_HIGH_QUALITY.to_string());
     }
     if record {
-        let path = if let Some(p) = record_path {
-            p
-        } else if let Some(p) = settings.recording_path.map(get_path) {
-            p
-        } else {
-            get_path(get_default_record_path()?)
-        };
-        args.push(format!("{ARG_RECORD}{path}"));
+        args.push(format!("{ARG_RECORD}{}", get_record_path(record_path)?));
     }
     if OS == "macos" && *MPV_PATH != MPV_BIN_NAME {
         args.push(format!("{}{}", ARG_YTDLP_PATH, *YTDLP_PATH));
@@ -186,6 +193,7 @@ pub(crate) fn get_play_args(
         }
     }
     args.push(reconnect);
+    args.extend(get_languages(&settings));
     if let Some(volume) = settings.volume {
         args.push(format!("{ARG_VOLUME}{volume}"));
     }
@@ -199,14 +207,43 @@ pub(crate) fn get_play_args(
         let mut params = winsplit::split(&mpv_params);
         args.append(&mut params);
     }
+    crate::vpn::check_address(channel.url.as_deref().context("no url")?)?;
+    // After the owner's own options, so those can't go around it.
+    if let Some(proxy) = crate::vpn::get_proxy()? {
+        args.push(format!("{ARG_PROXY}{proxy}"));
+        args.push(format!("{ARG_YTDLP_PROXY}{proxy}"));
+    }
     args.push(ARG_END_OF_OPTIONS.to_string());
     args.push(channel.url.clone().context("no url")?);
     if channel.episode_num.is_some() {
-        for url in sql::find_all_episodes_after(channel)? {
+        for url in sql::find_all_episodes_after(channel)?.into_iter().filter_map(|x| x.url) {
             args.push(url);
         }
     }
     Ok(args)
+}
+
+/// The languages chosen in the settings.
+fn get_languages(settings: &Settings) -> Vec<String> {
+    let mut args = Vec::new();
+    let is_code = |x: &&str| !x.is_empty() && x.chars().all(|c| c.is_ascii_alphabetic() || c == '-');
+    if let Some(language) = settings.audio_language.as_deref().filter(is_code) {
+        args.push(format!("--alang={language}"));
+    }
+    match settings.subtitle_language.as_deref().filter(is_code) {
+        Some("no") => args.push("--sid=no".to_string()),
+        Some(language) => args.push(format!("--slang={language}")),
+        None => {}
+    }
+    args
+}
+
+/// The file to record to: the chosen one, or a new one in the recordings folder.
+pub(crate) fn get_record_path(chosen: Option<String>) -> Result<String> {
+    if let Some(path) = chosen {
+        return Ok(path);
+    }
+    Ok(get_path(get_recording_folder()?))
 }
 
 fn set_headers(

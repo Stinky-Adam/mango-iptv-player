@@ -1,0 +1,55 @@
+:host {
+  position: absolute;
+  top: 4.25rem;
+  left: 1rem;
+  max-width: calc(100% - 2rem);
+  max-height: calc(100% - 9.5rem);
+  overflow-y: auto;
+  padding: 0.7rem 0.9rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(23, 19, 23, 0.86);
+  font-size: 0.88rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.head strong {
+  font: 600 0.98rem/1.4 var(--heading);
+}
+
+button {
+  display: flex;
+  margin-right: -0.3rem;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: none;
+}
+
+button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 1.4rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

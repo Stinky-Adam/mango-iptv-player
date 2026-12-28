@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { APP_INITIALIZER, NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { AppRoutingModule } from './app-routing.module';
@@ -14,7 +14,6 @@ import { SetupComponent } from './setup/setup.component';
 import { LoadingComponent } from './loading/loading.component';
 import { SourceNameExistsValidator } from './setup/validators/source-name-exists-validator.directive';
 import { NotEmptyValidatorDirective } from './setup/validators/not-empty-validator.directive';
-import { ConfirmModalComponent } from './setup/confirm-modal/confirm-modal.component';
 import { HomeComponent } from './home/home.component';
 import { ChannelTileComponent } from './channel-tile/channel-tile.component';
 import { SettingsComponent } from './settings/settings.component';
@@ -25,29 +24,57 @@ import { EditGroupModalComponent } from './edit-group-modal/edit-group-modal.com
 import { GroupNameExistsValidator } from './edit-group-modal/validators/group-name-exists.directive';
 import { DeleteGroupModalComponent } from './delete-group-modal/delete-group-modal.component';
 import { ImportModalComponent } from './import-modal/import-modal.component';
+import { ReorderDirective } from './home/reorder.directive';
+import { RatingComponent } from "./channel-tile/rating.component";
+import { SeenDirective } from "./channel-tile/seen.directive";
+import { WholeWordsDirective } from "./channel-tile/whole-words.directive";
+import { RefreshModalComponent } from './refresh/refresh-modal.component';
 import { ConfirmDeleteModalComponent } from './confirm-delete-modal/confirm-delete-modal.component';
+import { SavedFilesComponent } from "./saved/saved-files.component";
+import { DownloadModalComponent } from "./saved/download-modal.component";
+import { ProgrammeModalComponent } from "./guide/programme-modal.component";
 import { EpgModalComponent } from './epg-modal/epg-modal.component';
 import { EpgModalItemComponent } from './epg-modal/epg-modal-item/epg-modal-item.component';
 import { RestreamModalComponent } from './restream-modal/restream-modal.component';
 import { SortButtonComponent } from './home/sort-button/sort-button.component';
-import { SortItemComponent } from './home/sort-button/sort-item/sort-item.component';
 import { DownloadManagerComponent } from './download-manager/download-manager.component';
 
-import { TimeAgoPipe } from "./pipes/time-ago.pipe";
-import { TimeUntilPipe } from './pipes/time-until.pipe';
 
 import { EmbeddedPlayerComponent } from "./embedded-player/embedded-player.component";
+import { YoutubeModalComponent } from "./embedded-player/youtube-modal.component";
+import { TrimBarComponent } from "./embedded-player/trim-bar.component";
+import { YoutubePlayerComponent } from "./embedded-player/youtube-player.component";
+import { MultiviewComponent } from "./embedded-player/multiview.component";
+import { PlayerOptionsComponent } from "./embedded-player/player-options.component";
+import { SpeakerMenuComponent } from "./embedded-player/speaker-menu.component";
+import { SubtitleOptionsComponent } from "./embedded-player/subtitle-options.component";
+import { StreamDetailsComponent } from "./embedded-player/stream-details.component";
+import { ChannelMenuComponent } from "./channel-menu/channel-menu.component";
+import { ActorModalComponent } from "./details/actor-modal.component";
+import { CastComponent } from "./details/cast.component";
+import { ActorResultsComponent } from "./home/actor-results.component";
+import { ContinueRowComponent } from "./home/continue-row.component";
+import { DashboardComponent } from "./home/dashboard.component";
+import { EditHomeModalComponent } from "./home/edit-home-modal.component";
+import { SearchEverywhereComponent } from "./home/search-everywhere.component";
+import { PopularRowComponent } from "./home/popular-row.component";
+import { ScrollRowComponent } from "./home/scroll-row.component";
+import { DetailsComponent } from "./details/details.component";
+import { GuidePanelComponent } from "./guide/guide-panel.component";
+import { TimelineComponent } from "./guide/timeline.component";
+import { IconComponent } from "./icon/icon.component";
+import { SidebarComponent } from "./sidebar/sidebar.component";
+import { PicturePipe } from "./vpn/picture.pipe";
+import { VpnModalComponent } from "./vpn/vpn-modal.component";
+import { VpnService } from "./vpn/vpn.service";
 
 @NgModule({
   declarations: [
     AppComponent,
-    TimeAgoPipe,
-    TimeUntilPipe,
     SetupComponent,
     LoadingComponent,
     SourceNameExistsValidator,
     NotEmptyValidatorDirective,
-    ConfirmModalComponent,
     HomeComponent,
     ChannelTileComponent,
     SettingsComponent,
@@ -59,13 +86,45 @@ import { EmbeddedPlayerComponent } from "./embedded-player/embedded-player.compo
     DeleteGroupModalComponent,
     ImportModalComponent,
     ConfirmDeleteModalComponent,
+    ProgrammeModalComponent,
+    SavedFilesComponent,
+    DownloadModalComponent,
+    RefreshModalComponent,
+    ReorderDirective,
+    WholeWordsDirective,
+    SeenDirective,
+    RatingComponent,
     EpgModalComponent,
     EpgModalItemComponent,
     RestreamModalComponent,
     SortButtonComponent,
-    SortItemComponent,
     DownloadManagerComponent,
     EmbeddedPlayerComponent,
+    MultiviewComponent,
+    YoutubeModalComponent,
+    YoutubePlayerComponent,
+    TrimBarComponent,
+    PlayerOptionsComponent,
+    SpeakerMenuComponent,
+    SubtitleOptionsComponent,
+    StreamDetailsComponent,
+    ChannelMenuComponent,
+    ActorModalComponent,
+    CastComponent,
+    ActorResultsComponent,
+    ContinueRowComponent,
+    PopularRowComponent,
+    DashboardComponent,
+    EditHomeModalComponent,
+    SearchEverywhereComponent,
+    ScrollRowComponent,
+    DetailsComponent,
+    GuidePanelComponent,
+    TimelineComponent,
+    IconComponent,
+    SidebarComponent,
+    VpnModalComponent,
+    PicturePipe,
   ],
   imports: [
     BrowserModule,
@@ -73,7 +132,7 @@ import { EmbeddedPlayerComponent } from "./embedded-player/embedded-player.compo
     BrowserAnimationsModule,
     AppRoutingModule,
     NgbTooltipModule,
-    ToastrModule.forRoot(),
+    ToastrModule.forRoot({ closeButton: true }),
     KeyboardShortcutsModule.forRoot(),
     MatMenuModule,
     MatDividerModule,
@@ -81,7 +140,8 @@ import { EmbeddedPlayerComponent } from "./embedded-player/embedded-player.compo
     NgbTypeaheadModule
   ],
   providers: [
-    provideAnimationsAsync()
+    provideAnimationsAsync(),
+    { provide: APP_INITIALIZER, multi: true, deps: [VpnService], useFactory: (vpn: VpnService) => () => vpn.start() }
   ],
   bootstrap: [AppComponent]
 })

@@ -1,5 +1,6 @@
 use std::io::Write;
 use std::sync::LazyLock;
+use std::time::{Duration, Instant};
 use std::{
     collections::HashMap,
     fs::File,
@@ -11,13 +12,19 @@ use regex::{Captures, Regex};
 use rusqlite::Transaction;
 use types::{Channel, Source};
 
+use crate::refresh::Step;
 use crate::types::ChannelPreserve;
 use crate::{
-    log, media_type, source_type,
+    library, log, media_type, source_type,
     sql::{self, set_channel_group_id},
     types::{self, ChannelHttpHeaders},
     utils::{check_channel_drop, get_user_agent_from_source},
 };
+
+const REPORT_EVERY: Duration = Duration::from_millis(200);
+/// How far saving is once every line has been read, and once the episodes have been sorted.
+const READING: f64 = 0.5;
+const ORGANISED: f64 = 0.92;
 
 static NAME_REGEX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"tvg-name="(?P<name>[^"]*)""#).unwrap());
@@ -53,12 +60,33 @@ struct M3UProcessing {
     line_count: usize,
 }
 
-pub fn read_m3u8(mut source: Source, wipe: bool) -> Result<()> {
+/// The playlist could be read, but there is nothing in it.
+#[derive(Debug)]
+pub struct NoChannels;
+
+impl std::fmt::Display for NoChannels {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("No channels were found in the playlist")
+    }
+}
+
+impl std::error::Error for NoChannels {}
+
+/// Every `report` is also a chance to stop: when it fails, nothing is changed.
+pub fn read_m3u8(
+    mut source: Source,
+    wipe: bool,
+    report: impl Fn(Step) -> Result<()>,
+) -> Result<()> {
+    report(Step::Saving { part: 0.0 })?;
     let path = match source.source_type {
         source_type::M3U_LINK => get_tmp_path(),
         _ => source.url.clone().context("no file path found")?,
     };
     let file = File::open(path).context("Failed to open m3u8 file")?;
+    let size = file.metadata()?.len().max(1) as f64;
+    let mut read = 0;
+    let mut reported = Instant::now();
     let reader = BufReader::new(file);
     let mut lines = reader.lines().enumerate();
     let mut sql = sql::get_conn()?;
@@ -66,9 +94,11 @@ pub fn read_m3u8(mut source: Source, wipe: bool) -> Result<()> {
     let mut counts_before: HashMap<u8, usize> = HashMap::new();
     let tx = sql.transaction()?;
     if wipe {
-        counts_before = sql::count_channels_by_media_type(&tx, source.id.context("no source id")?)?;
-        channel_preserve =
-            sql::get_preserve(&tx, source.id.context("no source id")?).unwrap_or_default();
+        let source_id = source.id.context("no source id")?;
+        // So the same things are counted before and after.
+        library::organise_series(&tx, source_id, |_| report(Step::Saving { part: 0.0 }))?;
+        counts_before = sql::count_channels_by_media_type(&tx, source_id)?;
+        channel_preserve = sql::get_preserve(&tx, source_id, true).unwrap_or_default();
         sql::wipe(&tx, source.id.context("no source id")?)?;
     } else {
         source.id = Some(sql::create_or_find_source_by_name(&tx, &source)?);
@@ -92,6 +122,11 @@ pub fn read_m3u8(mut source: Source, wipe: bool) -> Result<()> {
                 continue;
             }
         };
+        read += l1.len() + 1;
+        if reported.elapsed() > REPORT_EVERY {
+            reported = Instant::now();
+            report(Step::Saving { part: READING * (read as f64 / size).min(1.0) })?;
+        }
         let l1_upper = l1.to_uppercase();
         if l1_upper.starts_with("#EXTINF") {
             try_commit_channel(&mut processing, &tx);
@@ -114,9 +149,14 @@ pub fn read_m3u8(mut source: Source, wipe: bool) -> Result<()> {
         }
     }
     try_commit_channel(&mut processing, &tx);
+    report(Step::Saving { part: READING })?;
+    library::organise_series(&tx, processing.source_id, |part| {
+        report(Step::Saving { part: READING + (ORGANISED - READING) * part })
+    })?;
+    report(Step::Saving { part: ORGANISED })?;
     let counts_after = sql::count_channels_by_media_type(&tx, processing.source_id)?;
     if counts_after.is_empty() {
-        bail!("No channels were found in the playlist");
+        bail!(NoChannels);
     }
     if wipe {
         check_channel_drop(&counts_before, &counts_after)?;
@@ -182,29 +222,35 @@ fn commit_channel(
     Ok(())
 }
 
-pub async fn get_m3u8_from_link(source: Source, wipe: bool) -> Result<()> {
-    let user_agent = get_user_agent_from_source(&source)?;
-    let client = reqwest::Client::builder()
-        .user_agent(user_agent)
-        .danger_accept_invalid_certs(true)
-        .build()?;
+/// Saves what the link gives for `read_m3u8`. Tells `report` how much has come in.
+pub async fn download(source: &Source, report: impl Fn(Step) -> Result<()>) -> Result<()> {
+    let user_agent = get_user_agent_from_source(source)?;
+    let client = crate::utils::get_client(&user_agent)?;
     let url = source.url.clone().context("Invalid source")?;
-    let mut response = client.get(&url).send().await.map_err(|e| e.without_url())?;
-    if !response.status().is_success() {
-        log::log(format!(
-            "Failed to get m3u8 from link, status: {}",
-            response.status()
-        ));
-        bail!(
-            "Failed to get m3u8 from link, status: {}",
-            response.status()
-        );
+    let response = client.get(&url).send().await.and_then(|x| x.error_for_status());
+    let mut response = response
+        .map_err(|e| e.without_url())
+        .context("Failed to get the playlist from the link")?;
+    let exact = response.content_length().is_some();
+    // The last one is about as large.
+    let last = || std::fs::metadata(get_tmp_path()).ok().map(|x| x.len());
+    let total = response.content_length().or_else(last);
+    let mut received = 0;
+    report(Step::Download { received, total, exact })?;
+    let mut reported = Instant::now();
+    let unfinished = format!("{}.part", get_tmp_path());
+    let mut file = std::fs::File::create(&unfinished)?;
+    while let Some(chunk) = response.chunk().await.map_err(|e| e.without_url())? {
+        file.write_all(&chunk)?;
+        received += chunk.len() as u64;
+        if reported.elapsed() > REPORT_EVERY {
+            reported = Instant::now();
+            report(Step::Download { received, total, exact })?;
+        }
     }
-    let mut file = std::fs::File::create(get_tmp_path())?;
-    while let Some(chunk) = response.chunk().await? {
-        file.write(&chunk)?;
-    }
-    read_m3u8(source, wipe)
+    drop(file);
+    std::fs::rename(unfinished, get_tmp_path())?;
+    Ok(())
 }
 
 fn get_tmp_path() -> String {
@@ -325,15 +371,12 @@ fn get_media_type(url: String) -> u8 {
 
 #[cfg(test)]
 mod test_m3u {
-    use std::{env, time::Instant};
 
     use crate::{
-        m3u::{get_channel_from_lines, get_m3u8_from_link, get_media_type},
+        m3u::{get_channel_from_lines, get_media_type},
         media_type,
-        types::Source,
     };
 
-    use super::read_m3u8;
 
     #[test]
     fn test_get_media_type() {

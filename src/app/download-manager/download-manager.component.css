@@ -1,37 +1,53 @@
 .download-box {
-  width: 320px;
-  background-color: #353a3f;
-  border: 1px solid #444;
-  border-radius: 0.5rem;
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.7rem;
+  width: 20rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: inherit;
+  background: var(--raised);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.download-box:hover {
+  background: var(--raised-hover);
+}
+
+.name {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.download-header {
-  background-color: #202124;
-  border-bottom: 1px solid #444;
+.percent,
+small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-button.btn-outline-light {
-  border-color: #666;
-  color: #ccc;
+.line,
+small {
+  grid-column: 1 / -1;
 }
 
-button.btn-outline-light:hover {
-  background-color: #444;
-  border-color: #888;
+.line {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
 }
 
-.progress {
-  background-color: #2b2d30;
-}
-
-.stop {
-  width: 1.5rem;
-  height: 1.5rem;
-  cursor: pointer;
-  transition: transform 0.3s ease;
-}
-
-.stop:hover {
-  transform: scale(125%);
+.line span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
 }

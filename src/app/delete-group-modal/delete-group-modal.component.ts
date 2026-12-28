@@ -47,7 +47,7 @@ export class DeleteGroupModalComponent {
     this.loading = true;
     try {
       await invoke("delete_custom_group", { id: this.group?.id, newId: this.new_group_id, doChannelsUpdate: true });
-      this.error.success("Successfully deleted category");
+      this.error.success("The category has been deleted");
       this.memory.Refresh.next(true);
       this.activeModal.close("close");
     }

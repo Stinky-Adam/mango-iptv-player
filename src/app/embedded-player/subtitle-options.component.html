@@ -1,0 +1,53 @@
+<label class="setting">
+  <span>Size</span>
+  <input
+    type="range"
+    min="50"
+    max="250"
+    step="10"
+    [value]="size"
+    [style.--filled]="(size - 50) / 2 + '%'"
+    (input)="change({ subtitlesize: getNumber($event) / 100 })"
+  />
+  <output>{{ size }}%</output>
+</label>
+<label class="setting">
+  <span>Position</span>
+  <input
+    type="range"
+    min="0"
+    max="100"
+    step="5"
+    [value]="options.subtitleheight"
+    [style.--filled]="options.subtitleheight + '%'"
+    (input)="change({ subtitleheight: getNumber($event) })"
+  />
+  <output>{{ height }}</output>
+</label>
+<div class="setting">
+  <span>Colour</span>
+  <div class="choices">
+    @for (colour of colours; track colour.value) {
+      <button class="colour" [class.on]="options.subtitlecolour === colour.value" [title]="colour.name" [attr.aria-label]="colour.name" (click)="change({ subtitlecolour: colour.value })">
+        <i [style.background]="colour.shown"></i>
+      </button>
+    }
+  </div>
+</div>
+<div class="setting">
+  <span>Background</span>
+  <div class="choices">
+    @for (background of backgrounds; track background.value) {
+      <button [class.on]="options.subtitlebackground === background.value" [title]="background.hint" (click)="change({ subtitlebackground: background.value })">{{ background.name }}</button>
+    }
+  </div>
+</div>
+<div class="setting">
+  <span>Timing<small>If they don't match the voices</small></span>
+  <div class="steps">
+    <button aria-label="Subtitles earlier" title="Subtitles earlier" (click)="move(-1)">&minus;</button>
+    <output>{{ timing }}</output>
+    <button aria-label="Subtitles later" title="Subtitles later" (click)="move(1)">+</button>
+  </div>
+</div>
+<button class="reset" [disabled]="!changed" (click)="reset()">Reset to normal</button>

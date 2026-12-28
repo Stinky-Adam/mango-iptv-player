@@ -1,0 +1,256 @@
+:host {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 1.35rem 0.75rem 0.9rem;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.4rem 1rem;
+  font: 600 1.4rem/1 var(--heading);
+  letter-spacing: -0.01em;
+}
+
+.brand strong {
+  font-weight: inherit;
+}
+
+.brand img {
+  width: 2.9rem;
+  height: 2.9rem;
+}
+
+.brand span {
+  color: var(--accent);
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gap {
+  height: 0.7rem;
+}
+
+button {
+  border: 0;
+  color: inherit;
+  background: none;
+  text-align: left;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  flex-shrink: 0;
+  padding: 0.38rem 0.7rem;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.main {
+  padding: 0.55rem 0.7rem;
+  color: var(--text);
+  font-size: 0.94rem;
+}
+
+.item:hover {
+  color: var(--text);
+  background: var(--box);
+}
+
+.current,
+.current:hover {
+  color: var(--text);
+  background: var(--box-hover);
+}
+
+.current app-icon,
+.holds .label {
+  color: var(--accent);
+}
+
+/* The same as the others, with a faint glow around it */
+.favourites {
+  box-shadow:
+    0 0 0 1px rgba(245, 161, 61, 0.1),
+    0 0 12px rgba(245, 161, 61, 0.24);
+}
+
+.categories .current::before {
+  content: "";
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--faint);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.header {
+  margin: 0.9rem 0 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+  color: var(--faint);
+  font-size: 0.8rem;
+}
+
+.header:hover,
+.header.current {
+  color: var(--text);
+  background: none;
+}
+
+.categories {
+  flex: 1;
+  min-height: 0;
+  margin-right: -0.75rem;
+  padding-right: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.inside {
+  padding-left: 1.4rem;
+}
+
+.fold {
+  font-size: 0.8rem;
+}
+
+.bottom {
+  gap: 4px;
+  /* The same as above the list */
+  padding-top: 1.15rem;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.bottom .item {
+  gap: 0.45rem;
+  padding-inline: 0.5rem;
+  background: var(--box);
+  font-size: 0.84rem;
+}
+
+.bottom .item:hover,
+.bottom .current {
+  background: var(--box-hover);
+}
+
+.vpn {
+  position: relative;
+}
+
+.vpn small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+}
+
+.vpn:not(.none) .item {
+  padding-right: 3.4rem;
+}
+
+.vpn.connected app-icon {
+  color: var(--good);
+}
+
+.vpn.connecting app-icon {
+  color: var(--accent);
+}
+
+.vpn.failing app-icon,
+.vpn.failing small {
+  color: var(--danger);
+}
+
+.vpn label {
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.vpn .form-check-input {
+  float: none;
+  width: 2.2rem;
+  height: 1.2rem;
+  margin: 0;
+}
+
+/* Only pictures in a small window */
+@media (max-width: 900px) {
+  :host {
+    padding-inline: 0.6rem;
+  }
+
+  .brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .brand strong,
+  .label,
+  .count,
+  .header,
+  .categories {
+    display: none;
+  }
+
+  .item,
+  .vpn:not(.none) .item {
+    justify-content: center;
+    padding: 0.75rem 0;
+  }
+
+  .vpn label {
+    display: none;
+  }
+
+  .pair {
+    grid-template-columns: 1fr;
+  }
+
+  .bottom {
+    margin-top: auto;
+  }
+}

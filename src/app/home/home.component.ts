@@ -2,638 +2,695 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  HostBinding,
   HostListener,
   OnDestroy,
   ViewChild,
 } from "@angular/core";
 import { Router } from "@angular/router";
-import { AllowIn, ShortcutInput } from "ng-keyboard-shortcuts";
-import {
-  Subscription,
-  debounceTime,
-  distinctUntilChanged,
-  filter,
-  fromEvent,
-  map,
-  skip,
-} from "rxjs";
-import { MemoryService } from "../memory.service";
-import { Channel } from "../models/channel";
-import { ViewMode } from "../models/viewMode";
-import { MediaType } from "../models/mediaType";
-import { ToastrService } from "ngx-toastr";
-import { FocusArea, FocusAreaPrefix } from "../models/focusArea";
 import { invoke } from "@tauri-apps/api/core";
-import { Source } from "../models/source";
-import { Filters } from "../models/filters";
-import { SourceType } from "../models/sourceType";
-import { animate, state, style, transition, trigger } from "@angular/animations";
+import { ask } from "@tauri-apps/plugin-dialog";
+import { AllowIn, ShortcutInput } from "ng-keyboard-shortcuts";
+import { ToastrService } from "ngx-toastr";
+import { debounceTime, fromEvent, interval, Subject, Subscription } from "rxjs";
+import { ChannelActionsService } from "../channel-actions.service";
 import { ErrorService } from "../error.service";
-import { Settings } from "../models/settings";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { SortType } from "../models/sortType";
-import { getVersion } from "@tauri-apps/api/app";
-import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
-import { WhatsNewModalComponent } from "../whats-new-modal/whats-new-modal.component";
-import { LAST_SEEN_VERSION } from "../models/localStorage";
-import { isInputFocused } from "../utils";
-import { Node } from "../models/node";
-import { NodeType } from "../models/nodeType";
-import { Stack } from "../models/stack";
+import { GuideService } from "../guide/guide.service";
+import { PlayerService } from "../embedded-player/player.service";
+import { MemoryService } from "../memory.service";
+import { BulkActionType } from "../models/bulkActionType";
+import { Channel } from "../models/channel";
+import { Filters } from "../models/filters";
+import { Category } from "../models/library";
+import { MediaType } from "../models/mediaType";
+import { completeSettings, LAST_PAGE, Settings } from "../models/settings";
+import { FAVORITES_SORT_TYPES, SORT_TYPES, SortType } from "../models/sortType";
+import { Source } from "../models/source";
+import { SourceType } from "../models/sourceType";
+import { ViewMode } from "../models/viewMode";
+import { cleanCategory } from "../names";
+import { ProgressService } from "../progress.service";
+import { SECTIONS } from "../sidebar/sidebar.component";
+import { RefreshService } from "../refresh/refresh.service";
+import { SavedPage, SavedService } from "../saved/saved.service";
+import { TrayService } from "../tray.service";
+import { getPage, isInputFocused } from "../utils";
+import { applyZoom } from "../zoom";
+import { ActorSearch, MIN_ACTOR_QUERY } from "./actor-results.component";
 
-import { BulkActionType } from '../models/bulkActionType';
+/** Matches PAGE_SIZE in src-tauri/src/sql.rs */
+const PAGE_SIZE = 60;
+const SEARCH_AFTER_MS = 250;
+/** Loads more when less than this much is left to scroll, in screens. */
+const LOAD_AHEAD = 1.5;
+const SECTION_KEY = "section";
+const HOME_KEY = "at-home";
+/** In the session storage, which is empty again when the app opens. */
+const OPENED_KEY = "opened";
+const CHECK_REFRESH_MS = 5 * 60_000;
+const RETRY_REFRESH_MS = 60 * 60_000;
+/** When the playlists may be refreshed by themselves again. */
+let nextRefresh = 0;
+
+const EMPTY_TEXTS: Partial<Record<ViewMode, string>> = {
+  [ViewMode.Favorites]: "Nothing here yet. Right-click something, or press its star, to add it.",
+  [ViewMode.History]: "Nothing here yet. What you watch shows up here.",
+  [ViewMode.Hidden]: "Nothing is hidden.",
+};
 
 @Component({
   selector: "app-home",
   templateUrl: "./home.component.html",
   styleUrl: "./home.component.css",
-  animations: [
-    trigger("fadeInOut", [
-      transition(":enter", [
-        style({ opacity: 0, height: 0, padding: "0", margin: "0" }),
-        animate("250ms", style({ opacity: 1, height: "*", padding: "*", margin: "*" })),
-      ]),
-      transition(":leave", [
-        style({ opacity: 1, height: "*", padding: "*", margin: "*" }),
-        animate("250ms", style({ opacity: 0, height: 0, padding: "0", margin: "0" })),
-      ]),
-    ]),
-    trigger("fade", [
-      state(
-        "visible",
-        style({
-          opacity: 1,
-        }),
-      ),
-      state(
-        "hidden",
-        style({
-          opacity: 0,
-        }),
-      ),
-      transition("visible => hidden", [animate("250ms ease-out")]),
-      transition("hidden => visible", [animate("250ms ease-in")]),
-    ]),
-  ],
 })
 export class HomeComponent implements AfterViewInit, OnDestroy {
-  channels: Channel[] = [];
-  readonly viewModeEnum = ViewMode;
-  bulkActionType = BulkActionType;
-  readonly mediaTypeEnum = MediaType;
-  @ViewChild("search") search!: ElementRef;
-  shortcuts: ShortcutInput[] = [];
-  focus: number = 0;
-  focusArea = FocusArea.Tiles;
-  viewType = ViewMode.All;
-  currentWindowSize: number = window.innerWidth;
-  subscriptions: Subscription[] = [];
-  filters?: Filters;
-  chkLiveStream = true;
-  chkMovie = true;
-  chkSerie = true;
-  reachedMax = false;
-  readonly PAGE_SIZE = 36;
-  channelsVisible = true;
-  prevSearchValue: String = "";
-  loading = false;
-  nodeStack: Stack = new Stack();
-  showScrollTop = false;
+  @ViewChild("search") search!: ElementRef<HTMLInputElement>;
+  readonly viewMode = ViewMode;
+  readonly mediaType = MediaType;
+  readonly bulkActionType = BulkActionType;
+  readonly sections = SECTIONS;
+  shortcuts: ShortcutInput[] = this.getShortcuts();
 
-  scrollToTop() {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  /** The page with a bit of everything. The section is then the one that was open before. */
+  atHome = false;
+  /** What is searched for there, once the typing stops. */
+  homeQuery = "";
+  section = MediaType.livestream;
+  filters?: Filters;
+  channels: Channel[] = [];
+  categories: Category[] = [];
+  totals: Record<number, number> = {};
+  category?: Category;
+  loading = true;
+  /** True while what is shown belongs to an earlier search. */
+  outdated = false;
+  reachedEnd = false;
+  /** Set when the app couldn't open its own data. */
+  failed = false;
+  /** Set once the app is sorting a playlist it hasn't seen before. */
+  organising = false;
+
+  /** The film or show that is open. */
+  details?: Channel;
+  /** Where it was opened from, by clicking actors. */
+  private detailsBefore: Channel[] = [];
+  /** Set when it was opened from the downloads, to go back there. */
+  private savedBefore?: { page: SavedPage; scroll: number; details?: Channel; detailsBefore: Channel[] };
+  /** Whether the search found actors. */
+  actorSearch: ActorSearch = "none";
+  /** The channel whose guide is open. */
+  guideChannel?: Channel;
+  /** Shows the channels next to what they show today. */
+  timeline = false;
+
+  /** Of everything but the favourites, which have their own. */
+  private listSort = SortType.provider;
+  /** What the favourites looked like before something was dragged. */
+  private beforeDrag?: Channel[];
+  private savedOrder: Promise<unknown> = Promise.resolve();
+  /** Only the answer to the newest search counts. */
+  private request = 0;
+  private typed = new Subject<string>();
+  private listScroll = 0;
+  /** How high the page was when it loaded more. */
+  private heightBefore = 0;
+  private subscriptions: Subscription[] = [];
 
   constructor(
     private router: Router,
     public memory: MemoryService,
-    public toast: ToastrService,
+    private toast: ToastrService,
     private error: ErrorService,
-    private modal: NgbModal,
+    public actions: ChannelActionsService,
+    private guide: GuideService,
+    private player: PlayerService,
+    public refresher: RefreshService,
+    public saved: SavedService,
+    private tray: TrayService,
+    private progress: ProgressService,
   ) {
-    this.getSources();
+    this.start();
   }
 
-  getSources() {
-    let get_settings = invoke("get_settings");
-    let get_sources = invoke("get_sources");
-    Promise.all([get_settings, get_sources])
-      .then((data) => {
-        let settings = data[0] as Settings;
-        let sources = data[1] as Source[];
-        if (settings.zoom) getCurrentWebview().setZoom(Math.trunc(settings.zoom! * 100) / 10000);
-        this.memory.trayEnabled = settings.enable_tray_icon ?? true;
-        this.memory.AlwaysAskSave = settings.always_ask_save ?? false;
-        this.memory.Sources = new Map(sources.filter((x) => x.enabled).map(s => [s.id!, s]));
-        if (sources.length == 0) this.reset();
-        else {
-          getVersion().then((version) => {
-            if (localStorage.getItem(LAST_SEEN_VERSION) != version) {
-              this.memory.AppVersion = version;
-              this.memory.ModalRef = this.modal.open(WhatsNewModalComponent, {
-                backdrop: "static",
-                size: "xl",
-                keyboard: false,
-              });
-              this.memory.ModalRef.componentInstance.name = "WhatsNewModal";
-            }
-          });
-          sources
-            .filter((x) => x.source_type == SourceType.Custom)
-            .map((x) => x.id!)
-            .forEach((x) => this.memory.CustomSourceIds?.add(x));
-          sources
-            .filter((x) => x.source_type == SourceType.Xtream)
-            .map((x) => x.id!)
-            .forEach((x) => this.memory.XtreamSourceIds.add(x));
-          if (
-            this.memory.XtreamSourceIds.size > 0 &&
-            !sessionStorage.getItem("epgCheckedOnStart")
-          ) {
-            sessionStorage.setItem("epgCheckedOnStart", "true");
-            invoke("on_start_check_epg");
-          }
-          this.filters = {
-            source_ids: Array.from(this.memory.Sources.keys()),
-            view_type: settings.default_view ?? ViewMode.All,
-            media_types: [MediaType.livestream, MediaType.movie, MediaType.serie],
-            page: 1,
-            use_keywords: false,
-            sort: SortType.provider,
-          };
-          if (settings.default_sort != undefined && settings.default_sort != SortType.provider) {
-            this.memory.Sort.next([settings.default_sort, false]);
-            this.filters.sort = settings.default_sort;
-          }
-          this.chkSerie = this.anyXtream();
-          if (settings.refresh_on_start === true && !sessionStorage.getItem("refreshedOnStart")) {
-            sessionStorage.setItem("refreshedOnStart", "true");
-            this.refreshOnStart().then((_) => _);
-          }
-          this.load().then((_) => _);
-        }
-      })
-      .catch((e) => {
-        this.error.handleError(e);
-        this.reset();
-      });
-  }
-
-  async refreshOnStart() {
-    this.toast.info("Refreshing all sources... (refresh on start enabled)");
-    await this.memory.tryIPC(
-      "Successfully refreshed all sources (refresh on start enabled)",
-      "Failed to refresh all sources (refresh on start enabled)",
-      async () => {
-        await invoke("refresh_all");
-      },
-    );
-  }
-
-  async reload() {
-    await this.load();
-  }
-
-  reset() {
-    this.router.navigateByUrl("setup");
-  }
-
-  async addEvents() {
+  ngAfterViewInit() {
     this.subscriptions.push(
-      this.memory.HideChannels.subscribe((val) => {
-        this.channelsVisible = val;
-      }),
-    );
-    this.subscriptions.push(
-      this.memory.SetFocus.subscribe((focus) => {
-        this.focus = focus;
-      }),
-    );
-    this.subscriptions.push(
-      this.memory.SetNode.subscribe(async (dto) => {
-        this.nodeStack.add(
-          new Node(
-            dto.id,
-            dto.name,
-            dto.type,
-            this.filters?.query,
-            this.filters?.view_type,
-          ),
-        );
-        if (dto.type == NodeType.Category) this.filters!.group_id = dto.id;
-        else if (dto.type == NodeType.Series) {
-          this.filters!.series_id = dto.id;
-          this.filters!.source_ids = [dto.sourceId!];
-        } else if (dto.type == NodeType.Season) this.filters!.season = dto.id;
-
-        if (this.filters!.view_type == ViewMode.Hidden) {
-          this.filters!.view_type = ViewMode.Categories;
-        }
-
-        this.clearSearch();
-        await this.load();
-        if (this.focusArea == FocusArea.Tiles) this.selectFirstChannelDelayed(100);
-      }),
-    );
-    this.subscriptions.push(
+      fromEvent(getPage(), "scroll").subscribe(() => this.checkScrollEnd()),
+      fromEvent(window, "resize")
+        .pipe(debounceTime(200))
+        .subscribe(() => this.checkScrollEnd()),
+      this.typed.pipe(debounceTime(SEARCH_AFTER_MS)).subscribe(() => this.load()),
       this.memory.Refresh.subscribe((scroll) => {
+        this.loadTotals();
+        this.loadCategories();
         this.load();
-        if(scroll)
-          window.scrollTo({ top: 0, behavior: "instant" });
+        if (scroll) getPage().scrollTo({ top: 0 });
       }),
+      interval(CHECK_REFRESH_MS).subscribe(() => this.refreshIfDue()),
+      this.tray.asked.subscribe(() => this.doTrayChoice()),
     );
-    this.subscriptions.push(
-      this.memory.Sort.pipe(skip(1)).subscribe(async ([sort, load]) => {
-        if (!this.filters || !load) return;
-        this.filters!.sort = sort;
-        await this.load();
-      }),
-    );
-  }
-
-  clearSearch() {
-    this.search.nativeElement.value = "";
-    this.prevSearchValue = "";
-    this.filters!.query = "";
-  }
-
-  async loadMore() {
-    this.load(true);
-  }
-
-  async load(more = false) {
-    this.loading = true;
-    if (more) {
-      this.filters!.page++;
-    } else {
-      this.filters!.page = 1;
-    }
-    try {
-      let channels: Channel[] = await invoke("search", { filters: this.filters });
-      if (!more) {
-        this.channels = channels;
-        this.channelsVisible = true;
-        // prevent flicker of hiding opacity
-        this.viewType = this.filters!.view_type;
-      } else {
-        this.channels = this.channels.concat(channels);
-      }
-      this.reachedMax = channels.length < this.PAGE_SIZE;
-    } catch (e) {
-      this.error.handleError(e);
-    }
-    this.loading = false;
-  }
-
-  checkScrollTop() {
-    const scrollPosition =
-      window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-    this.showScrollTop = scrollPosition > 300;
-  }
-
-  async checkScrollEnd() {
-    if (this.reachedMax === true || this.loading === true) return;
-    const scrollHeight = document.documentElement.scrollHeight;
-    const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const clientHeight = window.innerHeight || document.documentElement.clientHeight;
-    if (scrollTop + clientHeight >= scrollHeight * 0.75) {
-      await this.loadMore();
-    }
-  }
-
-  @HostListener("window:scroll", ["$event"])
-  async scroll(event: any) {
-    this.checkScrollTop();
-    await this.checkScrollEnd();
-  }
-
-  ngAfterViewInit(): void {
-    this.addEvents().then((_) => _);
-    this.subscriptions.push(
-      fromEvent(this.search.nativeElement, "keyup")
-        .pipe(
-          filter((event: any) => event.key !== "Escape"),
-          map((event: any) => {
-            this.focus = 0;
-            this.focusArea = FocusArea.Tiles;
-            if (this.channelsVisible && event.target.value != this.prevSearchValue)
-              this.channelsVisible = false;
-            this.prevSearchValue = event.target.value;
-            return event.target.value;
-          }),
-          debounceTime(300),
-        )
-        .subscribe(async (term: string) => {
-          this.filters!.query = term;
-          await this.load();
-        }),
-    );
-
-    this.shortcuts.push(
-      {
-        key: ["ctrl + f", "ctrl + space", "cmd + f"],
-        label: "Search",
-        description: "Go to search",
-        preventDefault: true,
-        allowIn: [AllowIn.Input],
-        command: (_) => this.focusSearch(),
-      },
-      {
-        key: ["ctrl + a", "cmd + a"],
-        label: "Switching modes",
-        description: "Selects the all channels view",
-        preventDefault: true,
-        command: async (_) => await this.switchMode(this.viewModeEnum.All),
-      },
-      {
-        key: ["ctrl + s", "cmd + s"],
-        label: "Switching modes",
-        description: "Selects the categories view",
-        preventDefault: true,
-        command: async (_) => await this.switchMode(this.viewModeEnum.Categories),
-      },
-      {
-        key: ["ctrl + d", "cmd + d"],
-        label: "Switching modes",
-        description: "Selects the history view",
-        preventDefault: true,
-        command: async (_) => await this.switchMode(this.viewModeEnum.History),
-      },
-      {
-        key: ["ctrl + r", "cmd + r"],
-        label: "Switching modes",
-        description: "Selects the favorites view",
-        preventDefault: true,
-        command: async (_) => await this.switchMode(this.viewModeEnum.Favorites),
-      },
-      {
-        key: "ctrl + q",
-        label: "Media Type Filters",
-        description: "Enable/Disable livestreams",
-        preventDefault: true,
-        allowIn: [AllowIn.Input],
-        command: async (_) => {
-          this.chkLiveStream = !this.chkLiveStream;
-          this.updateMediaTypes(MediaType.livestream);
-        },
-      },
-      {
-        key: "ctrl + w",
-        label: "Media Type Filters",
-        description: "Enable/Disable movies",
-        preventDefault: true,
-        allowIn: [AllowIn.Input],
-        command: async (_) => {
-          this.chkMovie = !this.chkMovie;
-          this.updateMediaTypes(MediaType.movie);
-        },
-      },
-      {
-        key: "ctrl + e",
-        label: "Media Type Filters",
-        description: "Enable/Disable series",
-        preventDefault: true,
-        allowIn: [AllowIn.Input],
-        command: async (_) => {
-          this.chkSerie = !this.chkSerie;
-          this.updateMediaTypes(MediaType.serie);
-        },
-      },
-      {
-        key: "left",
-        label: "Navigation",
-        description: "Go left",
-        allowIn: [AllowIn.Input],
-        command: async (_) => await this.nav("ArrowLeft"),
-      },
-      {
-        key: "right",
-        label: "Navigation",
-        description: "Go right",
-        allowIn: [AllowIn.Input],
-        command: async (_) => await this.nav("ArrowRight"),
-      },
-      {
-        key: "up",
-        label: "Navigation",
-        description: "Go up",
-        allowIn: [AllowIn.Input],
-        preventDefault: true,
-        command: async (_) => await this.nav("ArrowUp"),
-      },
-      {
-        key: "down",
-        label: "Navigation",
-        description: "Go down",
-        allowIn: [AllowIn.Input],
-        preventDefault: true,
-        command: async (_) => await this.nav("ArrowDown"),
-      },
-    );
-  }
-
-  updateMediaTypes(mediaType: MediaType) {
-    let index = this.filters!.media_types.indexOf(mediaType);
-    if (index == -1) this.filters!.media_types.push(mediaType);
-    else this.filters!.media_types.splice(index, 1);
-    this.load();
-  }
-
-  filtersVisible() {
-    return !this.filters?.series_id;
-  }
-
-  async switchMode(viewMode: ViewMode) {
-    if (viewMode == this.filters?.view_type) return;
-    this.filters!.series_id = undefined;
-    this.filters!.group_id = undefined;
-    this.filters!.view_type = viewMode;
-    this.filters!.season = undefined;
-    this.clearSearch();
-    this.nodeStack.clear();
-    await this.load();
-  }
-
-  searchFocused(): boolean {
-    return document.activeElement?.id == "search";
-  }
-
-  focusSearch() {
-    if (this.searchFocused()) {
-      this.selectFirstChannel();
-      return;
-    } else {
-      this.focus = 0;
-      this.focusArea = FocusArea.Tiles;
-    }
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    this.search.nativeElement.focus({
-      preventScroll: true,
-    });
-  }
-
-  async goBackHotkey() {
-    if (this.memory.ModalRef) {
-      if (
-        this.memory.ModalRef.componentInstance.name != "RestreamModalComponent" ||
-        !this.memory.ModalRef.componentInstance.started
-      )
-        this.memory.ModalRef.close("close");
-      return;
-    } else if (this.memory.currentContextMenu?.menuOpen) {
-      this.closeContextMenu();
-    } else if (this.searchFocused()) {
-      this.selectFirstChannel();
-    } else if (this.filters?.query) {
-      if (this.filters?.query) {
-        this.clearSearch();
-        await this.load();
-      }
-      this.selectFirstChannelDelayed(100);
-    } else if (this.nodeStack.hasNodes()) {
-      await this.goBack();
-      this.selectFirstChannelDelayed(100);
-    } else {
-      this.selectFirstChannel();
-    }
-  }
-
-  selectFirstChannelDelayed(milliseconds: number) {
-    setTimeout(() => this.selectFirstChannel(), milliseconds);
-  }
-
-  async goBack() {
-    var node = this.nodeStack.pop();
-    if (node.type == NodeType.Category) this.filters!.group_id = undefined;
-    else if (node.type == NodeType.Series) {
-      this.filters!.series_id = undefined;
-      this.filters!.source_ids = Array.from(this.memory.Sources.keys());
-    } else if (node.type == NodeType.Season) {
-      this.filters!.season = undefined;
-    }
-    if (node.query) {
-      this.search.nativeElement.value = node.query;
-      this.filters!.query = node.query;
-    }
-    if (node.fromViewType && this.filters!.view_type !== node.fromViewType) {
-      this.filters!.view_type = node.fromViewType;
-    }
-    await this.load();
-  }
-
-  openSettings() {
-    this.router.navigateByUrl("settings");
-  }
-
-  async nav(key: string) {
-    if (this.searchFocused()) return;
-    let lowSize = this.currentWindowSize < 768;
-    if (this.memory.currentContextMenu?.menuOpen || this.memory.ModalRef) {
-      return;
-    }
-    let tmpFocus = 0;
-    switch (key) {
-      case "ArrowUp":
-        tmpFocus -= 3;
-        break;
-      case "ArrowDown":
-        tmpFocus += 3;
-        break;
-      case "ShiftTab":
-      case "ArrowLeft":
-        tmpFocus -= 1;
-        break;
-      case "Tab":
-      case "ArrowRight":
-        tmpFocus += 1;
-        break;
-    }
-    let goOverSize = this.shortFiltersMode() ? 1 : 2;
-    if (lowSize && tmpFocus % 3 == 0 && this.focusArea == FocusArea.Tiles) tmpFocus / 3;
-    tmpFocus += this.focus;
-    if (tmpFocus < 0) {
-      this.changeFocusArea(false);
-    } else if (tmpFocus > goOverSize && this.focusArea == FocusArea.Filters) {
-      this.changeFocusArea(true);
-    } else if (tmpFocus > 4 && this.focusArea == FocusArea.ViewMode) {
-      this.changeFocusArea(true);
-    } else if (
-      this.focusArea == FocusArea.Tiles &&
-      tmpFocus >= this.filters!.page * 36 &&
-      !this.reachedMax
-    )
-      await this.loadMore();
-    else {
-      if (tmpFocus >= this.channels.length && this.focusArea == FocusArea.Tiles)
-        tmpFocus = (this.channels.length == 0 ? 1 : this.channels.length) - 1;
-      this.focus = tmpFocus;
-      setTimeout(() => {
-        document.getElementById(`${FocusAreaPrefix[this.focusArea]}${this.focus}`)?.focus();
-      }, 0);
-    }
-  }
-
-  shortFiltersMode() {
-    return this.filters?.source_ids.findIndex((x) => this.memory.XtreamSourceIds.has(x)) == -1;
-  }
-
-  anyXtream() {
-    return Array.from(this.memory.Sources.values()).findIndex((x) => x.source_type == SourceType.Xtream) != -1;
-  }
-
-  changeFocusArea(down: boolean) {
-    let increment = down ? 1 : -1;
-    this.focusArea += increment;
-    if (this.focusArea == FocusArea.Filters && !this.filtersVisible()) this.focusArea += increment;
-    if (this.focusArea < 0) this.focusArea = 0;
-    this.applyFocusArea(down);
-  }
-
-  applyFocusArea(down: boolean) {
-    this.focus = down
-      ? 0
-      : this.focusArea == FocusArea.Filters
-        ? this.shortFiltersMode()
-          ? 1
-          : 2
-        : 4;
-    let id = FocusAreaPrefix[this.focusArea] + this.focus;
-    document.getElementById(id)?.focus();
-  }
-
-  //Temporary solution because the ng-keyboard-shortcuts library doesn't seem to support ESC
-  @HostListener("document:keydown", ["$event"])
-  onKeyDown(event: KeyboardEvent) {
-    if (
-      event.key == "Escape" ||
-      event.key == "BrowserBack" ||
-      (event.key == "Backspace" && !isInputFocused())
-    ) {
-      this.goBackHotkey();
-      event.preventDefault();
-    }
-    if (event.key == "Tab" && !this.memory.ModalRef) {
-      event.preventDefault();
-      this.nav(event.shiftKey ? "ShiftTab" : "Tab");
-    }
-    if (event.key == "Enter" && this.focusArea == FocusArea.Filters)
-      (document.activeElement as any).click();
-  }
-
-  selectFirstChannel() {
-    this.focusArea = FocusArea.Tiles;
-    this.focus = 0;
-    (document.getElementById("first")?.firstChild as HTMLElement)?.focus();
-  }
-
-  closeContextMenu() {
-    if (this.memory.currentContextMenu?.menuOpen) {
-      this.memory.currentContextMenu?.closeMenu();
-    }
   }
 
   ngOnDestroy() {
+    this.saved.page = undefined;
+    this.request++;
     this.subscriptions.forEach((x) => x.unsubscribe());
+  }
+
+  async start() {
+    this.failed = false;
+    try {
+      const [saved, sources] = await Promise.all([
+        invoke<Partial<Settings>>("get_settings"),
+        invoke<Source[]>("get_sources"),
+      ]);
+      const settings = completeSettings(saved);
+      this.useSettings(settings, sources);
+      if (sources.length === 0) {
+        this.router.navigateByUrl("setup");
+        return;
+      }
+      const view_type = this.chooseFirstPage(settings);
+      this.filters = {
+        source_ids: Array.from(this.memory.Sources.keys()),
+        view_type,
+        media_types: [this.section],
+        page: 1,
+        sort: this.listSort,
+        use_keywords: false,
+      };
+      await this.organise();
+      this.loadTotals();
+      this.loadCategories();
+      this.load();
+      this.runOnce("epgCheckedOnStart", () => invoke("on_start_check_epg"));
+      if (settings.resume_channel) this.runOnce("resumed", () => this.playLastChannel());
+      this.refreshIfDue();
+      this.guide.refresh();
+      this.doTrayChoice();
+    } catch (e) {
+      this.error.handleError(e);
+      this.failed = true;
+    }
+  }
+
+  /** What was chosen in the menu next to the clock. */
+  private async doTrayChoice() {
+    // Not ready yet: it's done once the page is.
+    if (!this.filters || this.organising) return;
+    try {
+      switch (this.tray.take()) {
+        case "home":
+          return this.goHome();
+        case "live":
+          return await this.chooseSection(MediaType.livestream);
+        case "movies":
+          return await this.chooseSection(MediaType.movie);
+        case "series":
+          return await this.chooseSection(MediaType.serie);
+        case "favourites":
+          return await this.show(ViewMode.Favorites);
+        case "last":
+          return await this.playLastChannel(true);
+        case "refresh":
+          return await this.refresher.ask();
+      }
+    } catch (e) {
+      this.error.handleError(e);
+    }
+  }
+
+  private useSettings(settings: Settings, sources: Source[]) {
+    this.memory.Settings = settings;
+    applyZoom(settings.zoom);
+    this.memory.Sources = new Map(sources.filter((x) => x.enabled).map((x) => [x.id!, x]));
+    const ids = (type: SourceType) =>
+      sources.filter((x) => x.source_type === type).map((x) => x.id!);
+    this.memory.CustomSourceIds = new Set(ids(SourceType.Custom));
+    this.memory.XtreamSourceIds = new Set(ids(SourceType.Xtream));
+    this.listSort = settings.default_sort;
+  }
+
+  /** Not again when coming back from the settings. */
+  private runOnce(key: string, action: () => Promise<unknown>) {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "true");
+    action().catch((e) => this.error.handleError(e));
+  }
+
+  /** Playlists list every episode separately. This only takes time the first time. */
+  private async organise() {
+    const timer = setTimeout(() => (this.organising = true), 400);
+    try {
+      await invoke("organise_library");
+    } catch (e) {
+      this.error.handleError(e, "Failed to sort the series");
+    }
+    clearTimeout(timer);
+    this.organising = false;
+  }
+
+  /** The chosen one when the app opens, after that the one that was open last. */
+  private chooseFirstPage({ default_view, start_section }: Settings): ViewMode {
+    const first = !sessionStorage.getItem(OPENED_KEY);
+    sessionStorage.setItem(OPENED_KEY, "true");
+    const isSection = (section: number) => SECTIONS.some((x) => x.type === section);
+    const last = Number(localStorage.getItem(SECTION_KEY) ?? MediaType.livestream);
+    if (isSection(last)) this.section = last;
+    this.atHome = localStorage.getItem(HOME_KEY) !== "false";
+    if (!first || (start_section === LAST_PAGE && default_view !== ViewMode.Favorites)) return ViewMode.All;
+    this.setAtHome(start_section === null && default_view !== ViewMode.Favorites);
+    if (start_section !== null && isSection(start_section)) this.section = start_section;
+    return default_view === ViewMode.Favorites ? ViewMode.Favorites : ViewMode.All;
+  }
+
+  private setAtHome(atHome: boolean) {
+    this.atHome = atHome;
+    localStorage.setItem(HOME_KEY, String(atHome));
+  }
+
+  private async playLastChannel(explain = false) {
+    const filters: Filters = {
+      ...this.filters!,
+      view_type: ViewMode.History,
+      media_types: [MediaType.livestream],
+      group_id: undefined,
+      query: undefined,
+      page: 1,
+    };
+    const [channel] = await invoke<Channel[]>("search", { filters });
+    if (channel) await this.actions.play(channel);
+    else if (explain) this.error.info("You haven't watched a channel yet");
+  }
+
+  /** Not while watching: a refresh gives every channel a new number. */
+  private async refreshIfDue() {
+    const hours = this.memory.Settings.refresh_hours;
+    const busy = this.memory.Loading || this.memory.ModalRef || this.player.sessions.length > 0 || this.memory.Playing.size > 0;
+    if (hours === null || busy || Date.now() < nextRefresh) return;
+    const oldest = Date.now() / 1000 - hours * 3600;
+    const isOld = (source: Source) =>
+      (source.source_type === SourceType.M3ULink || source.source_type === SourceType.Xtream) &&
+      (source.last_updated ?? 0) <= oldest;
+    if (hours === 0 ? nextRefresh > 0 : ![...this.memory.Sources.values()].some(isOld)) return;
+    // Also when it fails, so a provider that is down doesn't give an error every few minutes.
+    nextRefresh = Date.now() + RETRY_REFRESH_MS;
+    await this.refresher.startByItself();
+    const sources = await invoke<Source[]>("get_sources");
+    this.memory.Sources = new Map(sources.filter((x) => x.enabled).map((x) => [x.id!, x]));
+  }
+
+  private async loadTotals() {
+    try {
+      this.totals = await invoke("get_totals", { sourceIds: this.filters!.source_ids });
+    } catch (e) {
+      this.error.handleError(e);
+    }
+  }
+
+  private async loadCategories() {
+    const section = this.section;
+    try {
+      const categories = await invoke<Category[]>("get_categories", {
+        sourceIds: this.filters!.source_ids,
+        mediaType: section,
+      });
+      if (section === this.section) this.categories = categories;
+    } catch (e) {
+      this.error.handleError(e);
+    }
+  }
+
+  async load(more = false) {
+    if (!this.filters) return;
+    const request = ++this.request;
+    this.filters.sort = this.sort;
+    if (!more) this.heightBefore = 0;
+    if (this.atHome) {
+      // Its rows look for themselves.
+      this.homeQuery = this.filters.query?.trim() ?? "";
+      this.channels = [];
+      this.loading = this.outdated = false;
+      return;
+    }
+    const filters = { ...this.filters, page: more ? this.filters.page + 1 : 1 };
+    this.loading = true;
+    try {
+      const channels = await invoke<Channel[]>("search", { filters });
+      if (request !== this.request) return;
+      this.filters.page = filters.page;
+      this.channels = more ? this.channels.concat(channels) : channels;
+      this.reachedEnd = channels.length < PAGE_SIZE;
+      this.guide.show(this.channels);
+      this.progress.load(channels);
+    } catch (e) {
+      if (request !== this.request) return;
+      this.reachedEnd = true;
+      this.error.handleError(e);
+    }
+    this.loading = this.outdated = false;
+    // A tall window may have room for more.
+    setTimeout(() => this.checkScrollEnd());
+  }
+
+  private checkScrollEnd() {
+    if (this.atHome || this.reachedEnd || this.loading || this.details || this.saved.page) return;
+    const { scrollHeight, scrollTop, clientHeight } = getPage();
+    if (scrollHeight - scrollTop - clientHeight >= clientHeight * LOAD_AHEAD) return;
+    // What came last isn't drawn yet. Without this it could load thousands, which freezes the app.
+    if (scrollHeight === this.heightBefore) return;
+    this.heightBefore = scrollHeight;
+    this.load(true);
+  }
+
+  // What is shown
+
+  async goHome() {
+    if (!this.filters) return;
+    this.setAtHome(true);
+    this.category = undefined;
+    this.closeOpened();
+    this.clearSearch();
+    this.filters.view_type = ViewMode.All;
+    this.filters.group_id = undefined;
+    getPage().scrollTo({ top: 0 });
+    await this.load();
+  }
+
+  /** From a row on the home page. */
+  async showChannels(view: ViewMode) {
+    this.setSection(MediaType.livestream);
+    await this.show(view);
+  }
+
+  async chooseSection(section: MediaType) {
+    this.setSection(section);
+    await this.show(ViewMode.All);
+  }
+
+  private setSection(section: MediaType) {
+    if (section === this.section) return;
+    this.section = section;
+    localStorage.setItem(SECTION_KEY, String(section));
+    this.categories = [];
+    this.loadCategories();
+  }
+
+  async show(view: ViewMode, category?: Category) {
+    if (!this.filters) return;
+    this.setAtHome(false);
+    const listed = view === ViewMode.Favorites || view === ViewMode.History || view === ViewMode.Hidden;
+    this.category = category;
+    this.closeOpened();
+    this.clearSearch();
+    this.filters.view_type = view;
+    this.filters.group_id = category?.id;
+    this.filters.media_types = [this.section];
+    this.outdated = true;
+    getPage().scrollTo({ top: 0 });
+    await this.load();
+    if (listed && this.channels.length === 0) await this.showOtherSection();
+  }
+
+  /** Rather than an empty page when there are only favourite films, not channels. */
+  private async showOtherSection() {
+    const request = this.request;
+    for (const { type } of SECTIONS) {
+      if (type === this.section) continue;
+      const filters = { ...this.filters!, media_types: [type], page: 1 };
+      const channels = await invoke<Channel[]>("search", { filters }).catch(() => []);
+      if (request !== this.request) return;
+      if (channels.length === 0) continue;
+      this.setSection(type);
+      this.filters = filters;
+      await this.load();
+      return;
+    }
+  }
+
+  async chooseTab(section: MediaType) {
+    this.setSection(section);
+    this.filters!.media_types = [section];
+    this.outdated = true;
+    getPage().scrollTo({ top: 0 });
+    await this.load();
+  }
+
+  // Order
+
+  private get showsFavorites(): boolean {
+    return this.filters?.view_type === ViewMode.Favorites;
+  }
+
+  get sortTypes(): SortType[] {
+    return this.showsFavorites ? FAVORITES_SORT_TYPES : SORT_TYPES;
+  }
+
+  get sort(): SortType {
+    return (this.showsFavorites ? this.memory.Settings.favorites_sort : null) ?? this.listSort;
+  }
+
+  async chooseSort(sort: SortType) {
+    if (this.showsFavorites) await this.saveFavoritesSort(sort);
+    else this.listSort = sort;
+    await this.load();
+  }
+
+  private async saveFavoritesSort(sort: SortType) {
+    this.memory.Settings.favorites_sort = sort;
+    try {
+      await invoke("update_settings", { settings: this.memory.Settings });
+    } catch (e) {
+      this.error.handleError(e, "Your settings couldn't be saved");
+    }
+  }
+
+  /** Not while searching, as most of the favourites are out of sight then. */
+  get canReorder(): boolean {
+    return this.showsFavorites && !this.timeline && !this.filters?.query && this.channels.length > 1;
+  }
+
+  moveChannel({ from, to }: { from: number; to: number }) {
+    this.beforeDrag ??= this.channels;
+    const channels = [...this.channels];
+    channels.splice(to, 0, ...channels.splice(from, 1));
+    this.channels = channels;
+  }
+
+  undoDrag() {
+    this.channels = this.beforeDrag ?? this.channels;
+    this.beforeDrag = undefined;
+  }
+
+  async saveOrder() {
+    this.beforeDrag = undefined;
+    const ids = this.channels.map((x) => x.id);
+    const filters = { ...this.filters!, sort: this.sort };
+    const first = this.sort !== SortType.userDefined;
+    // One after the other, so an older order never ends up on top of a newer one.
+    this.savedOrder = this.savedOrder.then(async () => {
+      try {
+        await invoke("reorder_favorites", { ids, filters });
+        if (!first) return;
+        await this.saveFavoritesSort(SortType.userDefined);
+        this.toast.success("Your own order is saved. The sort button changes it back");
+      } catch (e) {
+        this.error.handleError(e, "The new order couldn't be saved");
+      }
+    });
+    await this.savedOrder;
+  }
+
+  get tabs(): boolean {
+    const view = this.filters?.view_type;
+    return view === ViewMode.Favorites || view === ViewMode.History || view === ViewMode.Hidden;
+  }
+
+  /** Such as Movie Categories. */
+  get heading(): string {
+    return SECTIONS.find((x) => x.type === this.section)!.heading;
+  }
+
+  get title(): string {
+    if (this.atHome) return "Home";
+    if (this.category) return cleanCategory(this.category.name).replace(/\s*\|\s*/g, " ");
+    const section = SECTIONS.find((x) => x.type === this.section)!.name;
+    switch (this.filters?.view_type) {
+      case ViewMode.Favorites:
+        return "Favourites";
+      case ViewMode.History:
+        return "History";
+      case ViewMode.Hidden:
+        return "Hidden";
+      case ViewMode.Categories:
+        return this.heading;
+      default:
+        return section;
+    }
+  }
+
+  get count(): number | undefined {
+    if (this.atHome) return undefined;
+    if (this.filters?.query) return this.reachedEnd ? this.channels.length || undefined : undefined;
+    if (this.category) return this.category.count;
+    if (this.filters?.view_type === ViewMode.All) return this.totals[this.section];
+    if (this.filters?.view_type === ViewMode.Categories) return this.categories.length || undefined;
+    return undefined;
+  }
+
+  /** Films and shows can also be found by who is in them. */
+  get searchesActors(): boolean {
+    return this.showsPosters && !this.tabs && (this.filters?.query?.trim().length ?? 0) >= MIN_ACTOR_QUERY;
+  }
+
+  get placeholder(): string {
+    if (this.atHome) return "Search everything";
+    return `Search ${this.title}${this.showsPosters && !this.tabs ? " or actors" : ""}`;
+  }
+
+  get emptyText(): string {
+    if (this.searchesActors && this.actorSearch === "looking") return "Looking for actors...";
+    if (this.filters?.query) return `Nothing found for "${this.filters.query}".`;
+    return EMPTY_TEXTS[this.filters?.view_type ?? ViewMode.All] ?? "Nothing here.";
+  }
+
+  /** The guide of a channel gets a column of its own. */
+  @HostBinding("class.with-guide") get showsGuide(): boolean {
+    return !!this.guideChannel && !this.saved.page;
+  }
+
+  get showsPosters(): boolean {
+    const categories = this.filters?.view_type === ViewMode.Categories && !this.category;
+    return this.section !== MediaType.livestream && !categories && !this.atHome;
+  }
+
+  /** What to go on with, and what is popular: at the top of all films and all series. */
+  get showsRows(): boolean {
+    const all = !this.atHome && this.filters?.view_type === ViewMode.All && !this.category && !this.filters.query;
+    return all && this.section !== MediaType.livestream && !this.organising && !this.failed;
+  }
+
+  get canShowTimeline(): boolean {
+    return (
+      !this.atHome &&
+      this.section === MediaType.livestream &&
+      (this.filters?.view_type !== ViewMode.Categories || !!this.category) &&
+      this.filters?.view_type !== ViewMode.Hidden
+    );
+  }
+
+  getCount(channel: Channel): number | undefined {
+    if (channel.media_type !== MediaType.group) return undefined;
+    return this.categories.find((x) => x.id === channel.id)?.count;
+  }
+
+  trackChannel = (_: number, channel: Channel) => `${channel.media_type}-${channel.id}`;
+
+  // Opening things
+
+  async open(channel: Channel) {
+    if (channel.media_type === MediaType.group) {
+      const count = this.getCount(channel) ?? 0;
+      await this.show(ViewMode.Categories, { id: channel.id!, name: channel.name!, count });
+      return;
+    }
+    // While choosing something for Multiview, a click always plays it.
+    const film = channel.media_type === MediaType.movie && !channel.series_id;
+    if (channel.media_type === MediaType.serie || (film && !this.actions.isChoosing())) {
+      this.guideChannel = undefined;
+      if (this.details) this.detailsBefore.push(this.details);
+      else this.listScroll = getPage().scrollTop;
+      this.details = channel;
+      getPage().scrollTo({ top: 0 });
+      return;
+    }
+    await this.actions.play(channel);
+  }
+
+  /** The film or show of a download. */
+  openFromSaved(channel: Channel) {
+    const { details, detailsBefore } = this;
+    this.savedBefore = { page: this.saved.page!, scroll: getPage().scrollTop, details, detailsBefore };
+    this.saved.page = undefined;
+    this.guideChannel = undefined;
+    this.detailsBefore = [];
+    this.details = channel;
+    getPage().scrollTo({ top: 0 });
+  }
+
+  /** Goes back to the film that this one was opened from, or else to the downloads or the list. */
+  closeDetails() {
+    const before = this.savedBefore;
+    if (before && this.detailsBefore.length === 0) {
+      this.savedBefore = undefined;
+      this.details = before.details;
+      this.detailsBefore = before.detailsBefore;
+      this.saved.page = before.page;
+      setTimeout(() => getPage().scrollTo({ top: before.scroll }));
+      return;
+    }
+    this.details = this.detailsBefore.pop();
+    if (this.details) {
+      getPage().scrollTo({ top: 0 });
+      return;
+    }
+    // After the list is back.
+    setTimeout(() => getPage().scrollTo({ top: this.listScroll }));
+  }
+
+  private closeOpened() {
+    this.saved.page = undefined;
+    this.details = undefined;
+    this.detailsBefore = [];
+    this.savedBefore = undefined;
+    this.guideChannel = undefined;
+  }
+
+  async hideCategory(category: Category) {
+    await this.actions.toggleHidden({
+      id: category.id,
+      name: category.name,
+      media_type: MediaType.group,
+      hidden: false,
+    });
+    if (this.category?.id === category.id) await this.show(ViewMode.All);
+  }
+
+  // Searching
+
+  onSearch(query: string) {
+    if (!this.filters) return;
+    this.filters.query = query;
+    this.actorSearch = "looking";
+    this.outdated = true;
+    getPage().scrollTo({ top: 0 });
+    this.typed.next(query);
+  }
+
+  clearSearch() {
+    if (this.search) this.search.nativeElement.value = "";
+    this.filters!.query = "";
+  }
+
+  async endSearch() {
+    this.clearSearch();
+    await this.load();
+  }
+
+  async searchIn(section: MediaType) {
+    const query = this.filters!.query;
+    this.setAtHome(false);
+    this.actorSearch = "looking";
+    this.setSection(section);
+    this.category = undefined;
+    this.filters = {
+      ...this.filters!,
+      query,
+      media_types: [section],
+      view_type: ViewMode.All,
+      group_id: undefined,
+    };
+    this.outdated = true;
+    await this.load();
   }
 
   async toggleKeywords() {
@@ -641,17 +698,175 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     await this.load();
   }
 
+  /** It can be thousands of channels, and there is no way back. */
+  private async askForAll(action: BulkActionType): Promise<boolean> {
+    const count = this.count ? ` (${this.count.toLocaleString("en-GB")})` : "";
+    const section = SECTIONS.find((x) => x.type === this.section)?.name;
+    const place = this.tabs ? `under ${section} in "${this.title}"` : `in "${this.title}"`;
+    const all = this.filters?.query ? `everything found for "${this.filters.query}"` : `everything ${place}`;
+    const ownFavorites = this.filters?.view_type === ViewMode.Favorites && !this.filters.query;
+    const [question, okLabel] = {
+      [BulkActionType.Hide]: [`This hides ${all}${count}. You can find it again under Hidden.`, "Hide all"],
+      [BulkActionType.Unhide]: [`This shows ${all}${count} again.`, "Show all"],
+      [BulkActionType.Favorite]: [`This adds ${all}${count} to your favourites.`, "Add all"],
+      [BulkActionType.Unfavorite]: [ownFavorites ? `This removes all your ${section} favourites.` : `This removes ${all} from your favourites.`, "Remove all"],
+    }[action];
+    return await ask(question, { title: "MangoIPTV", kind: "warning", okLabel, cancelLabel: "Cancel" });
+  }
+
   async bulkAction(action: BulkActionType) {
-    if (this.filters?.series_id && !this.filters?.season) {
-      return;
-    }
-    const actionName = BulkActionType[action].toLowerCase();
+    if (!(await this.askForAll(action))) return;
     try {
-      await invoke("bulk_update", { filters: this.filters, action: action });
-      await this.load();
-      this.toast.success(`Successfully executed bulk update: ${actionName}`);
+      await invoke("bulk_update", { filters: this.filters, action });
+      this.memory.Refresh.next(false);
+      this.toast.success("Changed everything in this list");
     } catch (e) {
       this.error.handleError(e);
     }
+  }
+
+  // Keyboard
+
+  private get searchFocused(): boolean {
+    return document.activeElement === this.search?.nativeElement;
+  }
+
+  focusSearch() {
+    if (this.searchFocused) {
+      this.focusTile(0);
+      return;
+    }
+    this.saved.page = undefined;
+    this.savedBefore = undefined;
+    this.detailsBefore = [];
+    if (this.details) this.closeDetails();
+    getPage().scrollTo({ top: 0 });
+    this.search.nativeElement.focus({ preventScroll: true });
+    this.search.nativeElement.select();
+  }
+
+  private getTiles(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>("app-home [data-tile]"));
+  }
+
+  private focusTile(index: number) {
+    const tile = this.getTiles()[index];
+    tile?.focus({ preventScroll: true });
+    tile?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Moves between the tiles, however many fit next to each other. */
+  private move(event: KeyboardEvent) {
+    const busy = this.memory.currentContextMenu?.menuOpen || this.memory.ModalRef;
+    if (busy || (isInputFocused() && !this.searchFocused)) {
+      const button = document.activeElement?.tagName === "BUTTON";
+      if (busy || !button) return;
+    }
+    const tiles = this.getTiles();
+    if (tiles.length === 0) return;
+    if (this.searchFocused) {
+      if (event.key !== "ArrowDown") return;
+      event.preventDefault();
+      this.focusTile(0);
+      return;
+    }
+    event.preventDefault();
+    const current = tiles.indexOf(document.activeElement as HTMLElement);
+    if (current === -1) {
+      this.focusTile(0);
+      return;
+    }
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const target = current + (event.key === "ArrowLeft" ? -1 : 1);
+      if (tiles[target]) this.focusTile(target);
+      return;
+    }
+    const target = this.findInNextRow(tiles, current, event.key === "ArrowUp" ? -1 : 1);
+    if (target !== undefined) this.focusTile(target);
+    else if (event.key === "ArrowUp" && !this.details) this.focusSearch();
+  }
+
+  /** The closest one above or below. Not every row has as many next to each other. */
+  private findInNextRow(tiles: HTMLElement[], current: number, step: -1 | 1): number | undefined {
+    const from = tiles[current].getBoundingClientRect();
+    const center = (from.left + from.right) / 2;
+    let row: DOMRect | undefined;
+    let best: number | undefined;
+    let distance = Infinity;
+    for (let i = current + step; tiles[i]; i += step) {
+      const box = tiles[i].getBoundingClientRect();
+      // Out of sight, in a list under what is open.
+      if (box.height === 0) continue;
+      const beyond = step > 0 ? box.top >= from.bottom - 1 : box.bottom <= from.top + 1;
+      if (!beyond) continue;
+      row ??= box;
+      if (box.top >= row.bottom || box.bottom <= row.top) break;
+      const away = Math.abs((box.left + box.right) / 2 - center);
+      if (away < distance) {
+        distance = away;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  @HostListener("document:keydown", ["$event"])
+  onKeyDown(event: KeyboardEvent) {
+    if (event.key.startsWith("Arrow") && !event.ctrlKey && !event.altKey) this.move(event);
+    const typing = isInputFocused() && document.activeElement?.tagName !== "BUTTON";
+    if (
+      event.key === "Escape" ||
+      event.key === "BrowserBack" ||
+      (event.key === "Backspace" && !typing)
+    ) {
+      event.preventDefault();
+      this.goBack();
+    }
+  }
+
+  /** Closes or leaves whatever was opened last. */
+  async goBack() {
+    const modal = this.memory.ModalRef;
+    if (modal) {
+      const { name, started, busy: working } = modal.componentInstance;
+      const busy = working || (name === "RestreamModalComponent" && started);
+      if (!busy) modal.close("close");
+    } else if (this.memory.currentContextMenu?.menuOpen) this.memory.currentContextMenu.closeMenu();
+    else if (this.saved.page) this.saved.page = undefined;
+    else if (this.guideChannel) this.guideChannel = undefined;
+    else if (this.details) this.closeDetails();
+    else if (this.filters?.query) await this.endSearch();
+    else if (this.searchFocused) this.focusTile(0);
+    else if (this.category) {
+      await this.show(this.filters?.view_type === ViewMode.Categories ? ViewMode.Categories : ViewMode.All);
+    } else if (this.filters?.view_type === ViewMode.Categories) await this.show(ViewMode.All);
+  }
+
+  private getShortcuts(): ShortcutInput[] {
+    const shortcut = (
+      key: string | string[],
+      label: string,
+      description: string,
+      command: () => unknown,
+    ): ShortcutInput => ({
+      key,
+      label,
+      description,
+      preventDefault: true,
+      allowIn: [AllowIn.Input],
+      command,
+    });
+    return [
+      shortcut(["ctrl + f", "ctrl + space"], "Search", "Go to search", () => this.focusSearch()),
+      // Selects the text instead while searching.
+      { ...shortcut("ctrl + a", "Lists", "Everything", () => this.show(ViewMode.All)), allowIn: [] },
+      shortcut("ctrl + s", "Lists", "Categories", () => this.show(ViewMode.Categories)),
+      shortcut("ctrl + d", "Lists", "History", () => this.show(ViewMode.History)),
+      shortcut("ctrl + r", "Lists", "Favourites", () => this.show(ViewMode.Favorites)),
+      shortcut("ctrl + h", "Sections", "Home", () => this.goHome()),
+      shortcut("ctrl + q", "Sections", "Live TV", () => this.chooseSection(MediaType.livestream)),
+      shortcut("ctrl + w", "Sections", "Movies", () => this.chooseSection(MediaType.movie)),
+      shortcut("ctrl + e", "Sections", "Series", () => this.chooseSection(MediaType.serie)),
+    ];
   }
 }

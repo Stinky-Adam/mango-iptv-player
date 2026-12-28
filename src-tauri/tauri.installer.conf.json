@@ -1,0 +1,10 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/schema.json",
+  "bundle": {
+    "resources": {
+      "lib/deps/*": "deps/",
+      "lib/runtime/*": "./",
+      "installer/*.txt": "licences/"
+    }
+  }
+}

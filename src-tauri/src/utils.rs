@@ -1,20 +1,16 @@
-use crate::types::{AppState, Channel, ChannelPreserve};
+use crate::types::{AppState, ChannelPreserve};
 use crate::{
+    backup,
     log::log,
-    m3u, media_type,
-    settings::{get_default_record_path, get_settings},
-    source_type, sql,
+    media_type,
+    sql,
     types::Source,
-    xtream,
 };
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, bail};
 use chrono::{DateTime, Local, Utc};
 use indexmap::IndexMap;
 use regex::Regex;
-use reqwest::{
-    Client,
-    header::{HeaderMap, HeaderValue},
-};
+use reqwest::Client;
 use serde::Serialize;
 use std::{
     collections::HashMap,
@@ -22,9 +18,9 @@ use std::{
     fs::File,
     path::{Path, PathBuf},
     sync::LazyLock,
+    time::Duration,
 };
-use tauri::{AppHandle, Emitter, State};
-use tokio::io::AsyncWriteExt;
+use tauri::State;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 use which::which;
@@ -35,7 +31,12 @@ const MACOS_POTENTIAL_PATHS: [&str; 3] = [
     "/usr/local/bin",    // Homebrew on AMD64 Mac
 ];
 
-const DEFAULT_USER_AGENT: &str = "Fred TV";
+/// Matches `defaultUserAgent` in source-tile.component.ts
+pub const DEFAULT_USER_AGENT: &str = "MangoIPTV";
+/// Starts the names of downloads among the streams that are open.
+pub const DOWNLOAD_KEY: &str = "download-";
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+const READ_TIMEOUT: Duration = Duration::from_secs(90);
 const REFRESH_CANCELLED: &str = "The refresh was cancelled. Please remove and re-add the source(s) if the drop in channels is expected.";
 
 static ILLEGAL_CHARS_REGEX: LazyLock<Regex> =
@@ -49,38 +50,6 @@ pub const NVIDIA_FIX_WAYLAND_ENV_VAR: &str = "__NV_DISABLE_EXPLICIT_SYNC";
 pub const NVIDIA_FIX_X11_ENV_VAR: &str = "WEBKIT_DISABLE_DMABUF_RENDERER";
 #[cfg(target_os = "linux")]
 pub const WAYLAND_ENV_VAR: &str = "WAYLAND_DISPLAY";
-
-pub async fn refresh_source(source: Source) -> Result<()> {
-    let id = source.id;
-    match source.source_type {
-        source_type::M3U => m3u::read_m3u8(source, true)?,
-        source_type::M3U_LINK => m3u::get_m3u8_from_link(source, true).await?,
-        source_type::XTREAM => xtream::get_xtream(source, true).await?,
-        source_type::CUSTOM => {}
-        _ => return Err(anyhow!("invalid source_type")),
-    }
-    if let Some(id) = id {
-        sql::update_source_last_updated(id)?;
-    }
-    Ok(())
-}
-
-pub async fn refresh_all() -> Result<()> {
-    let sources = sql::get_sources()?;
-    let mut errors: Vec<String> = Vec::new();
-    for source in sources {
-        let name = source.name.clone();
-        if let Err(e) = refresh_source(source).await {
-            let error = format!("{:?}", e.context(format!("Failed to refresh {name}")));
-            log(error.clone());
-            errors.push(error);
-        }
-    }
-    if !errors.is_empty() {
-        bail!(errors.join("\n\n"));
-    }
-    Ok(())
-}
 
 pub fn check_missing_sections(
     before: &HashMap<u8, usize>,
@@ -108,103 +77,6 @@ pub fn get_local_time(timestamp: i64) -> Result<DateTime<Local>> {
     Ok(DateTime::<Local>::from(datetime))
 }
 
-pub async fn download(
-    state: State<'_, Mutex<AppState>>,
-    app: AppHandle,
-    channel: Channel,
-    download_id: &str,
-    path: Option<String>,
-) -> Result<()> {
-    let source_id = channel.source_id.context("no source id provided")?;
-    let source = sql::get_source_from_id(source_id)
-        .with_context(|| format!("failed to fetch source with id {}", source_id))?;
-
-    _ = handle_max_streams(&source, &state)
-        .await
-        .map_err(|e| log(format!("{:?}", e)));
-
-    let token = CancellationToken::new();
-    _ = insert_play_token(source_id, download_id.to_string(), token.clone(), &state)
-        .await
-        .map_err(|e| log(format!("{:?}", e)));
-
-    let headers = sql::get_channel_headers_by_id(channel.id.context("no channel id?")?)?;
-    let client = Client::builder().danger_accept_invalid_certs(true);
-    let mut headers_map = HeaderMap::new();
-    if let Some(headers) = headers.as_ref() {
-        if let Some(origin) = headers.http_origin.as_ref() {
-            headers_map.insert("Origin", HeaderValue::from_str(origin)?);
-        }
-        if let Some(referrer) = headers.referrer.as_ref() {
-            headers_map.insert("Referer", HeaderValue::from_str(referrer)?);
-        }
-    }
-    let user_agent = headers
-        .and_then(|f| f.user_agent)
-        .or(source.stream_user_agent)
-        .unwrap_or_else(|| DEFAULT_USER_AGENT.to_string());
-    let client = client
-        .user_agent(user_agent)
-        .default_headers(headers_map)
-        .build()?;
-    let url = channel.url.clone().context("no url provided")?;
-    let name = channel.name.clone();
-    let mut response = client.get(&url).send().await.map_err(|e| e.without_url())?;
-    let total_size = response.content_length().unwrap_or(0);
-    let mut downloaded = 0;
-    let path = match path {
-        Some(p) => p,
-        None => get_download_path(get_filename(name, url)?)?,
-    };
-    let mut file = tokio::fs::File::create(&path).await?;
-    let mut send_threshold: f64 = 0.1;
-    if !response.status().is_success() {
-        let error = response.status();
-        bail!("Failed to download movie: HTTP {error}")
-    }
-
-    let result: Result<()> = loop {
-        tokio::select! {
-          chunk = response.chunk() => {
-               match chunk {
-                   Ok(Some(chunk)) => {
-                       if let Err(e) = file.write(&chunk).await {
-                           break Err(e.into());
-                       }
-                       downloaded += chunk.len() as u64;
-                       if total_size > 0 {
-                           let progress: f64 = (downloaded as f64 / total_size as f64) * 100.0;
-                           let progress = (progress * 10.0).trunc() / 10.0;
-                           if progress > send_threshold {
-                               let _ = app.emit(&format!("progress-{}", download_id), progress);
-                               send_threshold = progress + 0.1 as f64;
-                           }
-                       }
-                   }
-                   Ok(None) => break Ok(()),
-                   Err(e) => break Err(e.into()),
-               }
-          }
-          _ = token.cancelled() => {
-               break Err(anyhow!("download aborted"));
-          }
-        }
-    };
-
-    _ = remove_from_play_stop(state, &source_id, &download_id.to_string())
-        .await
-        .map_err(|e| log(format!("{:?}", e)));
-
-    if let Err(e) = &result {
-        if e.to_string() == "download aborted" {
-            drop(file);
-            let _ = tokio::fs::remove_file(path).await;
-            bail!("download aborted");
-        }
-    }
-    result
-}
-
 pub async fn remove_from_play_stop(
     state: State<'_, Mutex<AppState>>,
     source_id: &i64,
@@ -218,6 +90,30 @@ pub async fn remove_from_play_stop(
     Ok(map.shift_remove(key))
 }
 
+/// How many streams may be open when some are downloads. Without a limit of its own, a source
+/// gets one to watch and one to download with.
+pub fn get_max_with_downloads(source: &Source) -> usize {
+    source.max_streams.unwrap_or(2).into()
+}
+
+/// Call when something starts playing, as watching goes before downloading.
+pub async fn pause_downloads(source: &Source, state: &State<'_, Mutex<AppState>>) {
+    let mut guard = state.lock().await;
+    let Some(streams) = source.id.and_then(|id| guard.play_stop.get_mut(&id)) else {
+        return;
+    };
+    if streams.len() <= get_max_with_downloads(source) {
+        return;
+    }
+    streams.retain(|key, token| {
+        let download = key.starts_with(DOWNLOAD_KEY);
+        if download {
+            token.cancel();
+        }
+        !download
+    });
+}
+
 pub async fn handle_max_streams(source: &Source, state: &State<'_, Mutex<AppState>>) -> Result<()> {
     let max_streams = source.max_streams.unwrap_or(1);
     let mut guard = state.lock().await;
@@ -228,11 +124,18 @@ pub async fn handle_max_streams(source: &Source, state: &State<'_, Mutex<AppStat
         return Ok(());
     }
     let channels = channels.context("no channels")?;
-    if channels.len() < max_streams.into() {
+    let watching: Vec<usize> = channels
+        .keys()
+        .enumerate()
+        .filter(|(_, key)| !key.starts_with(DOWNLOAD_KEY))
+        .map(|(index, _)| index)
+        .collect();
+    if watching.len() < max_streams.into() {
         return Ok(());
     }
+    let oldest = watching.first().context("no streams allowed")?;
     let (_, token) = channels
-        .shift_remove_index(0)
+        .shift_remove_index(*oldest)
         .context("failed to remove channel from indexMap")?;
     token.cancel();
     Ok(())
@@ -258,14 +161,22 @@ pub async fn insert_play_token(
     Ok(())
 }
 
-fn get_filename(channel_name: String, url: String) -> Result<String> {
-    let extension = get_extension(url);
-    let channel_name = sanitize(channel_name);
-    let filename = format!("{channel_name}.{extension}").to_string();
-    Ok(filename)
+/// How much memory this PC has, in bytes.
+pub fn get_memory() -> u64 {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        // SAFETY: made of plain numbers. Windows checks the size, and fills in the rest.
+        let mut memory: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+        memory.dwLength = size_of::<MEMORYSTATUSEX>() as u32;
+        if unsafe { GlobalMemoryStatusEx(&mut memory) } != 0 {
+            return memory.ullTotalPhys;
+        }
+    }
+    8 << 30
 }
 
-fn get_extension(url: String) -> String {
+pub fn get_extension(url: String) -> String {
     let path = url.split('?').next().unwrap_or_default();
     path.rsplit('.')
         .next()
@@ -278,31 +189,38 @@ pub fn sanitize(str: String) -> String {
     ILLEGAL_CHARS_REGEX.replace_all(&str, "").to_string()
 }
 
-fn get_download_path(file_name: String) -> Result<String> {
-    let settings = get_settings()?;
-    let path = match settings.recording_path {
-        Some(path) => path,
-        None => get_default_record_path()?,
-    };
-    let mut path = Path::new(&path).to_path_buf();
-    path.push(file_name);
-    Ok(path.to_string_lossy().to_string())
-}
 pub fn get_bin(bin: &str) -> String {
-    if OS == "linux" || which(bin).is_ok() {
-        return bin.to_string();
-    } else if OS == "macos" {
+    // The ones the installer brought along were tried with this version, others on the PC weren't.
+    #[cfg(windows)]
+    if let Some(path) = get_bundled_folder()
+        .map(|folder| folder.join(format!("{bin}.exe")))
+        .filter(|path| path.is_file())
+    {
+        return path.to_string_lossy().to_string();
+    }
+    if OS == "macos" && which(bin).is_err() {
         return find_macos_bin(bin);
     }
-    return get_bin_from_deps(bin);
+    bin.to_string()
 }
 
-fn get_bin_from_deps(bin: &str) -> String {
-    let mut path = current_exe().unwrap();
-    path.pop();
-    path.push("deps");
-    path.push(bin);
-    return path.to_string_lossy().to_string();
+/// Where the installer puts mpv, ffmpeg and yt-dlp.
+#[cfg(windows)]
+fn get_bundled_folder() -> Option<PathBuf> {
+    Some(current_exe().ok()?.parent()?.join("deps"))
+}
+
+/// mpv looks for yt-dlp by itself. Only call this before anything else has started.
+pub fn use_bundled_programs() {
+    #[cfg(windows)]
+    if let Some(folder) = get_bundled_folder().filter(|folder| folder.join("yt-dlp.exe").is_file()) {
+        let others = std::env::var_os("PATH").unwrap_or_default();
+        let all = std::iter::once(folder).chain(std::env::split_paths(&others));
+        if let Ok(path) = std::env::join_paths(all) {
+            // SAFETY: there are no other threads yet.
+            unsafe { std::env::set_var("PATH", path) };
+        }
+    }
 }
 
 pub fn find_macos_bin(bin: &str) -> String {
@@ -329,7 +247,7 @@ pub fn serialize_to_file<T: Serialize>(obj: T, path: String) -> Result<()> {
 
 pub fn backup_favs(source_id: i64, path: String) -> Result<()> {
     sql::do_tx(|tx| {
-        let preserve = sql::get_preserve(tx, source_id)?;
+        let preserve = sql::get_preserve(tx, source_id, true)?;
         serialize_to_file(preserve, path)?;
         Ok(())
     })?;
@@ -391,14 +309,19 @@ pub fn check_nuke() -> Result<()> {
     if !path.exists() {
         return Ok(());
     }
-    std::fs::remove_file(path)?;
-    let path = crate::app_dirs::project_dirs()?;
-    let path = path.data_dir();
-    let path = path.join(sql::DB_NAME);
-    if path.exists() {
-        std::fs::remove_file(path)?;
-    }
-    Ok(())
+    backup::delete_data()?;
+    // Last, so it's tried again the next time if something couldn't be removed.
+    Ok(std::fs::remove_file(path)?)
+}
+
+/// For the provider's lists. Gives up when nothing comes in any more, instead of waiting forever.
+pub fn get_client(user_agent: &str) -> Result<Client> {
+    Ok(crate::vpn::client()?
+        .user_agent(user_agent)
+        .danger_accept_invalid_certs(true)
+        .connect_timeout(CONNECT_TIMEOUT)
+        .read_timeout(READ_TIMEOUT)
+        .build()?)
 }
 
 pub fn get_user_agent_from_source(source: &Source) -> Result<String> {

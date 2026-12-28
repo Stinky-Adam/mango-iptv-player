@@ -1,0 +1,67 @@
+/* Smaller than on the other pages, so more of it fits on the screen */
+:host {
+  --row-gap: 1.1rem;
+  --row-title: 1rem;
+  --row-space: 0.8rem;
+  --row-heading: 1.75rem;
+  --row-heading-gap: 0.45rem;
+  --cover: 7.4rem;
+  --cover-name: 0.79rem;
+  --popular-padding: 0.6rem 0.85rem 0.8rem;
+  --popular-height: 13.4rem;
+  --logo-shape: 9 / 4;
+  --live-padding: 0.45rem 0.7rem 0.5rem;
+  --live-name: 0.88rem;
+  /* Below each other, so they leave the logo free. Three of them just fit in the picture */
+  --action-direction: column;
+  --action-icon: 0.8rem;
+  --action-padding: 0.2rem;
+  --action-gap: 0.13rem;
+  --action-edge: 0.3rem;
+  --item-width: 17.75rem;
+  --item-height: 5.2rem;
+  --item-picture: 3.5rem;
+  --item-name: 0.88rem;
+  display: block;
+}
+
+app-channel-tile {
+  flex: 0 0 11.25rem;
+}
+
+.warning,
+.start {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 1.6rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius);
+  background: var(--box);
+}
+
+.warning span,
+.start span {
+  flex: 1;
+}
+
+.start {
+  color: var(--muted);
+}
+
+.warning {
+  border: 1px solid var(--danger);
+}
+
+.warning app-icon {
+  color: var(--danger);
+}
+
+.btn {
+  flex-shrink: 0;
+}
+
+.edit {
+  display: flex;
+  justify-content: center;
+}

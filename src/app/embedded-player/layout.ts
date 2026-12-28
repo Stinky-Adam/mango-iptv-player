@@ -1,0 +1,184 @@
+/** Fractions of the window. Matches `Area` in src-tauri/src/video_area.rs */
+export interface Area {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Lies on top of the other video. */
+  front: boolean;
+}
+
+/** How two videos share the window. */
+export type Layout =
+  | { kind: "columns" | "rows"; split: number }
+  /** The second video is small and lies on top of the first. `size` is its width. */
+  | { kind: "inset"; x: number; y: number; size: number };
+
+export interface NamedLayout {
+  name: string;
+  layout: Layout;
+}
+
+export const FULL: Area = { x: 0, y: 0, width: 1, height: 1, front: true };
+
+/** What the TV guide leaves. Matches `.beside-video` in guide-panel.component.css */
+export const BESIDE_GUIDE: Area = { ...FULL, width: 0.76 };
+
+/** Width divided by height of TV pictures, so small videos need no black bars. */
+const TV_SHAPE = 16 / 9;
+const MINI_GAP = 20;
+const MINI_WIDTHS = { min: 240, max: 460, share: 0.3 };
+
+const MIN_SPLIT = 0.15;
+const MIN_INSET = 0.15;
+const MAX_INSET = 0.7;
+const INSET = 0.32;
+/** Keeps the small video clear of the large one's buttons. */
+const LOW = 0.13;
+const HIGH = 1 - INSET - LOW;
+const NEAR = 0.02;
+const FAR = 1 - INSET - NEAR;
+
+export const LAYOUTS: NamedLayout[] = [
+  { name: "Side by side", layout: { kind: "columns", split: 0.5 } },
+  { name: "Left one bigger", layout: { kind: "columns", split: 0.7 } },
+  { name: "Right one bigger", layout: { kind: "columns", split: 0.3 } },
+  { name: "One above the other", layout: { kind: "rows", split: 0.5 } },
+  { name: "Top one bigger", layout: { kind: "rows", split: 0.7 } },
+  { name: "Bottom one bigger", layout: { kind: "rows", split: 0.3 } },
+  { name: "Small one bottom right", layout: { kind: "inset", x: FAR, y: HIGH, size: INSET } },
+  { name: "Small one bottom left", layout: { kind: "inset", x: NEAR, y: HIGH, size: INSET } },
+  { name: "Small one top right", layout: { kind: "inset", x: FAR, y: LOW, size: INSET } },
+  { name: "Small one top left", layout: { kind: "inset", x: NEAR, y: LOW, size: INSET } },
+];
+
+/** What Multiview starts with. */
+export const EVEN = LAYOUTS[0].layout;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** The mini player: in the bottom right corner, in the shape of a TV. */
+export function getMiniArea(): Area {
+  const { min, max, share } = MINI_WIDTHS;
+  const width = clamp(innerWidth * share, min, max);
+  const height = width / TV_SHAPE;
+  return {
+    x: (innerWidth - width - MINI_GAP) / innerWidth,
+    y: (innerHeight - height - MINI_GAP) / innerHeight,
+    width: width / innerWidth,
+    height: height / innerHeight,
+    front: true,
+  };
+}
+
+/** Height of a TV shaped video as a fraction of the window, from its width as one. */
+function getHeight(width: number, windowShape = innerWidth / innerHeight): number {
+  return (width * windowShape) / TV_SHAPE;
+}
+
+export function getAreas(layout: Layout, windowShape?: number): [Area, Area] {
+  if (layout.kind === "inset") {
+    const { x, y, size } = layout;
+    const height = getHeight(size, windowShape);
+    const top = Math.max(0, Math.min(y, 1 - height));
+    return [{ ...FULL, front: false }, { x, y: top, width: size, height, front: true }];
+  }
+  const rest = 1 - layout.split;
+  const whole = { ...FULL, front: false };
+  return layout.kind === "columns"
+    ? [{ ...whole, width: layout.split }, { ...whole, x: layout.split, width: rest }]
+    : [{ ...whole, height: layout.split }, { ...whole, y: layout.split, height: rest }];
+}
+
+/** The same, but for a small drawing of the layout. */
+export function getPreview({ layout }: NamedLayout): [Area, Area] {
+  return getAreas(layout, TV_SHAPE);
+}
+
+/** Where `inner` ends up when the whole layout is shrunk into `outer`. */
+export function within(outer: Area, inner: Area): Area {
+  return {
+    x: outer.x + inner.x * outer.width,
+    y: outer.y + inner.y * outer.height,
+    width: inner.width * outer.width,
+    height: inner.height * outer.height,
+    front: inner.front,
+  };
+}
+
+/** A clip-path that leaves out `inner`, for something that fills `outer`. */
+export function getHole(inner: Area, outer: Area = FULL): string {
+  const left = (inner.x - outer.x) / outer.width;
+  const top = (inner.y - outer.y) / outer.height;
+  const right = left + inner.width / outer.width;
+  const bottom = top + inner.height / outer.height;
+  const [l, t, r, b] = [left, top, right, bottom].map((v) => `${v * 100}%`);
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l} ${t}, ${r} ${t}, ${r} ${b}, ${l} ${b}, ${l} ${t})`;
+}
+
+/** Moves the line between the videos, or the small video, by fractions of the window. */
+export function moveLayout(layout: Layout, dx: number, dy: number): Layout {
+  if (layout.kind !== "inset") {
+    const moved = layout.split + (layout.kind === "columns" ? dx : dy);
+    return { ...layout, split: clamp(moved, MIN_SPLIT, 1 - MIN_SPLIT) };
+  }
+  const [, { y, width, height }] = getAreas(layout);
+  return {
+    ...layout,
+    x: clamp(layout.x + dx, 0, 1 - width),
+    y: clamp(y + dy, 0, Math.max(0, 1 - height)),
+  };
+}
+
+/** Resizes the small video by one of its corners. The opposite corner stays where it is. */
+export function resizeInset(layout: Layout, corner: Corner, dx: number, dy: number): Layout {
+  if (layout.kind !== "inset") return layout;
+  const [, { x, y, width, height }] = getAreas(layout);
+  /** How much width goes with a bit of height. */
+  const slope = 1 / getHeight(1);
+  const wider = corner.right ? dx : -dx;
+  const taller = (corner.bottom ? dy : -dy) * slope;
+  const room = Math.min(
+    corner.right ? 1 - x : x + width,
+    (corner.bottom ? 1 - y : y + height) * slope,
+  );
+  const grown = width + (Math.abs(wider) > Math.abs(taller) ? wider : taller);
+  const size = clamp(grown, MIN_INSET, Math.min(MAX_INSET, room));
+  return {
+    kind: "inset",
+    size,
+    x: corner.right ? x : x + width - size,
+    y: corner.bottom ? y : y + height - getHeight(size),
+  };
+}
+
+export interface Corner {
+  right: boolean;
+  bottom: boolean;
+}
+
+export const CORNERS: Corner[] = [
+  { right: false, bottom: false },
+  { right: true, bottom: false },
+  { right: false, bottom: true },
+  { right: true, bottom: true },
+];
+
+/** Follows the pointer until it is let go. Movement is in fractions of the window. */
+export function followPointer(
+  event: PointerEvent,
+  onMove: (dx: number, dy: number) => void,
+) {
+  const target = event.currentTarget as HTMLElement;
+  const move = (e: PointerEvent) =>
+    onMove((e.clientX - event.clientX) / innerWidth, (e.clientY - event.clientY) / innerHeight);
+  const end = () => {
+    target.removeEventListener("pointermove", move);
+    target.removeEventListener("pointerup", end);
+    target.removeEventListener("pointercancel", end);
+  };
+  target.setPointerCapture(event.pointerId);
+  target.addEventListener("pointermove", move);
+  target.addEventListener("pointerup", end);
+  target.addEventListener("pointercancel", end);
+}

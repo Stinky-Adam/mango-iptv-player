@@ -2,6 +2,8 @@ export enum SortType {
   alphabeticalAscending,
   alphabeticalDescending,
   provider,
+  /** Only for favourites */
+  userDefined,
 }
 
 export const SORT_TYPES = [
@@ -10,14 +12,18 @@ export const SORT_TYPES = [
   SortType.provider,
 ];
 
-export function getSortTypeText(sortType?: SortType): String {
+export const FAVORITES_SORT_TYPES = [SortType.userDefined, ...SORT_TYPES];
+
+export function getSortTypeText(sortType?: SortType): string {
   switch (sortType) {
     case SortType.alphabeticalAscending:
-      return "Alphabetically asc";
+      return "A to Z";
     case SortType.alphabeticalDescending:
-      return "Alphabetically desc";
+      return "Z to A";
     case SortType.provider:
-      return "Provider";
+      return "Provider's order";
+    case SortType.userDefined:
+      return "User Defined";
   }
   return "";
 }

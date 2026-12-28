@@ -1,0 +1,50 @@
+@if (casting; as casting) {
+  <div class="now">
+    <app-icon [name]="casting.speaker.tv ? 'tv' : 'speaker'"></app-icon>
+    <span>
+      {{ casting.speaker.name }}
+      <small>{{ !casting.news ? "Connecting" : casting.news.phase === "playing" ? "Playing the sound of this video" : "Starting" }}</small>
+    </span>
+    <button class="stop" (click)="stop()">Stop casting</button>
+  </div>
+  <div class="setting">
+    <span>Sound timing<small>If voices don't match the lips</small></span>
+    <div class="steps">
+      <button aria-label="Sound earlier" title="Sound earlier" (click)="speakers.moveSound(-1)">&minus;</button>
+      <output>{{ timing }}</output>
+      <button aria-label="Sound later" title="Sound later" (click)="speakers.moveSound(1)">+</button>
+    </div>
+  </div>
+} @else {
+  <div class="heading">
+    <span>Play the sound on<small>The picture stays here and waits for the speaker</small></span>
+    <button class="again" [disabled]="speakers.searching" aria-label="Look again" title="Look again" (click)="speakers.search()">
+      <app-icon name="refresh"></app-icon>
+    </button>
+  </div>
+  @for (speaker of speakers.speakers; track speaker.id) {
+    <button class="speaker" (click)="choose(speaker)">
+      <app-icon [name]="speaker.tv ? 'tv' : 'speaker'"></app-icon>
+      <span>
+        {{ speaker.name }}
+        @if (speaker.model) {
+          <small>{{ speaker.model }}</small>
+        }
+      </span>
+    </button>
+  }
+  @if (speakers.searching) {
+    <p><i></i>Looking for speakers</p>
+  } @else if (speakers.searched && speakers.speakers.length === 0) {
+    <p>No speakers found. Check that yours is on, and on the same network as this PC.</p>
+  }
+  @if (adding) {
+    <form (ngSubmit)="add()">
+      <input name="address" placeholder="192.168.1.20" aria-label="Address of the speaker" autocomplete="off" spellcheck="false" [(ngModel)]="address" (ngModelChange)="problem = undefined" />
+      <button type="submit" [disabled]="!address.trim()">Add</button>
+    </form>
+    <small [class.problem]="problem">{{ problem ?? "The Google Home app shows the IP address in the speaker's settings, under Device information." }}</small>
+  } @else {
+    <button class="reset" (click)="adding = true">Not in the list?</button>
+  }
+}

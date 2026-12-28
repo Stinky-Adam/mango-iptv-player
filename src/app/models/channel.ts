@@ -12,4 +12,7 @@ export class Channel {
   stream_id?: number;
   tv_archive?: boolean;
   hidden?: boolean;
+  /** Set for episodes. */
+  series_id?: number;
+  episode_num?: number;
 }

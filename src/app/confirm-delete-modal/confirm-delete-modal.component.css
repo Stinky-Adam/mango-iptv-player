@@ -1,9 +1,34 @@
-button .nuke {
-    width: 1.5rem;
-    height: 1.5rem;
-    transition: transform 0.3s ease;
+.step {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.88rem;
 }
 
-button:hover .nuke {
-    transform: scale(125%);
+.modal-body {
+  min-height: 7.5rem;
+}
+
+p + p {
+  margin-top: 0.75rem;
+}
+
+input {
+  max-width: 14rem;
+  margin-top: 0.6rem;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  background: none;
+}
+
+.link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.btn-danger {
+  font-variant-numeric: tabular-nums;
 }

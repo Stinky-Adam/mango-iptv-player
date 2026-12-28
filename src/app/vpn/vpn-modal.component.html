@@ -1,0 +1,169 @@
+<div class="modal-header">
+  <h4 class="modal-title">VPN</h4>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close('close')"><app-icon name="close"></app-icon></button>
+</div>
+<ng-template #steps>
+  <ol>
+    <li>Sign in on the website of your VPN provider</li>
+    <li>
+      Look for "manual setup". Pick a country, and download the file for <b>WireGuard</b> (usually the fastest) or <b>OpenVPN</b>
+      (sometimes only called UDP)
+    </li>
+    <li>
+      Press <b>Add VPN file</b> here and pick it. MangoIPTV connects and checks it by itself. OpenVPN asks for your VPN username and
+      password first. Your provider's website shows those
+    </li>
+  </ol>
+</ng-template>
+<div class="modal-body">
+  @if (vpn.state === "none") {
+    <div class="start">
+      <app-icon name="shield"></app-icon>
+      <strong>Use a VPN for MangoIPTV only</strong>
+      <p>The rest of your PC keeps its normal internet connection.</p>
+      <ng-container *ngTemplateOutlet="steps"></ng-container>
+      <button class="btn btn-primary" [disabled]="vpn.busy" (click)="add()" ngbAutofocus>
+        <app-icon name="plus"></app-icon>Add VPN file
+      </button>
+    </div>
+  } @else {
+    <label class="status {{ vpn.exposed ? 'failing' : vpn.state }}">
+      <span class="dot"></span>
+      <span class="text">
+        <strong>{{ title }}</strong>
+        <small>{{ explanation }}</small>
+      </span>
+      <span class="form-switch">
+        <input
+          #box
+          class="form-check-input"
+          type="checkbox"
+          aria-label="Use the VPN"
+          [checked]="vpn.status.on"
+          [disabled]="vpn.busy && !checking"
+          (change)="toggle(box)"
+        />
+      </span>
+    </label>
+
+    <div class="places">
+      <div>
+        <small>Rest of your PC</small>
+        @if (vpn.status.direct; as place) {
+          <strong>{{ getCountry(place.country) }}</strong>
+          <span class="selectable">{{ place.ip }}</span>
+        } @else {
+          <strong>{{ checking ? "Checking" : "Not known" }}</strong>
+        }
+      </div>
+      <app-icon name="right"></app-icon>
+      <div [class.proven]="proven">
+        <small>MangoIPTV</small>
+        @if (vpn.status.on) {
+          @if (vpn.status.through; as place) {
+            <strong>{{ getCountry(place.country) }}</strong>
+            <span class="selectable">{{ place.ip }}</span>
+          } @else {
+            <strong>{{ vpn.state === "failing" ? "Blocked until it's back" : checking || vpn.state === "connecting" ? "Checking" : "Not known" }}</strong>
+          }
+        } @else {
+          <strong>The same</strong>
+          <span>No VPN</span>
+        }
+      </div>
+    </div>
+
+    @if (vpn.status.on) {
+      <div class="numbers">
+        <div><small>Speed now</small><strong>{{ formatSpeed(vpn.status.speed) }}</strong></div>
+        <div><small>Through the VPN</small><strong>{{ formatSize(vpn.status.received + vpn.status.sent) }}</strong></div>
+        <div><small>Delay</small><strong>{{ vpn.status.delay_ms === null ? "-" : vpn.status.delay_ms + " ms" }}</strong></div>
+        <div><small>Last answer</small><strong>{{ lastAnswer }}</strong></div>
+      </div>
+      <figure>
+        <svg viewBox="0 0 60 20" preserveAspectRatio="none" role="img" aria-label="Speed over the last minute">
+          <polygon [attr.points]="area" />
+          <polyline [attr.points]="line" />
+        </svg>
+        <figcaption>The last minute. Play something and it goes up</figcaption>
+      </figure>
+    }
+
+    <div class="heading">
+      <strong>Your VPN files</strong>
+      <button class="btn btn-secondary btn-sm" [disabled]="vpn.busy" (click)="add()">
+        <app-icon name="plus"></app-icon>Add VPN file
+      </button>
+    </div>
+    @for (file of vpn.status.files; track file.id) {
+      <div class="file">
+        @if (renaming === file.id) {
+          <input
+            #name
+            class="form-control new-name"
+            maxlength="40"
+            aria-label="New name"
+            [value]="file.name"
+            (keydown.enter)="rename(file, name.value)"
+            (keydown.escape)="renaming = undefined; $event.stopPropagation()"
+            (blur)="rename(file, name.value)"
+          />
+        } @else {
+          <label>
+            <input
+              #radio
+              class="form-check-input"
+              type="radio"
+              name="vpn-file"
+              [id]="'vpn-file-' + file.id"
+              [checked]="file.id === vpn.status.chosen"
+              [disabled]="vpn.busy && !checking"
+              (change)="choose(file, radio)"
+            />
+            <span>{{ file.name }}</span>
+            <small>{{ file.openvpn ? "OpenVPN" : "WireGuard" }} · {{ file.country ? getCountry(file.country) : file.needs_login && !file.has_login ? "Needs your login" : "Not used yet" }}</small>
+          </label>
+          @if (file.needs_login) {
+            <button class="round" title="VPN username and password" (click)="startLogin(file)"><app-icon name="key"></app-icon></button>
+          }
+          <button class="round" title="Change the name" (click)="startRenaming(file)"><app-icon name="edit"></app-icon></button>
+          <button class="round" title="Remove" [disabled]="vpn.busy" (click)="remove(file)"><app-icon name="trash"></app-icon></button>
+        }
+        @if (asksLogin(file)) {
+          <form class="login" (submit)="$event.preventDefault(); logIn(file)" (keydown.escape)="loggingIn = undefined; $event.stopPropagation()">
+            <div class="fields">
+              <input class="form-control" name="vpn-username" type="text" aria-label="VPN username" placeholder="VPN username" autocomplete="off" spellcheck="false" maxlength="128" [(ngModel)]="username" />
+              <input class="form-control" name="vpn-password" type="password" aria-label="VPN password" placeholder="VPN password" autocomplete="new-password" maxlength="128" [(ngModel)]="password" />
+            </div>
+            <p>Your provider's website shows these, often with your subscription. They can differ from the login of the website itself. Only your Windows account can read them here.</p>
+            <div class="buttons">
+              @if (loggingIn === file.id) {
+                <button class="btn btn-secondary btn-sm" type="button" (click)="loggingIn = undefined">Cancel</button>
+              }
+              <button class="btn btn-primary btn-sm" type="submit" [disabled]="vpn.busy || !username.trim() || !password">Save and connect</button>
+            </div>
+          </form>
+        }
+      </div>
+    }
+    <details>
+      <summary><app-icon name="right"></app-icon>How to set this up</summary>
+      <ng-container *ngTemplateOutlet="steps"></ng-container>
+      <p>From then on, only use the switch. The file is your key to the VPN, so don't share it. Some files expire when you don't use them for a while. Only YouTube videos don't use the VPN, as YouTube refuses most of them.</p>
+    </details>
+  }
+</div>
+<div class="modal-footer">
+  <p>
+    {{
+      vpn.state === "none"
+        ? "Works with every provider that gives you a WireGuard or OpenVPN file"
+        : "If the VPN drops, streams stop. MangoIPTV never switches to your normal connection by itself"
+    }}
+  </p>
+  @if (vpn.state !== "none") {
+    <button class="btn btn-secondary" [disabled]="checking || vpn.busy" (click)="check()">
+      <app-icon name="refresh"></app-icon>{{ checking ? "Checking" : "Check again" }}
+    </button>
+  }
+</div>

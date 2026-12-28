@@ -10,9 +10,13 @@ use std::env;
 use std::path::Path;
 
 fn main() -> Result<()> {
+    open_tv_lib::utils::use_bundled_programs();
     apply_gpu_fixes();
     _ = open_tv_lib::utils::check_nuke()
         .with_context(|| "Failed to delete db after nuke request")
+        .inspect_err(|e| log::log(format!("{:?}", e)));
+    _ = open_tv_lib::backup::finish_restore()
+        .context("Failed to put the backup back")
         .inspect_err(|e| log::log(format!("{:?}", e)));
     open_tv_lib::sql::create_or_initialize_db()?;
     open_tv_lib::run();

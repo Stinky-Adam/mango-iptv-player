@@ -1,0 +1,153 @@
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  background: var(--box);
+}
+
+.folder > app-icon {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+
+.folder > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+small,
+.hint {
+  color: var(--muted);
+}
+
+.hint {
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+/* Choosing episodes */
+.choose {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+}
+
+.season {
+  margin-bottom: 0.5rem;
+  border-radius: var(--radius);
+  background: var(--box);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  padding-left: 0.9rem;
+}
+
+.fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem 0.7rem 0.75rem;
+  border: 0;
+  color: inherit;
+  background: none;
+  text-align: left;
+}
+
+.fold strong {
+  flex: 1;
+  font-weight: 600;
+}
+
+.fold app-icon {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.42rem 0.9rem;
+  cursor: pointer;
+}
+
+label:hover {
+  background: var(--box);
+}
+
+label:last-child {
+  margin-bottom: 0.4rem;
+}
+
+.number {
+  min-width: 1.3rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+.taken {
+  color: var(--faint);
+  cursor: default;
+}
+
+.form-check-input {
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  border: 1.5px solid var(--faint);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.form-check-input:checked,
+.form-check-input:indeterminate {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+/* Stays in view under a long list */
+.below {
+  padding: 0.9rem 1.5rem 0;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.total strong {
+  font-weight: 600;
+}
+
+.too-large small {
+  color: var(--danger);
+}
+
+label small {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}

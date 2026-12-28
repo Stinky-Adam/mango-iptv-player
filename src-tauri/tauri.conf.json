@@ -1,6 +1,7 @@
 {
   "productName": "MangoIPTV",
-  "version": "1.9.2",
+  "mainBinaryName": "MangoIPTV",
+  "version": "1.0.0",
   "identifier": "com.mangoiptv.desktop",
   "build": {
     "frontendDist": "../dist/open-tv/browser",
@@ -11,11 +12,17 @@
   "app": {
     "windows": [
       {
+        "create": false,
         "title": "MangoIPTV",
-        "width": 800,
-        "height": 600,
+        "width": 1280,
+        "height": 800,
+        "minWidth": 760,
+        "minHeight": 520,
+        "center": true,
+        "theme": "Dark",
         "resizable": true,
         "fullscreen": false,
+        "visible": false,
         "zoomHotkeysEnabled": true,
         "transparent": true
       }
@@ -26,11 +33,20 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
-    "category": "Video",
-    "resources": [
-      "lib/*.dll"
+    "targets": [
+      "nsis"
     ],
+    "category": "Video",
+    "publisher": "MangoIPTV",
+    "shortDescription": "MangoIPTV",
+    "longDescription": "A fast IPTV player for Windows, built on Fred TV by Frédéric Lachapelle.",
+    "copyright": "Based on Fred TV by Frédéric Lachapelle. Free software under the GPL-2.0.",
+    "homepage": "https://github.com/Stinky-Adam/mango-iptv",
+    "license": "GPL-2.0",
+    "resources": {
+      "lib/*.dll": "lib/",
+      "../LICENSE": "LICENSE.txt"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -39,19 +55,14 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "wix": {
-        "language": "en-US",
-        "fragmentPaths": [
-          "./windows/fragments/deps.wxs"
-        ],
-        "componentGroupRefs": [
-          "DependencyComponents"
-        ],
-        "componentRefs": [
-          "MpvComponent",
-          "FfmpegComponent",
-          "YtDlpComponent"
-        ]
+      "nsis": {
+        "installMode": "perMachine",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "uninstallerHeaderImage": "installer/header.bmp",
+        "installerHooks": "installer/hooks.nsh"
       }
     },
     "linux": {

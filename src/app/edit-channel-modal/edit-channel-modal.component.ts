@@ -89,7 +89,7 @@ export class EditChannelModalComponent implements OnInit {
         debounceTime(300),
       )
       .subscribe(([name, url]) => {
-        this.channelExistsFn(name, url).then(() => this.loading = false);
+        this.channelExistsFn(name, url).catch((e) => this.error.handleError(e)).then(() => this.loading = false);
     });
     this.beforeEditChannel =  JSON.parse(JSON.stringify(this.channel));
     this.nameSubject.next(this.channel.data.name!);
@@ -129,7 +129,7 @@ export class EditChannelModalComponent implements OnInit {
     try {
       await invoke("edit_custom_channel", { channel: channel });
       this.memory.Refresh.next(true);
-      this.error.success("Successfully updated channel");
+      this.error.success("The channel has been changed");
       this.activeModal.close('close');
     }
     catch (e) {
@@ -137,7 +137,7 @@ export class EditChannelModalComponent implements OnInit {
     }
   }
 
-  async channelExistsFn(url: string, name: string) {
+  async channelExistsFn(name: string, url: string) {
     this.channelExists = false;
     if (this.editing && this.beforeEditChannel?.data.name === this.channel.data.name && this.beforeEditChannel?.data.url === this.channel.data.url) {
       return;
@@ -149,7 +149,7 @@ export class EditChannelModalComponent implements OnInit {
     try {
       await invoke("add_custom_channel", { channel: channel });
       this.memory.RefreshSources.next(true);
-      this.error.success("Successfully added channel");
+      this.error.success("The channel has been added");
       this.activeModal.close('close');
     }
     catch (e) {

@@ -1,156 +1,192 @@
-# Fred TV (Formerly Open TV)
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="150" alt="MangoIPTV logo" />
+</p>
 
-Completely rewritten to accommodate new features and to be even speedier, Fred TV has been carefully crafted to deliver the best IPTV experience.
+<h1 align="center">MangoIPTV</h1>
 
-<a href="https://apps.microsoft.com/detail/9PBWX3RKR1QX?launch=true&mode=mini">
-	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="350"/>
-</a>
-<a href="https://flathub.org/apps/dev.fredol.open-tv">
-  <img src="https://dl.flathub.org/assets/badges/flathub-badge-en.svg" width="300"/>
-</a>
-<a href="https://aur.archlinux.org/packages/open-tv-bin">
-  <img src="https://raw.githubusercontent.com/Fredolx/open-tv/refs/heads/main/readme_imgs/aur-open-tv.svg" width="350" />
-</a>
-<a href="https://apps.apple.com/ca/app/open-tv-open-source-iptv/id6742751800">
-  <img src="https://raw.githubusercontent.com/Fredolx/open-tv/refs/heads/main/readme_imgs/app-store.svg" width=300 />
-</a>
-<a href="https://play.google.com/store/apps/details?id=dev.fredol.open_tv">
-  <img src="https://raw.githubusercontent.com/Fredolx/open-tv/refs/heads/main/readme_imgs/gplay.png">
-</a>
+<p align="center">
+  <b>Live TV, movies and series in one beautiful Windows app.</b><br />
+  Fast, smooth and easy to use. Bring your own playlist, and press play.
+</p>
 
-# This project NEEDS your help. Please consider donating on [Github](https://github.com/sponsors/Fredolx), [Paypal](https://paypal.me/fredolx) or directly by [crypto](#donate-crypto-thank-you)
-I've been developing and maintaining this project alone and for entirely for free over the past 2 years. I am in dire need of support to continue developing this project. I've never added annoying donation pop-ups or anything of the sort to make sure you have the fastest and cleanest IPTV experience and I'm committed to keep this project FREE & OPEN-SOURCE. To keep that commitment, I need your support!
+<p align="center">
+  <a href="https://github.com/Stinky-Adam/mango-iptv/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
+</p>
 
-![Image of the app](https://github.com/Fredolx/open-tv/blob/main/screenshots/demo1.png)
+<p align="center">Free and open source · Windows 10 and 11 (64-bit) · No ads, no account</p>
 
-## Features:
-- Import your IPTV channels from any source (M3U File, M3U link, Xtream) 🗃️
-- Record while watching 🎥
-- Multi IPTV sources 🎊
-- Control the UI from a TV remote 📺
-- Super low RAM usage, crazy speeds, and instant search 🚅
-- Refresh your sources when you need it 🔄
-- Add channels to favorites 🌟
-- Make your own custom channels
-- Share your custom channels with friends
-- Re-stream channels to friends or other devices (phone, tv)
+<p align="center">
+  <img src="screenshots/home.jpg" alt="The Home page, with what you were watching, favourite channels and popular movies" />
+</p>
 
-## Prerequisites
-If you are on Windows or use the flatpak on Linux; SKIP THIS PART. 
+## Why you'll like it
 
-The app depends on mpv, ffmpeg and yt-dlp. 
-If you are on MacOS, you must use Brew or MacPorts to install those dependencies. 
+- **Everything plays inside the app.** No separate player window. Shrink the video to a corner and keep browsing.
+- **Pause and rewind live TV.** Missed something? Go back 10 seconds, or jump to live again.
+- **Two channels at once.** Multiview puts them side by side, each with its own volume.
+- **A real TV guide.** See what's on now on every channel, or drag through the whole evening.
+- **It remembers where you were.** Carry on with a movie or episode with one click.
+- **Quick, also with huge playlists.** Tested with 290,000 channels, movies and episodes.
 
-On Fedora, you must add rpmfusion to install those packages.
+## Have a look
 
-On Debian or LTS distro, I would strongly suggest using a backport for yt-dlp.
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/player.jpg" alt="The player" /><br /><b>The player.</b> Pause, rewind, record and cast. The buttons fade away while you watch.</td>
+    <td width="50%"><img src="screenshots/player-with-guide.jpg" alt="The TV guide next to the video" /><br /><b>The guide next to it.</b> See what's coming up without missing anything.</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/tv-guide.jpg" alt="The TV guide" /><br /><b>TV guide.</b> Every channel on one timeline.</td>
+    <td><img src="screenshots/live-tv.jpg" alt="Live TV" /><br /><b>Live TV.</b> What's on now, how far along it is, and what's next.</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/movie.jpg" alt="The page of a movie" /><br /><b>Movies.</b> Artwork, ratings and cast, in the colours of the movie itself.</td>
+    <td><img src="screenshots/series.jpg" alt="The page of a series" /><br /><b>Series.</b> Continue exactly where you stopped.</td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/multiview.jpg" alt="Two channels next to each other" /><br /><b>Multiview.</b> Two channels at once, in any size you like.</td>
+    <td><img src="screenshots/mini-player.jpg" alt="The mini player" /><br /><b>Mini player.</b> Keep watching while you look for something else.</td>
+  </tr>
+</table>
 
-The Windows build **comes with mpv included** (.msi), but you can still install mpv from a package manager of your choice to always have the latest version installed
+<sub>The channels, movies, series and people in these pictures are made up, and so is their artwork.</sub>
+
+## Everything it does
+
+**Watching**
+- Skip the intro, and go to the next episode when the credits start
+- 4K and HDR, converted for screens without HDR
+- Subtitles in the size, place and colour you like
+- Picture and sound settings, and a sleep timer
+- Cast the sound to a Chromecast or Google speaker, while the picture stays on your PC, in step with it
+- Put a YouTube video or live stream next to your channel
+
+**Finding something**
+- A Home page with your favourites, what you were watching, and what's popular or new in your playlist
+- One search for channels, movies, series and actors. Click an actor to see what else they're in
+- Favourites in your own order, history, categories, reminders, and hiding what you never watch
+
+**Keeping it**
+- Record live TV while you watch. Trim and rename your recordings in the app
+- Download movies, episodes or whole seasons, and watch them in the app
+
+**Your setup**
+- Sign in with **Xtream Codes**, an **M3U link** or an **M3U file**. Incomplete addresses are fixed by themselves
+- A built-in VPN connection that only this app uses, with the WireGuard or OpenVPN file of your own VPN provider.
+  (YouTube videos don't go through it.)
+- A backup of everything in one file, and a refresh button that shows what changed
+
+## Install it
+
+1. [Download MangoIPTV](https://github.com/Stinky-Adam/mango-iptv/releases/latest/download/MangoIPTV-setup.exe) and open the file.
+2. Windows may say it "protected your PC". That's because this free app has no paid certificate. If you downloaded it
+   from this page, click **More info**, then **Run anyway**.
+3. Windows asks once for permission to install it. Click **Yes**.
+4. Open MangoIPTV and add the playlist of your provider.
+
+Everything it needs comes with it. MangoIPTV doesn't come with any channels, movies or series: those come from your own
+provider.
+
+## Keyboard shortcuts
+
+| In the lists | |
+| --- | --- |
+| Ctrl + H | Home |
+| Ctrl + Q / W / E | Live TV / Movies / Series |
+| Ctrl + F | Search |
+| Ctrl + A | Everything |
+| Ctrl + S | Categories |
+| Ctrl + D | History |
+| Ctrl + R | Favourites |
+| F1 | Help |
+
+| In the player | |
+| --- | --- |
+| F or double-click | Full screen |
+| Esc | Close the guide, or leave full screen |
+| Space | Play or pause |
+| Left / Right | Back or forward 10 seconds |
+| Up / Down | Volume |
+
+## Privacy
+
+Your playlist and login stay on your PC and are only used to connect to your own provider. These
+features use another service:
+
+- Details that your provider leaves out of movies and series are looked up by title on Cinemeta, a free
+  database based on IMDb.
+- The photos of actors, and what else they are in, are looked up by name or IMDb number on TVmaze and
+  Cinemeta.
+- The list of what is popular right now comes from Cinemeta. Nothing is sent for that: the app itself looks
+  for those movies and series in your playlist.
+- When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that
+  off in the settings.
+- The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
+- Re-streaming to other people looks up your public internet address with ipify.
+
+## Building it
+
+MangoIPTV is only built and tested on 64-bit Windows.
+
+You need [Node.js 20](https://nodejs.org), [Rust](https://rustup.rs) 1.95 or newer, the Microsoft C++
+Build Tools, and mpv, ffmpeg and yt-dlp on your PATH.
+
+The video inside the window also needs two files in `src-tauri/lib/`:
+
+- `libmpv-2.dll`, from the `mpv-dev-lgpl-x86_64` download of
+  [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild/releases)
+- `libmpv-wrapper.dll`, from
+  [nini22P/libmpv-wrapper](https://github.com/nini22P/libmpv-wrapper/releases) v0.1.1
+
+Then run:
 
 ```
-brew install mpv ffmpeg yt-dlp #MacOS
-sudo dnf install mpv ffmpeg yt-dlp #Fedora
-sudo zypper install mpv ffmpeg yt-dlp #OpenSUSE
-sudo pacman -Syu mpv ffmpeg yt-dlp #Arch
-sudo apt install mpv ffmpeg yt-dlp #Debian/Ubuntu
-scoop install mpv ffmpeg yt-dlp # Windows
-choco install mpv ffmpeg yt-dlp # Windows alternative
+npm install
+npm run tauri dev
 ```
 
-## Docker
-You can install Fred TV using Docker. It wouldn't necessarily be the recommended way to install it, but it's now possible.
-You should always install Fred TV from either Releases or Flatpak on Linux.
+### The installer
 
-For Nvidia GPUs:
+The installer brings its own mpv, ffmpeg and yt-dlp, so the PC it's used on doesn't need them. It also adds a
+Windows firewall permission for casting, only for `MangoIPTV.exe`. Uninstalling removes that again.
+
+To make it, first put these in `src-tauri/lib/`:
+
+- `deps/mpv.exe`, from the `mpv-x86_64` download of
+  [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild/releases)
+- `deps/ffmpeg.exe`, from the essentials build of [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)
+- `deps/yt-dlp.exe`, from [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases)
+- `deps/vulkan-1.dll` and `runtime/vulkan-1.dll`, both from the Vulkan runtime components (x64) of
+  [LunarG](https://vulkan.lunarg.com/sdk/home#windows)
+- `runtime/vcruntime140.dll`, from the folder `VC/Redist/MSVC` of the Microsoft C++ Build Tools
+
+Write the versions in `src-tauri/installer/THIRD-PARTY.txt`, and run:
+
 ```
-docker run --rm -it \
-  --net=host \
-  --env="DISPLAY" \
-  --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
-  --volume="$HOME/.Xauthority:/root/.Xauthority:rw" \
-  --volume="$HOME/.local/share/open-tv:/root/.local/share/open-tv" \
-  --gpus all \
-  ghcr.io/fredolx/open-tv:latest
-```
-For everyone else (Intel, AMD):
-```
-docker run --rm -it \
-  --net=host \
-  --env="DISPLAY" \
-  --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
-  --volume="$HOME/.Xauthority:/root/.Xauthority:rw" \
-  --volume="$HOME/.local/share/open-tv:/root/.local/share/open-tv" \
-  --device /dev/dri \
-  ghcr.io/fredolx/open-tv:latest
+powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1
 ```
 
+## Credits
 
-## Feedback
-Feel free to submit any kind of feedback by creating a new issue.
+- MangoIPTV is built on **[Fred TV / Open TV](https://github.com/Fredolx/open-tv)** by Frédéric Lachapelle and its
+  contributors, and wouldn't exist without it. If you like this app, please
+  [consider donating to Fred TV](https://github.com/Fredolx/open-tv/discussions/69).
+- [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp),
+  which do the playing, recording and downloading
+- [IntroDB](https://introdb.app), for when intros and credits start
+- [TVmaze](https://www.tvmaze.com), for the photos of actors and who they play
+  ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/))
+- [libmpv-wrapper](https://github.com/nini22P/libmpv-wrapper) and tauri-plugin-libmpv
+- [Tauri](https://tauri.app) and [Angular](https://angular.dev)
 
-## Hotkeys
-* F1: Help
-* Ctrl + a: Show all channels
-* Ctrl + s: Show categories
-* Ctrl + d: Show favorites
-* Ctrl + f: Search
-* Ctrl + q: Enable/Disable livestreams
-* Ctrl + w: Enable/Disable movies
-* Ctrl + e: Enable/Disable series
-* Backspace/Esc: Go back
-* Arrow keys/Tab/Shift+Tab: Navigation
+MangoIPTV isn't made or supported by the people behind Fred TV, so please don't report problems with
+it to them.
 
-If you have a tv remote or air mouse that has slightly different bindings for general nav (back, up, down, left, right),
-please open an issue and I will add them if it's feasible. Otherwise, you can still use hwdb to make them match Fred TV's bindings.
+## Licence
 
-## Settings explained
+Free software under the [GNU General Public License, version 2](LICENSE), the same as Fred TV.
+Fred TV is copyright Frédéric Lachapelle. It has been changed for MangoIPTV since December 2026: the
+name, the design, the player, the TV guide and more. The history of this repository shows every change.
 
-**Stream Caching**
-
-Why enabling:
-  - If you have a slow internet connection/IPTV provider causing the stream to pause often
-
-Why disabling: 
-  - If the stream often drops completely. It will prevent the stream from jumping too far ahead/behind
-  - If you have a good internet/provider and want lower latency
-  - Can prevent some weird bugs/slowdowns
-
-## Donate Crypto (Thank you!)
-BTC:
-```
-bc1q7v27u4mrxhtqzl97pcp4vl52npss760epsheu3
-```
-
-ETH:
-```
-0x171D5B628eff75c98c141aD5584FffA209274365
-```
-
-LTC:
-```
-ltc1qzxgp2grt9ayvpv0dur7lgzgf88yp09h2ytmga0
-```
-
-BCH:
-```
-bitcoincash:qz4mauqyytkvhp9yze0qhgn2nnlv4z5glckyysxg2n
-```
-
-SOL:
-```
-AM7roSrxBKrS5mG7q6aXnQHZKh3ArtBxvG3x1B1VjKhj
-```
-
-BNB:
-```
-0x0C8C5217a8044b3736aD82CCFB9f099597b65253
-```
-
-Monero:
-```
-83b2SuqdE8UiZLxgbgtNHvTphTDG7noYs5b1cf7jdyNw5x2EzozRJZ8gf859AEkFy239bGEu2YrH46xyKb42WZYS3dyDZEv
-```
-
-## Disclaimer
-
-Fred TV is an independent open-source project created to provide a fast and powerful IPTV experience. The name "Fred TV" is used solely to represent this specific software and its purpose as described in the project documentation. Any other software, applications, or products bearing the same or similar name are unrelated to this project. Any resemblance to other software or applications is purely coincidental and unintended. We do not intend to cause confusion or imply affiliation with any other products or organizations that may share a similar name.
+There is no warranty. MangoIPTV is not connected to any IPTV provider, and you are responsible for
+having the right to watch what you add to it.

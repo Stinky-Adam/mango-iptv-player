@@ -23,3 +23,8 @@ export const getExtension = (url: string): string => {
   const extension = url.split("?")[0].split(".").pop()!;
   return extension.includes("/") || extension == "php" ? "mp4" : extension;
 };
+
+/** The element that scrolls instead of the window (see app.component.html). */
+export function getPage(): HTMLElement {
+  return document.getElementById("page")!;
+}

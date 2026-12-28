@@ -1,0 +1,40 @@
+<div class="track" (pointerdown)="press($event)">
+  <div class="cut" [style.width.%]="percent(start)"></div>
+  <div class="kept" [style.left.%]="percent(start)" [style.right.%]="100 - percent(end)"></div>
+  <div class="cut" [style.left.%]="percent(end)" [style.right]="0"></div>
+  <div class="now" [style.left.%]="percent(position)"></div>
+  <button
+    class="edge first"
+    role="slider"
+    aria-label="Start"
+    title="Drag to where it should start"
+    [attr.aria-valuemin]="0"
+    [attr.aria-valuemax]="duration"
+    [attr.aria-valuenow]="start"
+    [attr.aria-valuetext]="formatTime(start)"
+    [style.left.%]="percent(start)"
+    (pointerdown)="press($event, 'start')"
+    (keydown)="onKey($event, 'start')"
+  ></button>
+  <button
+    class="edge last"
+    role="slider"
+    aria-label="End"
+    title="Drag to where it should end"
+    [attr.aria-valuemin]="0"
+    [attr.aria-valuemax]="duration"
+    [attr.aria-valuenow]="end"
+    [attr.aria-valuetext]="formatTime(end)"
+    [style.left.%]="percent(end)"
+    (pointerdown)="press($event, 'end')"
+    (keydown)="onKey($event, 'end')"
+  ></button>
+</div>
+<div class="choices">
+  <button class="plain" title="Cut off everything before what you see now" (click)="settle('start', position)">Start here</button>
+  <button class="plain" title="Cut off everything after what you see now" (click)="settle('end', position)">End here</button>
+  <span class="length">{{ formatTime(start) }} to {{ formatTime(end) }} <span>· keeps {{ formatTime(end - start) }}</span></span>
+  <button class="plain" (click)="cancel.emit()">Cancel</button>
+  <button class="plain" [disabled]="!changed" title="The original goes to your Recycle Bin" (click)="save(true)">Replace original</button>
+  <button class="main" [disabled]="!changed" title="The original stays too" (click)="save(false)">Save as new</button>
+</div>

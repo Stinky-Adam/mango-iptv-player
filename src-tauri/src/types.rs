@@ -97,6 +97,30 @@ pub struct Settings {
     pub enable_hwdec: Option<bool>,
     pub always_ask_save: Option<bool>,
     pub enable_gpu: Option<bool>,
+    /// Plays inside the app window instead of a separate mpv window. On unless turned off.
+    pub embedded_player: Option<bool>,
+    /// The section that the app opens with. Empty for the home page, 255 for the last one.
+    pub start_section: Option<u8>,
+    /// Plays the last channel when the app opens.
+    pub resume_channel: Option<bool>,
+    /// How old a playlist may get, in hours. 0 is every time the app opens, empty is never.
+    pub refresh_hours: Option<u32>,
+    pub open_fullscreen: Option<bool>,
+    pub picture_shape: Option<String>,
+    /// Empty for the volume of last time.
+    pub start_volume: Option<u8>,
+    pub start_close_to_live: Option<bool>,
+    pub audio_language: Option<String>,
+    /// "no" keeps them off.
+    pub subtitle_language: Option<String>,
+    /// Favourites have their own. Empty is the same as everywhere else.
+    pub favorites_sort: Option<u8>,
+    /// Empty for a folder in the one for recordings.
+    pub download_path: Option<String>,
+    /// Offers to skip intros, and the next episode at the credits. On unless turned off.
+    pub skip_buttons: Option<bool>,
+    /// The rows that are turned off on the home page, with commas in between.
+    pub home_hidden: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
@@ -105,7 +129,7 @@ pub struct Filters {
     pub source_ids: Vec<i64>,
     pub media_types: Option<Vec<u8>>,
     pub view_type: u8,
-    pub page: u8,
+    pub page: u32,
     pub series_id: Option<i64>,
     pub group_id: Option<i64>,
     pub use_keywords: bool,
@@ -203,7 +227,7 @@ pub struct AppState {
 pub struct NetworkInfo {
     pub port: u16,
     pub local_ips: Vec<String>,
-    pub wan_ip: String,
+    pub wan_ip: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
@@ -214,4 +238,16 @@ pub struct ChannelPreserve {
     pub hidden: Option<bool>,
     #[serde(default)]
     pub is_group: bool,
+    /// These tell channels with the same name apart. Older files don't have them. Not the address,
+    /// as that contains the login.
+    #[serde(default)]
+    pub media_type: Option<u8>,
+    #[serde(default)]
+    pub group: Option<String>,
+    /// Where the user put it among the favourites.
+    #[serde(default)]
+    pub favorite_place: Option<i64>,
+    /// Place among those that are the same in everything above.
+    #[serde(default)]
+    pub place: i64,
 }

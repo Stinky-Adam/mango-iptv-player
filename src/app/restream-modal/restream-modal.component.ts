@@ -33,7 +33,7 @@ export class RestreamModalComponent implements OnInit, OnDestroy {
     invoke("get_network_info").then((network) => {
       this.networkInfo = network as NetworkInfo;
       this.selectedIP = this.networkInfo.local_ips[0];
-    });
+    }).catch((e) => this.error.handleError(e));
     listen<boolean>("restream_started", () => {
       this.ngZone.run(() => {
         this.started = true;
@@ -87,7 +87,7 @@ export class RestreamModalComponent implements OnInit, OnDestroy {
         channel: this.channel,
         path: file,
       });
-      this.error.success(`Successfully exported re-stream to ${file}`);
+      this.error.success(`The re-stream has been saved to ${file}`);
     } catch (e) {
       this.error.handleError(e);
     }

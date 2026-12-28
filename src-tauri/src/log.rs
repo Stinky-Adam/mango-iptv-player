@@ -1,6 +1,9 @@
 use chrono::Local;
 use std::{fs, sync::LazyLock};
 
+/// Every start of the app makes a new file.
+const KEEP: usize = 10;
+
 static USE_LOGGER: LazyLock<bool> = LazyLock::new(|| init_logger());
 
 pub fn log(message: String) {
@@ -12,6 +15,7 @@ pub fn log(message: String) {
 }
 
 fn init_logger() -> bool {
+    remove_old();
     let file = match fs::File::create(get_and_create_log_path()) {
         Ok(val) => val,
         Err(e) => {
@@ -29,6 +33,19 @@ fn init_logger() -> bool {
             eprint!("Failed to init logger, {:?}", e);
             return false;
         }
+    }
+}
+
+/// The names are dates, so they sort from old to new.
+fn remove_old() {
+    let Ok(folder) = crate::app_dirs::project_dirs().map(|x| x.cache_dir().join("logs")) else {
+        return;
+    };
+    let files = fs::read_dir(folder).into_iter().flatten().flatten().map(|x| x.path());
+    let mut logs: Vec<_> = files.filter(|x| x.extension().is_some_and(|x| x == "log")).collect();
+    logs.sort();
+    for old in logs.iter().rev().skip(KEEP - 1) {
+        _ = fs::remove_file(old);
     }
 }
 

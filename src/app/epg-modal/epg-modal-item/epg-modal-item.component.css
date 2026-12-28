@@ -1,6 +1,6 @@
 .epg-item {
-  border-radius: 0.25rem;
-  background-color: #343a40;
+  border-radius: var(--radius);
+  background-color: var(--box);
   width: 100%;
   padding: 1rem;
   position: relative;
@@ -8,7 +8,7 @@
 
 .thin-line {
   height: 1px;
-  background-color: white;
+  background-color: var(--line);
   width: 100%;
   margin: 0;
 }

@@ -1,0 +1,47 @@
+<div class="modal-header">
+  <div class="photo">
+    <span>{{ getInitials(actor.name) }}</span>
+    @if (actor.photo) {
+      <img [src]="actor.photo | picture" alt="" draggable="false" />
+    }
+  </div>
+  <div class="who">
+    <h4 class="modal-title">{{ actor.name }}</h4>
+    @if (state === "done" && found.length > 0) {
+      <small>{{ found.length }} {{ channel ? "more " : "" }}in your playlist</small>
+    }
+  </div>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close('close')"><app-icon name="close"></app-icon></button>
+</div>
+<div class="modal-body">
+  @switch (state) {
+    @case ("looking") {
+      <app-loading></app-loading>
+    }
+    @case ("failed") {
+      <p>This couldn't be looked up right now. Try again in a moment.</p>
+    }
+    @default {
+      <div class="found">
+        @for (item of found; track item.channel.id) {
+          <button [title]="item.channel.name" (appSeen)="complete(item)" (click)="activeModal.close(item.channel)">
+            <div class="poster">
+              @if (item.image) {
+                <img [src]="item.image | picture" alt="" loading="lazy" draggable="false" (error)="item.image = undefined" />
+              } @else {
+                <span>{{ item.title }}</span>
+              }
+              @if (item.rating; as rating) {
+                <app-rating [rating]="rating"></app-rating>
+              }
+            </div>
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.about }}</small>
+          </button>
+        } @empty {
+          <p>{{ channel ? "Nothing else" : "Nothing" }} with {{ actor.name }} was found in your playlist.</p>
+        }
+      </div>
+    }
+  }
+</div>

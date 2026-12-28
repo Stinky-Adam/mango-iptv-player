@@ -1,15 +1,27 @@
 import { Component, ElementRef, HostListener, ViewChild } from "@angular/core";
 import { debounceTime, distinctUntilChanged, fromEvent, map, Subscription } from "rxjs";
-import { Settings } from "../models/settings";
+import { completeSettings, HOME_ROWS, HomeRow, LAST_PAGE, setHomeRow, Settings, showsHomeRow } from "../models/settings";
+import { BackupService } from "../backup.service";
+import { LANGUAGES } from "../languages";
+import { SECTIONS } from "../sidebar/sidebar.component";
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { Router } from "@angular/router";
-import { open } from "@tauri-apps/plugin-dialog";
+import { ask, open } from "@tauri-apps/plugin-dialog";
 import { Source } from "../models/source";
+import { WhatsNewModalComponent } from "../whats-new-modal/whats-new-modal.component";
+import { ErrorService } from "../error.service";
 import { MemoryService } from "../memory.service";
 import { ViewMode } from "../models/viewMode";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import { ConfirmDeleteModalComponent } from "../confirm-delete-modal/confirm-delete-modal.component";
+import { RefreshService } from "../refresh/refresh.service";
+import { VpnService } from "../vpn/vpn.service";
+import { getPage } from "../utils";
+import { applyZoom, ZOOMS } from "../zoom";
 import { SORT_TYPES, SortType, getSortTypeText } from "../models/sortType";
+
+type StartPage = number | "home" | "last" | "favourites";
 
 @Component({
   selector: "app-settings",
@@ -18,19 +30,13 @@ import { SORT_TYPES, SortType, getSortTypeText } from "../models/sortType";
 })
 export class SettingsComponent {
   subscriptions: Subscription[] = [];
-  settings: Settings = {
-    use_stream_caching: true,
-    default_view: ViewMode.All,
-    volume: 100,
-    restream_port: 3000,
-    enable_tray_icon: true,
-    zoom: 100,
-    default_sort: SortType.provider,
-    enable_hwdec: true,
-    always_ask_save: false,
-    enable_gpu: false,
-  };
-  viewModeEnum = ViewMode;
+  settings = new Settings();
+  version = "";
+  languages = LANGUAGES;
+  volumes = [25, 50, 75, 100];
+  sections = SECTIONS;
+  homeRows = HOME_ROWS;
+  private saved: Promise<unknown> = Promise.resolve();
   sources: Source[] = [];
   expiries: Record<number, number> = {};
   sortTypes = SORT_TYPES;
@@ -41,6 +47,10 @@ export class SettingsComponent {
     public memory: MemoryService,
     private nav: Router,
     private modal: NgbModal,
+    public refresher: RefreshService,
+    private error: ErrorService,
+    public backup: BackupService,
+    public vpn: VpnService,
   ) { }
 
   _getSortTypeText(sortType: SortType) {
@@ -64,7 +74,7 @@ export class SettingsComponent {
       (event.key == "Backspace" && !this.isInputFocused())
     ) {
       if (this.memory.ModalRef) {
-        this.memory.ModalRef.close("close");
+        if (!this.memory.ModalRef.componentInstance.busy) this.memory.ModalRef.close("close");
       } else {
         this.goBack();
       }
@@ -73,25 +83,43 @@ export class SettingsComponent {
   }
 
   ngOnInit(): void {
+    getVersion().then((x) => (this.version = x));
     this.getSettings();
     this.getSources();
     this.getExpiries();
   }
 
+  private loaded = false;
+
   getSettings() {
-    invoke("get_settings").then((x) => {
-      this.settings = x as Settings;
-      if (this.settings.use_stream_caching == undefined) this.settings.use_stream_caching = true;
-      if (this.settings.default_view == undefined) this.settings.default_view = ViewMode.All;
-      if (this.settings.volume == undefined) this.settings.volume = 100;
-      if (this.settings.restream_port == undefined) this.settings.restream_port = 3000;
-      if (this.settings.enable_tray_icon == undefined) this.settings.enable_tray_icon = true;
-      if (this.settings.zoom == undefined) this.settings.zoom = 100;
-      if (this.settings.default_sort == undefined) this.settings.default_sort = SortType.provider;
-      if (this.settings.enable_hwdec == undefined) this.settings.enable_hwdec = true;
-      if (this.settings.always_ask_save == undefined) this.settings.always_ask_save = false;
-      if (this.settings.enable_gpu == undefined) this.settings.enable_gpu = false;
-    });
+    invoke<Partial<Settings>>("get_settings")
+      .then((x) => {
+        this.settings = completeSettings(x);
+        this.loaded = true;
+      })
+      .catch((e) => this.error.handleError(e, "Your settings couldn't be opened"));
+  }
+
+  /** Two settings that are one choice: a section, or the favourites. */
+  get startPage(): StartPage {
+    if (this.settings.default_view === ViewMode.Favorites) return "favourites";
+    if (this.settings.start_section === LAST_PAGE) return "last";
+    return this.settings.start_section ?? "home";
+  }
+
+  set startPage(page: StartPage) {
+    this.settings.default_view = page === "favourites" ? ViewMode.Favorites : ViewMode.All;
+    this.settings.start_section = page === "last" ? LAST_PAGE : typeof page === "number" ? page : null;
+    this.updateSettings();
+  }
+
+  showsHomeRow(row: HomeRow): boolean {
+    return showsHomeRow(this.settings, row);
+  }
+
+  async toggleHomeRow(row: HomeRow, shown: boolean) {
+    setHomeRow(this.settings, row, shown);
+    await this.updateSettings();
   }
 
   getSources() {
@@ -138,11 +166,32 @@ export class SettingsComponent {
     this.nav.navigateByUrl("setup");
   }
 
-  async refreshAll() {
-    this.memory.SeriesRefreshed.clear();
-    await this.memory.tryIPC("Successfully updated all sources", "Failed to refresh sources", () =>
-      invoke("refresh_all"),
-    );
+  /** Any size that was typed in an earlier version stays a choice. */
+  get zooms(): number[] {
+    const { zoom } = this.settings;
+    return ZOOMS.includes(zoom) ? ZOOMS : [...ZOOMS, zoom].sort((a, b) => a - b);
+  }
+
+  /** Changes straight away, while the setting itself stays in the same spot on the screen. */
+  async changeZoom(setting: HTMLElement) {
+    const getTop = () => setting.getBoundingClientRect().top * devicePixelRatio;
+    const before = getTop();
+    const resized = new Promise((resolve) => {
+      window.addEventListener("resize", resolve, { once: true });
+      setTimeout(resolve, 400);
+    });
+    await applyZoom(this.settings.zoom);
+    await resized;
+    getPage().scrollTop += (getTop() - before) / devicePixelRatio;
+    await this.updateSettings();
+  }
+
+  showWhatsNew() {
+    this.memory.AppVersion = "1.9.2";
+    this.memory.ModalRef = this.modal.open(WhatsNewModalComponent, { size: "lg", keyboard: false });
+    const forget = () => (this.memory.ModalRef = undefined);
+    this.memory.ModalRef.result.then(forget, forget);
+    this.memory.ModalRef.componentInstance.name = "WhatsNewModal";
   }
 
   async goBack() {
@@ -151,20 +200,42 @@ export class SettingsComponent {
   }
 
   async updateSettings() {
+    // They would all be replaced by the standard ones.
+    if (!this.loaded) return;
     this.settings.mpv_params = this.settings.mpv_params?.trim();
     if (this.settings.mpv_params == "")
       this.settings.mpv_params = undefined;
-    await invoke("update_settings", { settings: this.settings });
+    this.settings.refresh_on_start = this.settings.refresh_hours === 0;
+    this.memory.Settings = this.settings;
+    // One after the other, so an older save never ends up on top of a newer one.
+    const settings = { ...this.settings };
+    this.saved = this.saved
+      .then(() => invoke("update_settings", { settings }))
+      .catch((e) => this.error.handleError(e, "Your settings couldn't be saved"));
+    await this.saved;
   }
 
-  async selectFolder() {
+  get recordingFolder(): string {
+    return this.settings.recording_path || "Videos\\MangoIPTV";
+  }
+
+  async openFolder(downloads: boolean) {
+    try {
+      await invoke("open_saved_folder", { downloads });
+    } catch (e) {
+      this.error.handleError(e, "Couldn't open the folder");
+    }
+  }
+
+  async selectFolder(downloads: boolean) {
     const folder = await open({
       multiple: false,
       directory: true,
       canCreateDirectories: true,
     });
     if (folder) {
-      this.settings.recording_path = folder;
+      if (downloads) this.settings.download_path = folder;
+      else this.settings.recording_path = folder;
       await this.updateSettings();
     }
   }
@@ -172,7 +243,7 @@ export class SettingsComponent {
   async nuke() {
     this.memory.ModalRef = this.modal.open(ConfirmDeleteModalComponent, {
       backdrop: "static",
-      size: "xl",
+      size: "md",
       keyboard: false,
     });
     this.memory.ModalRef.result.then((_) => (this.memory.ModalRef = undefined));
@@ -180,13 +251,25 @@ export class SettingsComponent {
   }
 
   async clearHistory() {
+    const sure = await ask("This empties your history, and forgets how far you got in movies and episodes. It can't be undone.", {
+      title: "MangoIPTV",
+      kind: "warning",
+      okLabel: "Clear history",
+      cancelLabel: "Keep it",
+    });
+    if (!sure) return;
     await this.memory.tryIPC(
-      "History cleared successfully",
-      "Failed to clear history",
+      "Your history is cleared",
+      "The history couldn't be cleared",
       async () => {
         await invoke("clear_history");
       },
     );
+  }
+
+  async toggleVpn(box: HTMLInputElement) {
+    await this.vpn.setOn(box.checked);
+    box.checked = this.vpn.status.on;
   }
 
   ngOnDestroy(): void {
