@@ -4,9 +4,11 @@
 
 <h1 align="center">MangoIPTV</h1>
 
+<h2 align="center">A powerful IPTV player for Windows. Beautifully simple.</h2>
+
 <p align="center">
-  <b>Live TV, movies and series in one beautiful Windows app.</b><br />
-  Fast, smooth and easy to use. Bring your own playlist, and press play.
+  Live TV, movies and series in one fast, smooth app.<br />
+  Bring your own playlist, and press play.
 </p>
 
 <p align="center">
