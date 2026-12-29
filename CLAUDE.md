@@ -191,8 +191,10 @@ Notes for the Mac:
 - To check for leaks: watch the app and its `com.apple.WebKit.Networking` with `lsof -nP -i` while a page script fetches websites, with the pretend
   servers (`MANGOIPTV_PRETEND_VPN`). A file `silent` in that folder makes the WireGuard one stop answering.
 - Quit in the Mac's menu is the app's own (`mac/menu.rs`), so a recording is finished first.
-- Recordings of HEVC channels have the tag `hev1`, which QuickTime refuses. They play in the app. Changing those 4 letters to `hvc1` in
-  the finished file (in `stsd`) is enough: tried on a copy, and Apple's own player then showed all of it. Not built yet.
+- mpv records HEVC channels with the tag `hev1`, which QuickTime refuses. `mac/quicktime.rs` makes it `hvc1`, 4 letters in the finished file: at the
+  start of the app, when a channel closes, and after recording or trimming. Not in downloads, and scheduled recordings are `.ts`, which QuickTime can't play.
+- To fix in stage 4: until the Mac's question about the Keychain is answered, no window appears, as `vpn::start` waits for it. The window should come
+  first. Nothing may get out while it waits.
 - Texts in the pages still say Windows, PC, File Explorer and Recycle Bin, and the fonts are Windows' own (stage 4).
 - WebKit shows a "?" for a picture that fails, where Windows shows nothing.
 

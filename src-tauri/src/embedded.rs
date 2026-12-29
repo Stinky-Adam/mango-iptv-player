@@ -710,6 +710,8 @@ pub async fn record(
             finished.finish(player)?;
             finished.wait_until_saved()?;
             finished.put_on_list(player, &active.channel);
+            #[cfg(target_os = "macos")]
+            crate::mac_quicktime::fix_recordings();
             _ = player.app.emit(crate::downloads::CHANGED_EVENT, ());
         }
         Ok(None)
@@ -883,6 +885,9 @@ pub async fn play(
         play_in_turn(&app, channel, request, &active, state).await
     };
     lock(&ACTIVE).retain(|a| !Arc::ptr_eq(a, &active));
+    // It may have ended with a recording.
+    #[cfg(target_os = "macos")]
+    tauri::async_runtime::spawn_blocking(crate::mac_quicktime::fix_recordings);
     result
 }
 

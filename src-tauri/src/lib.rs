@@ -44,6 +44,9 @@ mod mac_menu;
 #[path = "mac/mpv.rs"]
 mod mac_mpv;
 #[cfg(target_os = "macos")]
+#[path = "mac/quicktime.rs"]
+mod mac_quicktime;
+#[cfg(target_os = "macos")]
 #[path = "mac/system.rs"]
 mod mac_system;
 #[cfg(target_os = "macos")]
@@ -270,6 +273,9 @@ pub fn run() {
             open_page(app)?;
             #[cfg(target_os = "macos")]
             mac_menu::build(app)?;
+            // Those from before, or that ended together with the app.
+            #[cfg(target_os = "macos")]
+            tauri::async_runtime::spawn_blocking(mac_quicktime::fix_recordings);
             #[cfg(windows)]
             set_window_icons(app)?;
             window_place::restore(app.handle())?;

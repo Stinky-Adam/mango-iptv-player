@@ -40,6 +40,10 @@ pub async fn trim(id: i64, start: f64, end: f64, replace: bool, title: &str) -> 
         _ = fs::remove_file(&new);
         return Err(e);
     }
+    #[cfg(target_os = "macos")]
+    if let Err(e) = crate::mac_quicktime::fix(&new) {
+        log(format!("Failed to make a trimmed recording ready for QuickTime: {e:?}"));
+    }
     if replace {
         return saved::replace_recording(&recording, new);
     }

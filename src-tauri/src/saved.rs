@@ -136,6 +136,13 @@ pub fn list() -> Result<Vec<SavedFile>> {
     Ok(files)
 }
 
+/// The recordings that are there and complete.
+#[cfg(target_os = "macos")]
+pub fn get_finished_recordings() -> Result<Vec<PathBuf>> {
+    let files = list()?.into_iter().filter(|x| x.recording && !x.recording_now && !x.missing);
+    Ok(files.map(|x| x.path.into()).collect())
+}
+
 fn row_to_file(row: &Row) -> rusqlite::Result<SavedFile> {
     Ok(SavedFile {
         id: row.get("id")?,
