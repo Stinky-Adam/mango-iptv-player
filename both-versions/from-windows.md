@@ -41,6 +41,7 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   knows the short names of public guides (`loosen_channel` in `titles.rs`). Tried on Windows with epgshare01's UK1 and Freeview-EPG. Check that
   choosing a file works on the Mac, also a `.xml.gz`. New in `Cargo.toml`: `flate2`, which was already used by others. The database gets a new
   table, so versions before this one can't open it anymore.
+  Once the Mac has it, take out "soon on the Mac" in `README.md` (twice), and the two lines in `release-1.2.0.md`.
 
 ## Done here, from `from-mac.md`
 
