@@ -103,3 +103,11 @@ Merged after that, up to 7bf1394, and tried on the Mac with the made-up playlist
 - W13: "Choose file" offers `.xml`, `.xml.gz` (opened one) and `.xmltv`, and a playlist is greyed out. epgshare01's UK1 works by link, with and without the VPN:
   7 of 8 UK channel names got their guide from it, and with the VPN on the app only spoke to the VPN. When the VPN stopped answering, it said after
   half a minute that the link can't be reached, and nothing got out. Links to a playlist or a website are explained, and removing the guide works.
+
+Merged after that, up to 54cb876 (version 1.2.1), and tried on the Mac with the made-up playlist:
+
+- W14: the badge shows on a movie's page. With the VPN on, the app's own request got an answer 3 out of 3 times, and the old one none. The badge itself
+  wasn't seen yet with the VPN on.
+- W15: in the final version. Not tried on its own here.
+- W16: Esc closes the question about a series, without an error, and nothing is forgotten.
+- W17: "Reset progress" works from the "..." menu on a movie's page. The right-click in "Continue watching" wasn't tried here yet.
