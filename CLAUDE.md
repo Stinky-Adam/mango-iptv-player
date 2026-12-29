@@ -550,10 +550,11 @@ Notes for the Mac:
   it stays. Not with YouTube, whose player is part of the page.
 - Football Centre (`src-tauri/src/sports/`, `src/app/sports/`): not in the sidebar, as the owner asked "for now". Its button on Home is a row of
   `HOME_ROWS` ("sports"). The page is open while `SportsService.shown` is set.
-- Its leagues are in `COMPETITIONS` (`sports/mod.rs`): add a line for a new one, with ESPN's id and the number of its logo. Which ones are shown, and
-  "My teams", is chosen with its Edit button (`edit-sports-modal.component`), saved as `sports_hidden` (see `is_shown`: also what was turned on, with a
+- Its leagues are in `COMPETITIONS` (`sports/mod.rs`): add a line for a new one, with ESPN's id and the number of its logo. Which ones are shown
+  is chosen with its button "Leagues" (`edit-sports-modal.component`), and the favourite teams in a pop-up of their own (`teams-modal.component`): the owner
+  doesn't want those two mixed. Saved as `sports_hidden` (see `is_shown`: also what was turned on, with a
   plus) and `sports_teams`. Only what is shown is fetched. The owner didn't want the Scottish Premiership (off at first), nor buttons for each league.
-  Everything on the page comes from `SportsService.visible`, also on the Home button. The switch "My teams" is `sports-only-mine` in the page's storage.
+  Everything on the page comes from `SportsService.visible`, also on the Home button. The switch "Favourite teams" is `sports-only-mine` in the page's storage.
 - The guide writes foreign teams in its own language: what else they are called is in `ALSO` (`channels.rs`). In December 2026 only Portugal and
   Saudi Arabia played, so look at Spain, Germany and Italy again in January.
 - Everything there comes from ESPN's own addresses (`espn.rs`): free, without a key, but not official, so they can change or stop. Matches are asked

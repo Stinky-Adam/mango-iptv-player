@@ -56,6 +56,8 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   once made it slow on small PCs: opening now takes 0.4 instead of 1.2 seconds with the processor slowed down 4 times.
 - W20, **merge**: the channel buttons on the matches have a bigger logo in a box of its own and are equally wide, and those of live matches are orange, with
   a play sign under the mouse (`match-card.component`). The cards are a bit wider, so the names fit.
+- W21, **merge**: "My teams" in the Football Centre is now "Select favourite teams", which opens a pop-up with only teams (`teams-modal.component`, new). With a
+  team chosen it's "Favourite teams", which shows only their matches or all again, with a pencil to change them. "Edit" is now "Leagues", with only those.
 
 ## Done here, from `from-mac.md`
 

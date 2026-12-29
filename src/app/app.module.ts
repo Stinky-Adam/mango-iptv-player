@@ -58,6 +58,7 @@ import { CastComponent } from "./details/cast.component";
 import { GuideResultsComponent } from "./home/guide-results.component";
 import { BadgeComponent } from "./sports/badge.component";
 import { EditSportsModalComponent } from "./sports/edit-sports-modal.component";
+import { TeamsModalComponent } from "./sports/teams-modal.component";
 import { FormComponent } from "./sports/form.component";
 import { MatchCardComponent } from "./sports/match-card.component";
 import { MatchModalComponent } from "./sports/match-modal.component";
@@ -137,6 +138,7 @@ import { VpnService } from "./vpn/vpn.service";
     GuideResultsComponent,
     BadgeComponent,
     EditSportsModalComponent,
+    TeamsModalComponent,
     FormComponent,
     MatchCardComponent,
     MatchModalComponent,

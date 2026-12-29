@@ -1,0 +1,39 @@
+<div class="modal-header">
+  <h4 class="modal-title">Favourite teams</h4>
+  <button class="round" title="Close (Esc)" (click)="activeModal.dismiss()"><app-icon name="close"></app-icon></button>
+</div>
+<div class="modal-body">
+  <div class="find">
+    @if (sports.teams.length > 0) {
+      <div class="chosen">
+        @for (team of sports.teams; track team.id) {
+          <button [title]="'Remove ' + team.name" (click)="sports.toggleTeam(team)">
+            <app-badge [src]="team.badge" [name]="team.name"></app-badge>{{ team.name }}<app-icon name="close"></app-icon>
+          </button>
+        }
+      </div>
+    } @else {
+      <p>Click the teams you follow. The Football Centre can then show only their matches.</p>
+    }
+    <input #search class="form-control" placeholder="Find a team" aria-label="Find a team" autocomplete="off" spellcheck="false" [value]="query" (input)="query = search.value" />
+  </div>
+  <div class="teams">
+    @for (group of groups; track group.competition.id) {
+      <h6>{{ group.competition.name }}</h6>
+      <div>
+        @for (team of group.teams; track team.id) {
+          <button [class.current]="sports.isMine(team.id)" [attr.aria-pressed]="sports.isMine(team.id)" (click)="sports.toggleTeam(team)">
+            <app-badge [src]="team.badge" [name]="team.name"></app-badge>
+            <span [title]="team.name">{{ team.name }}</span>
+            <app-icon [name]="sports.isMine(team.id) ? 'starred' : 'star'"></app-icon>
+          </button>
+        }
+      </div>
+    } @empty {
+      <p>{{ query ? "No team found. Is its league turned on, under Leagues?" : "Turn on a league first, under Leagues." }}</p>
+    }
+  </div>
+</div>
+<div class="modal-footer">
+  <button class="btn btn-primary" (click)="activeModal.close('close')">Done</button>
+</div>

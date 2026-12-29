@@ -8,11 +8,18 @@
   </div>
   <div class="tools">
     @if (tab !== "tables") {
-      <button class="mine" [class.current]="sports.onlyMine" [attr.aria-pressed]="sports.onlyMine" [title]="sports.onlyMine ? 'Show all teams' : 'Only show the matches of your teams'" (click)="toggleMine()">
-        <app-icon [name]="sports.onlyMine ? 'starred' : 'star'"></app-icon>My teams
-      </button>
+      @if (sports.teams.length === 0) {
+        <button class="mine" title="Then you can see only their matches" [disabled]="sports.competitions.length === 0" (click)="chooseTeams()"><app-icon name="star"></app-icon>Select favourite teams</button>
+      } @else {
+        <div class="both" [class.current]="sports.onlyMine">
+          <button class="mine" [attr.aria-pressed]="sports.onlyMine" [title]="sports.onlyMine ? 'Show all teams' : 'Only show the matches of your favourite teams'" (click)="toggleMine()">
+            <app-icon [name]="sports.onlyMine ? 'starred' : 'star'"></app-icon>Favourite teams
+          </button>
+          <button class="mine" title="Change your favourite teams" aria-label="Change your favourite teams" (click)="chooseTeams()"><app-icon name="edit"></app-icon></button>
+        </div>
+      }
     }
-    <button class="mine" title="Choose the leagues and your teams" [disabled]="sports.competitions.length === 0" (click)="edit()"><app-icon name="settings"></app-icon>Edit</button>
+    <button class="mine" title="Choose the leagues and cups" [disabled]="sports.competitions.length === 0" (click)="chooseLeagues()"><app-icon name="settings"></app-icon>Leagues</button>
     <button class="round" [class.on]="sports.hideScores" [title]="sports.hideScores ? 'Show the scores' : 'Hide the scores, for when you watch later'" (click)="sports.toggleScores()">
       <app-icon [name]="sports.hideScores ? 'hidden' : 'eye'"></app-icon>
     </button>

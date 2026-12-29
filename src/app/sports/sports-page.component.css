@@ -88,10 +88,28 @@ h1 {
   background: var(--box-hover);
 }
 
-.mine.current,
-.mine.current:hover {
+/* One button of two parts: show only those, and change them */
+.both {
+  display: flex;
+  gap: 1px;
+}
+
+.both .mine:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.both .mine:last-child {
+  padding: 0 0.7rem;
+  border-radius: 0 10px 10px 0;
+}
+
+.both.current .mine {
   color: var(--on-accent);
   background: var(--button);
+}
+
+.both.current .mine:hover {
+  background: var(--button-hover);
 }
 
 select {

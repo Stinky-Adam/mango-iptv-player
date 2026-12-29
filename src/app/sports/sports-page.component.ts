@@ -117,20 +117,32 @@ export class SportsPageComponent implements OnInit, OnDestroy {
     this.goUp();
   }
 
-  async edit() {
-    await this.sports.edit();
+  async chooseLeagues() {
+    await this.sports.chooseLeagues();
     if (this.tab === "tables") this.loadTable();
   }
 
-  async toggleMine() {
-    await this.sports.toggleMine();
+  toggleMine() {
+    this.sports.toggleMine();
+    this.goToStart();
+  }
+
+  /** Only goes back to the top when other matches are shown now. */
+  async chooseTeams() {
+    const getFilter = () => this.sports.onlyMine && this.sports.teams.map((x) => x.id).join();
+    const before = getFilter();
+    await this.sports.chooseTeams();
+    if (getFilter() !== before) this.goToStart();
+  }
+
+  private goToStart() {
     this.daysShown = DAYS_AT_FIRST;
     getPage().scrollTo({ top: 0 });
   }
 
   get nothing(): string {
-    if (this.sports.shownCompetitions.length === 0) return "Every league is turned off. Choose some with Edit.";
-    const who = this.sports.onlyMine ? "None of your teams" : "Nobody";
+    if (this.sports.shownCompetitions.length === 0) return 'Every league is turned off. Choose some with "Leagues".';
+    const who = this.sports.onlyMine ? "None of your favourite teams" : "Nobody";
     return this.tab === "results" ? `${who} played in the last two weeks.` : `${who} plays in the coming weeks.`;
   }
 
