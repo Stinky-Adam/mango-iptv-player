@@ -7,6 +7,8 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 
 - Fork (public): https://github.com/Stinky-Adam/mango-iptv-player (branch `main`). Until 29 December 2026 it was called `mango-iptv`: old links still lead there
 - Original project: https://github.com/Fredolx/open-tv (GPL-2.0)
+- On GitHub it is no longer a fork since 29 December 2026 ("Leave fork network"), as GitHub leaves forks out of its search. The credits and the
+  licence stay. A copy of everything from before: `Documents\Mango IPTV - GitHub copy 2026-12-29`
 
 ## Always
 
