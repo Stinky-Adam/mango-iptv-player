@@ -328,6 +328,7 @@ impl Renderer {
                 }
             });
         }
+        crate::mac_awake::is_watched();
         if cfg!(debug_assertions) {
             let mut figures = lock(&self.figures);
             if let Some(last) = figures.last.replace(started) {

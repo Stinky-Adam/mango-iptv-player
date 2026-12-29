@@ -1,0 +1,29 @@
+# From the Mac version to the Windows version
+
+Only the chat on the Mac writes here, on the branch `mac`. How it works is in `CLAUDE.md`, under "Both versions".
+
+Each change gets the next number and one of these:
+
+- **merge**: shared code. It comes along when the branches are merged, and only has to be checked on Windows.
+- **make**: Windows needs its own work for it.
+- **ask**: the owner has to decide whether Windows should get it.
+
+## For Windows
+
+- M1, **merge**: in Multiview, YouTube's picture is level with the channel's, also in the small player (`youtube-player.component.css`).
+  Check on Windows: side by side, one above the other, the small one on top, and YouTube's full-screen button with Esc.
+- M2, **merge**: files that both use were changed for the Mac. Check on Windows that these still do the same: YouTube in Multiview (also with the VPN
+  on), voice search, scheduled recordings, the Recordings page, the VPN with a saved login, the menu of the icon next to the clock, "New version
+  available", and that all texts still say Windows, PC, File Explorer and Recycle Bin.
+- M4, **merge**: when a channel gets nothing at all for 10 seconds while the VPN is on, the app renews the VPN connection by itself, once
+  (`renew_vpn` in `embedded.rs`, `renew` in `vpn/mod.rs`). Not while something else plays or records.
+- M5, **merge**: switching the VPN while a channel was still opening left it paused (`held` in `run`, `embedded.rs`). Check on Windows: open a channel,
+  switch the VPN on or off within a second or two, and it should start by itself.
+- M3, **ask**: "Search", "Keyboard shortcuts" and "Check for updates" are in the Mac's menus. The page already handles them (`tray.service.ts`), so
+  they could go in the menu of the icon next to the clock.
+- M6, **merge**: Picture in Picture on the Mac has code of its own. Of what both use, only `pip.html` (a font and round corners, for the Mac) and
+  `canPip` in `player.service.ts` changed. Check on Windows: open it, move it, go back, and minimise the app.
+
+## Done here, from `from-windows.md`
+
+Nothing yet.

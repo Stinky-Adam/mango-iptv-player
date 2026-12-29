@@ -38,6 +38,9 @@ pub mod catch_up;
 pub mod library;
 pub mod log;
 #[cfg(target_os = "macos")]
+#[path = "mac/awake.rs"]
+mod mac_awake;
+#[cfg(target_os = "macos")]
 #[path = "mac/menu.rs"]
 mod mac_menu;
 #[cfg(target_os = "macos")]
@@ -49,6 +52,9 @@ mod mac_quicktime;
 #[cfg(target_os = "macos")]
 #[path = "mac/system.rs"]
 mod mac_system;
+#[cfg(target_os = "macos")]
+#[path = "mac/youtube_page.rs"]
+mod mac_youtube_page;
 #[cfg(target_os = "macos")]
 #[path = "mac/video.rs"]
 mod mac_video;
@@ -272,7 +278,10 @@ pub fn run() {
             scheduled::start(app.handle().clone());
             open_page(app)?;
             #[cfg(target_os = "macos")]
-            mac_menu::build(app)?;
+            {
+                mac_menu::build(app)?;
+                pip::watch(app.handle())?;
+            }
             // Those from before, or that ended together with the app.
             #[cfg(target_os = "macos")]
             tauri::async_runtime::spawn_blocking(mac_quicktime::fix_recordings);
@@ -339,14 +348,7 @@ pub fn run() {
                 vpn::stop();
             }
             #[cfg(target_os = "macos")]
-            tauri::RunEvent::Reopen { .. } => {
-                if !*ENABLE_TRAY_ICON {
-                    return;
-                }
-                let window = app.get_webview_window("main").expect("no main window");
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            tauri::RunEvent::Reopen { .. } => open_window(app),
             _ => {}
         });
 }
@@ -405,7 +407,9 @@ fn open_page(app: &tauri::App) -> tauri::Result<()> {
     let config = &app.config().app.windows[0];
     let builder = tauri::WebviewWindowBuilder::from_config(app, config)?;
     #[cfg(target_os = "macos")]
-    let builder = builder.proxy_url(vpn::get_page_proxy()?);
+    let builder = builder
+        .proxy_url(vpn::get_page_proxy()?)
+        .initialization_script_for_all_frames(mac_youtube_page::FULL_SCREEN);
     builder
         .initialization_script_for_all_frames(YOUTUBE_QUALITY)
         .on_new_window(|url, _| {
@@ -473,11 +477,13 @@ fn build_tray_icon(app: &mut tauri::App) -> anyhow::Result<()> {
                 ask_to_quit(app);
             }
             "open" => open_window(app),
-            choice => {
+            // The menu at the top of a Mac's screen comes by here too.
+            choice if TRAY_MENU.iter().any(|x| x.0 == choice) => {
                 open_window(app);
                 // The page does the rest, in tray.service.ts.
                 _ = app.emit("tray", choice);
             }
+            _ => {}
         })
         .on_tray_icon_event(|tray, event| match event {
             TrayIconEvent::Click {
@@ -643,6 +649,13 @@ fn use_pip(app: AppHandle, action: String) -> Result<(), String> {
 
 #[tauri::command]
 fn drag_pip(window: tauri::WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        _ = window;
+        pip::drag();
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
     window.start_dragging().map_err(|e| e.to_string())
 }
 

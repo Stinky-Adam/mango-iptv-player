@@ -15,7 +15,7 @@ import { HOME_ROWS, HomeRow, MAX_NAME, setHomeRow, showsHomeRow } from "../model
     </div>
     <div class="modal-body">
       <label>
-        <span>Your first name<small>For the greeting. It stays on this PC</small></span>
+        <span>Your first name<small>For the greeting. {{ 'It stays on this PC' | own }}</small></span>
         <input
           #nameBox
           class="form-control"

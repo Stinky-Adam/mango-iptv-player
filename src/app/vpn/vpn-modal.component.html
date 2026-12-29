@@ -20,7 +20,7 @@
     <div class="start">
       <app-icon name="shield"></app-icon>
       <strong>Use a VPN for Mango IPTV Player only</strong>
-      <p>The rest of your PC keeps its normal internet connection.</p>
+      <p>{{ 'The rest of your PC keeps its normal internet connection.' | own }}</p>
       <ng-container *ngTemplateOutlet="steps"></ng-container>
       <button class="btn btn-primary" [disabled]="vpn.busy" (click)="add()" ngbAutofocus>
         <app-icon name="plus"></app-icon>Add VPN file
@@ -48,7 +48,7 @@
 
     <div class="places">
       <div>
-        <small>Rest of your PC</small>
+        <small>{{ 'Rest of your PC' | own }}</small>
         @if (vpn.status.direct; as place) {
           <strong>{{ getCountry(place.country) }}</strong>
           <span class="selectable">{{ place.ip }}</span>

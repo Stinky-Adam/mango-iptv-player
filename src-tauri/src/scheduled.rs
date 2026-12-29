@@ -70,7 +70,11 @@ const FFMPEG: &str = "ffmpeg";
 const WHOLE_SOUNDS: &str = r"noise=amount=0:drop=lt(size\,16)";
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const MISSED: &str = "Missed, as the PC was off or Mango IPTV Player was closed";
+const MISSED: &str = if cfg!(target_os = "macos") {
+    "Missed, as the Mac was off or asleep, or Mango IPTV Player was closed"
+} else {
+    "Missed, as the PC was off or Mango IPTV Player was closed"
+};
 
 /// The app is closing. What isn't over yet goes on when it opens again in time.
 static CLOSING: AtomicBool = AtomicBool::new(false);
@@ -315,9 +319,8 @@ fn stay_awake() {
     unsafe { SetThreadExecutionState(ES_SYSTEM_REQUIRED) };
 }
 
-/// Not there yet: stage 4 of the Mac version.
 #[cfg(target_os = "macos")]
-fn stay_awake() {}
+use crate::mac_awake::has_to_record as stay_awake;
 
 fn begin(app: &AppHandle, item: Scheduled) {
     let active = Arc::new(Active {
@@ -331,6 +334,15 @@ fn begin(app: &AppHandle, item: Scheduled) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let result = record(&app, &item, &active).await;
+        // It counts as being recorded until this is done too.
+        #[cfg(target_os = "macos")]
+        {
+            let path = lock(&active.path).clone().filter(|_| !CLOSING.load(Relaxed));
+            if let Some(path) = path {
+                let new = crate::mac_quicktime::make_mp4(path, || CLOSING.load(Relaxed)).await;
+                *lock(&active.path) = Some(new);
+            }
+        }
         let path = lock(&active.path).take();
         lock(&ACTIVE).retain(|x| !Arc::ptr_eq(x, &active));
         if !CLOSING.load(Relaxed) || active.is_over() {

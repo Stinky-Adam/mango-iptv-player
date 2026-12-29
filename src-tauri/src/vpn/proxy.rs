@@ -88,8 +88,7 @@ async fn serve_page(mut client: TcpStream) -> Result<()> {
     _ = client.set_nodelay(true);
     let (head, rest) = timeout(HEAD_TIMEOUT, read_head(&mut client)).await??;
     let request = Request::parse(&head)?;
-    // The Mac version has no YouTube player, so nothing goes around the VPN there.
-    if cfg!(not(target_os = "macos")) && is_youtube(request.target) {
+    if is_youtube(request.target) {
         return pass_on(&mut client, None, &request, &rest).await;
     }
     let mut changes = super::watch_changes();

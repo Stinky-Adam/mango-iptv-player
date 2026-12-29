@@ -3,7 +3,7 @@
   @if (count) {
     <span class="count">{{ count }}</span>
   }
-  <button class="btn btn-secondary" title="Open in File Explorer" (click)="openFolder()">
+  <button class="btn btn-secondary" [title]="'Open in File Explorer' | own" (click)="openFolder()">
     <app-icon name="folder"></app-icon>Open the {{ page }} folder
   </button>
 </header>
@@ -12,7 +12,7 @@
   <section class="season">
     <div class="heading">
       <strong>Scheduled</strong>
-      <span class="about">Leave this PC on and Mango IPTV Player running. It may be in the background</span>
+      <span class="about"><span class="windows-only">Leave this PC on and Mango IPTV Player running. It may be in the background</span><span class="mac-only">Leave this Mac on with its lid open, and Mango IPTV Player running. It may be in the background</span></span>
     </div>
     @for (item of schedule.items; track item.id) {
       <div class="file">
@@ -120,7 +120,7 @@
                 }
               }
               @if (!file.missing) {
-                <button class="btn btn-secondary" title="Show this file in File Explorer" (click)="saved.showInFolder(file.path)">
+                <button class="btn btn-secondary" [title]="'Show this file in File Explorer' | own" (click)="saved.showInFolder(file.path)">
                   <app-icon name="folder"></app-icon>Open folder
                 </button>
               }

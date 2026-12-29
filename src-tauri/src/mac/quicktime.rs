@@ -5,16 +5,24 @@
 use std::{
     fs::{File, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Mutex, PoisonError},
+    time::Duration,
 };
 
 use anyhow::{Context, Result, bail};
 
-use crate::{log::log, mac_system::is_open, saved};
+use crate::{
+    log::log,
+    mac_system::{get_free_space, is_open},
+    saved,
+    utils::get_bin,
+};
 
 const REFUSED: &[u8; 4] = b"hev1";
 const ACCEPTED: &[u8; 4] = b"hvc1";
+/// Watching and recording need some too.
+const KEEP_FREE_BYTES: u64 = 2 << 30;
 const EXTENSIONS: [&str; 3] = ["mp4", "m4v", "mov"];
 /// Before the list of what is in the file.
 const LIST_HEAD: u64 = 8;
@@ -44,6 +52,67 @@ pub fn fix_recordings() {
             log(format!("Failed to make a recording ready for QuickTime: {e:?}"));
         }
     }
+}
+
+/// Scheduled recordings are .ts, which QuickTime can't open. This puts the same picture and sound in an mp4 instead. Returns where
+/// it is now. When anything is wrong with that, the .ts stays.
+pub async fn make_mp4(path: PathBuf, stop: impl Fn() -> bool) -> PathBuf {
+    match try_mp4(&path, stop).await {
+        Ok(Some(new)) => new,
+        Ok(None) => path,
+        Err(e) => {
+            log(format!("A scheduled recording stays a .ts file: {e:#}"));
+            path
+        }
+    }
+}
+
+async fn try_mp4(path: &Path, stop: impl Fn() -> bool) -> Result<Option<PathBuf>> {
+    let before = std::fs::metadata(path)?;
+    let folder = path.parent().context("no folder")?;
+    if get_free_space(folder).is_some_and(|free| free < before.len() + KEEP_FREE_BYTES) {
+        bail!("there is no room for a second file");
+    }
+    let making = saved::get_free_path(path.with_extension("making.mp4"))?;
+    let result = async {
+        let mut ffmpeg = tokio::process::Command::new(get_bin("ffmpeg"))
+            .args(["-nostdin", "-hide_banner", "-loglevel", "quiet", "-n", "-i"])
+            .arg(path)
+            .args(["-map", "0:v:0?", "-map", "0:a?", "-c", "copy", "-max_muxing_queue_size", "4096"])
+            .arg(&making)
+            .kill_on_drop(true)
+            .spawn()?;
+        let status = loop {
+            tokio::select! {
+                status = ffmpeg.wait() => break status?,
+                _ = tokio::time::sleep(Duration::from_millis(200)) => {}
+            }
+            if stop() {
+                ffmpeg.kill().await?;
+                return Ok(None);
+            }
+        };
+        // An mp4 is always a little smaller. Much smaller means that a part is missing.
+        let size = std::fs::metadata(&making).map_or(0, |x| x.len());
+        if !status.success() || size < before.len() / 10 * 8 {
+            bail!("it can't be an mp4 ({status}, {size} of {} bytes)", before.len());
+        }
+        fix(&making)?;
+        _ = File::options().write(true).open(&making)?.set_modified(before.modified()?);
+        let new = saved::get_free_path(path.with_extension("mp4"))?;
+        std::fs::rename(&making, &new)?;
+        if let Err(e) = saved::move_recording(path, &new) {
+            _ = std::fs::remove_file(&new);
+            return Err(e);
+        }
+        _ = std::fs::remove_file(path);
+        Ok(Some(new))
+    }
+    .await;
+    if !matches!(result, Ok(Some(_))) {
+        _ = std::fs::remove_file(&making);
+    }
+    result
 }
 
 /// Whether anything had to change.

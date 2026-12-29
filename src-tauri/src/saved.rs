@@ -136,6 +136,14 @@ pub fn list() -> Result<Vec<SavedFile>> {
     Ok(files)
 }
 
+/// The same recording is in another file now.
+#[cfg(target_os = "macos")]
+pub fn move_recording(from: &Path, to: &Path) -> Result<()> {
+    let paths = [to, from].map(|x| x.to_string_lossy());
+    write(|conn| conn.execute("UPDATE saved_files SET path = ? WHERE recording = 1 AND path = ?", params![paths[0], paths[1]]))?;
+    Ok(())
+}
+
 /// The recordings that are there and complete.
 #[cfg(target_os = "macos")]
 pub fn get_finished_recordings() -> Result<Vec<PathBuf>> {

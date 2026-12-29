@@ -16,7 +16,7 @@ use std::{
         Arc, LazyLock, Mutex, MutexGuard, PoisonError,
         atomic::Ordering::Relaxed,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -33,6 +33,7 @@ pub const FILE_NAME: &str = "vpn.json";
 /// Matches `VpnService` in src/app/vpn/vpn.service.ts
 const EVENT: &str = "vpn";
 const TICK: Duration = Duration::from_secs(1);
+const RENEW_AT_MOST_EVERY: Duration = Duration::from_secs(120);
 /// How many seconds the graph shows.
 const GRAPH: usize = 60;
 /// Streams arrive in bursts, so the speed is that of a few seconds together.
@@ -78,6 +79,10 @@ impl VpnFile {
         }
         let login = match &self.login {
             _ if !self.needs_login => None,
+            #[cfg(target_os = "macos")]
+            Some(login) if secret::is_asking(login, apply) => {
+                bail!("Your Mac asks whether Mango IPTV Player may use your saved VPN login. Choose Always Allow. Until then, nothing gets out")
+            }
             Some(login) => {
                 let login = secret::unprotect(login).ok().and_then(|x| serde_json::from_str::<Login>(&x).ok());
                 Some(login.context("Your VPN username and password can't be read anymore. Type them in again")?)
@@ -241,6 +246,24 @@ fn apply() {
     }
     drop(state);
     CHANGES.send_modify(|x| *x += 1);
+}
+
+/// A new connection, when the one there is doesn't bring a channel. Seen now and then with a real provider: the VPN and websites
+/// work, but no video comes until the VPN is turned off and on again. Returns whether it did. Nothing gets out meanwhile.
+pub fn renew() -> bool {
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    if !state().saved.on || !is_ready() {
+        return false;
+    }
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    // Otherwise it's the channel itself.
+    if last.is_some_and(|x| x.elapsed() < RENEW_AT_MOST_EVERY) {
+        return false;
+    }
+    *last = Some(Instant::now());
+    log("A channel didn't get anything, so the VPN connects again".to_string());
+    apply();
+    true
 }
 
 /// Call when the app closes. The provider otherwise counts it as connected for a while.

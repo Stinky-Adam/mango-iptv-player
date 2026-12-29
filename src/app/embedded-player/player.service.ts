@@ -40,7 +40,6 @@ import {
 } from "./player-settings";
 
 import { Speaker, SpeakerService } from "./speaker.service";
-import { ON_MAC } from "../platform";
 import { YoutubeModalComponent } from "./youtube-modal.component";
 
 /** What the player says when a video has closed. Matches `ENDED` in src-tauri/src/embedded.rs */
@@ -64,6 +63,8 @@ export interface PlayerSession {
   options: PlayerOptions;
   /** The id of a YouTube video. The page shows it itself, everything else is played by mpv. */
   youtube?: string;
+  /** Where YouTube's player for it is. */
+  youtubeAddress?: string;
   /** The recording that is being trimmed. */
   trim?: SavedFile;
   onResult?: (works: boolean) => void;
@@ -73,6 +74,7 @@ export interface PlayerSession {
 export interface YoutubeVideo {
   id: string;
   title: string;
+  address: string;
 }
 
 /** Matches `Version` in src-tauri/src/versions.rs */
@@ -330,7 +332,7 @@ export class PlayerService {
     if (!room) return;
     // Isn't in any playlist.
     const channel: Channel = { id: -1, name: video.title, media_type: MediaType.livestream, favorite: false };
-    const session = { ...this.createSession(channel, room), youtube: video.id, ready: true };
+    const session = { ...this.createSession(channel, room), youtube: video.id, youtubeAddress: video.address, ready: true };
     const stopped = this.sessions.filter((x) => x !== room.kept);
     this.show(session, room);
     await Promise.all(stopped.map((x) => this.stop(x)));
@@ -483,9 +485,9 @@ export class PlayerService {
 
   // Picture in Picture
 
-  /** YouTube's player is part of the page, and can't leave it. The Mac version doesn't have it yet. */
+  /** YouTube's player is part of the page, and can't leave it. */
   get canPip(): boolean {
-    return !ON_MAC && this.sessions.length > 0 && this.sessions.every((x) => !x.youtube && !x.trim);
+    return this.sessions.length > 0 && this.sessions.every((x) => !x.youtube && !x.trim);
   }
 
   /** Moves what plays to a small window that stays in front of other programs, or back into the app. */

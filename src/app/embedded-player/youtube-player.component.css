@@ -1,5 +1,7 @@
 .player {
   position: fixed;
+  --strip: 3.5rem;
+  container-type: size;
   z-index: 1000;
   display: flex;
   flex-direction: column;
@@ -11,12 +13,28 @@
   z-index: 1001;
 }
 
+/* Above everything, also the buttons of the whole window */
+.fills {
+  inset: 0 !important;
+  z-index: 1100;
+  width: auto !important;
+  height: auto !important;
+}
+
+.fills .strip {
+  display: none;
+}
+
+.fills .strip + iframe {
+  margin: 0;
+}
+
 .strip {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 0.25rem;
-  height: 3.5rem;
+  height: var(--strip);
   padding: 0 0.75rem;
 }
 
@@ -77,6 +95,11 @@ iframe {
   background: black;
 }
 
+.strip + iframe {
+  /* As much room as the strip takes above it, so the picture is in line with a channel's. Only what the picture doesn't need. */
+  margin-bottom: clamp(0px, 100cqh - var(--strip) - 56.25cqw, var(--strip));
+}
+
 .surface {
   position: absolute;
   inset: 0;
@@ -84,6 +107,7 @@ iframe {
 }
 
 .mini {
+  --strip: 2.2rem;
   outline: 1px solid rgba(255, 255, 255, 0.22);
 }
 
@@ -92,7 +116,6 @@ iframe {
 }
 
 .mini .strip {
-  height: 2.2rem;
   padding: 0 0.3rem;
 }
 

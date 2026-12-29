@@ -10,7 +10,7 @@ import {
 import { Router } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { AllowIn, ShortcutInput } from "ng-keyboard-shortcuts";
+import { AllowIn, KeyboardShortcutsHelpComponent, ShortcutInput } from "ng-keyboard-shortcuts";
 import { ToastrService } from "ngx-toastr";
 import { debounceTime, fromEvent, interval, Subject, Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
@@ -70,6 +70,7 @@ const EMPTY_TEXTS: Partial<Record<ViewMode, string>> = {
 })
 export class HomeComponent implements AfterViewInit, OnDestroy {
   @ViewChild("search") search!: ElementRef<HTMLInputElement>;
+  @ViewChild(KeyboardShortcutsHelpComponent) help?: KeyboardShortcutsHelpComponent;
   @ViewChild("voice") voice?: VoiceButtonComponent;
   readonly viewMode = ViewMode;
   readonly mediaType = MediaType;
@@ -224,6 +225,10 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
           return await this.playLastChannel(true);
         case "refresh":
           return await this.refresher.ask();
+        case "search":
+          return this.focusSearch();
+        case "shortcuts":
+          this.help?.toggle();
       }
     } catch (e) {
       this.error.handleError(e);

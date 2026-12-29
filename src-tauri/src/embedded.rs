@@ -23,7 +23,7 @@ use tokio_util::sync::CancellationToken;
 use crate::mac_mpv::{MpvConfig, MpvExt};
 use crate::types::{AppState, Channel};
 use crate::video_area::{self, Area};
-use crate::{app_dirs, log, media_type, mpv, progress, speaker, sql, utils, vpn};
+use crate::{app_dirs, log, media_type, mpv, progress, scheduled, speaker, sql, utils, vpn};
 
 const WINDOW: &str = "main";
 /// Matches `ENDED` in player.service.ts
@@ -57,6 +57,8 @@ const MIN_START_SKIP_SECS: f64 = 4.0;
 const WAIT_FOR_STORED: Duration = Duration::from_millis(1500);
 /// Live streams retry forever, so a broken one would otherwise never report a problem.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(30);
+/// Normally it takes 1 to 3 seconds before something arrives. After this, the VPN may be the reason.
+const NOTHING_AFTER: Duration = Duration::from_secs(10);
 /// A recording has stalled when this many more seconds played than were in the buffer when its
 /// file last grew. Well above what mpv holds back before writing.
 const STALLED_SECONDS: f64 = 4.0;
@@ -1033,7 +1035,8 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
     let (player_clone, stream_clone) = (player.clone(), stream.clone());
     tauri::async_runtime::spawn_blocking(move || start(&player_clone, &stream_clone)).await??;
 
-    let started = Instant::now();
+    let mut started = Instant::now();
+    let mut checked_vpn = false;
     let mut ready = false;
     let mut idle_polls = 0;
     let mut last_state = None;
@@ -1058,7 +1061,9 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
             _ = route.changed() => {
                 idle_polls = 0;
                 rerouted = Some(Instant::now());
-                opening = stream.start_close_to_live.then(|| Opening::new(false));
+                // One that didn't start yet still has to.
+                let held = opening.is_some_and(|x| x.held);
+                opening = stream.start_close_to_live.then(|| Opening::new(held));
                 let (player, active, stream) = (player.clone(), active.clone(), stream.clone());
                 tauri::async_runtime::spawn_blocking(move || reroute(&player, &active, &stream)).await??;
                 continue;
@@ -1110,6 +1115,14 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
         if last_state.as_ref() != Some(&state) {
             player.app.emit_to(WINDOW, STATE_EVENT, &state)?;
             last_state = Some(state);
+        }
+        if !ready && !checked_vpn && started.elapsed() > NOTHING_AFTER {
+            checked_vpn = true;
+            let player = player.clone();
+            if tauri::async_runtime::spawn_blocking(move || renew_vpn(&player)).await? {
+                // `route` tells that it can go on.
+                started = Instant::now();
+            }
         }
         if !ready && started.elapsed() > OPEN_TIMEOUT {
             bail!("The stream did not start within 30 seconds");
@@ -1262,6 +1275,12 @@ fn load(player: &Player, urls: &[String]) -> Result<()> {
             .map_err(|_| anyhow!("Failed to load the stream"))?;
     }
     Ok(())
+}
+
+/// When nothing at all arrived. Not while something else plays or records, as that would be interrupted.
+fn renew_vpn(player: &Player) -> bool {
+    let alone = lock(&ACTIVE).len() == 1 && !scheduled::is_recording();
+    alone && player.number("demuxer-cache-duration").is_none() && vpn::renew()
 }
 
 /// Goes on over the VPN, or without it.

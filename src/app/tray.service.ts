@@ -5,8 +5,9 @@ import { listen } from "@tauri-apps/api/event";
 import { Subject } from "rxjs";
 import { PlayerService } from "./embedded-player/player.service";
 import { SavedService } from "./saved/saved.service";
+import { UpdateService } from "./update.service";
 
-/** The same names as in `build_tray_icon` in src-tauri/src/lib.rs. "open" and "quit" never get here. */
+/** The same names as in `TRAY_MENU` in src-tauri/src/lib.rs, and in src-tauri/src/mac/menu.rs. "open" and "quit" never get here. */
 export type TrayChoice =
   | "home"
   | "live"
@@ -17,7 +18,11 @@ export type TrayChoice =
   | "recordings"
   | "downloads"
   | "refresh"
-  | "settings";
+  | "settings"
+  // Only in the menu at the top of a Mac's screen.
+  | "search"
+  | "shortcuts"
+  | "update";
 
 /** Does what was chosen in the menu of the icon next to the clock. */
 @Injectable({ providedIn: "root" })
@@ -31,6 +36,7 @@ export class TrayService {
     private player: PlayerService,
     private router: Router,
     private saved: SavedService,
+    private update: UpdateService,
     zone: NgZone,
   ) {
     listen<TrayChoice>("tray", ({ payload }) => zone.run(() => this.choose(payload)));
@@ -51,7 +57,8 @@ export class TrayService {
       return;
     }
     if (choice !== "last" && this.player.sessions.length > 0) this.player.setMini(true);
-    if (choice === "settings") {
+    if (choice === "update") this.update.check();
+    if (choice === "settings" || choice === "update") {
       this.router.navigateByUrl("settings");
       return;
     }

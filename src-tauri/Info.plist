@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>To search with your voice. It only listens after you click the microphone.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>To search with your voice. This Mac does that by itself, and nothing you say goes online.</string>
+</dict>
+</plist>

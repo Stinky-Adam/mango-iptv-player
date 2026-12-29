@@ -522,6 +522,16 @@ body:has(.choosing) #page.with-mini-player main {
   }
 }
 
+/* The Mac's own letters, as it doesn't have those of Windows. */
+:root.on-mac {
+  --font: -apple-system, sans-serif;
+  --heading: "Avenir Next", -apple-system, sans-serif;
+}
+
+.on-mac img.broken {
+  visibility: hidden;
+}
+
 /* What only one of the two versions has. See platform.ts. */
 .on-mac .windows-only,
 html:not(.on-mac) .mac-only {

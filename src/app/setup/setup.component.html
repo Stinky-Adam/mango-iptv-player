@@ -25,7 +25,7 @@
     @case ("name") {
       <section>
         <h1>What should I call you?</h1>
-        <p class="intro">Your first name is enough. It's only for saying hello, and stays on this PC.</p>
+        <p class="intro">Your first name is enough. {{ "It's only for saying hello, and stays on this PC." | own }}</p>
         <form autocomplete="off" (ngSubmit)="saveName(firstName)">
           <input
             data-first

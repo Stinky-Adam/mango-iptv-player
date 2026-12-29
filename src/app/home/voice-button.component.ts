@@ -3,20 +3,28 @@ import { Channel as News, invoke } from "@tauri-apps/api/core";
 import { PlayerService } from "../embedded-player/player.service";
 import { ErrorService } from "../error.service";
 import { MediaType } from "../models/mediaType";
+import { ON_MAC } from "../platform";
 
 /** Matches `News` in src-tauri/src/voice/mod.rs */
 type VoiceNews = { kind: "listening" } | { kind: "words"; text: string } | { kind: "level"; level: number };
 /** Matches `Heard` in the same file. */
 type Heard = { kind: "search"; text: string } | { kind: "nothing" | "no_microphone" | "not_installed" };
 
-const PROBLEMS = {
+const WINDOWS_PROBLEMS = {
   nothing: "I didn't hear anything. If you did speak, check which microphone is chosen in Windows, under Settings > System > Sound",
   no_microphone:
     "Windows can't open a microphone. Is one connected? If so, check Settings > Privacy > Microphone in Windows",
   not_installed: "Voice search needs speech recognition, and this PC doesn't have it. You can add it in Windows, under Settings > Time & Language > Speech",
 };
+const MAC_PROBLEMS: typeof WINDOWS_PROBLEMS = {
+  nothing: "I didn't hear anything. If you did speak, check which microphone is chosen in System Settings > Sound > Input",
+  no_microphone:
+    "Your Mac doesn't let the app listen. Look in System Settings > Privacy & Security, and turn on Mango IPTV Player under both Microphone and Speech Recognition",
+  not_installed: "Voice search needs your Mac's speech recognition. Turn on Dictation in System Settings > Keyboard, and try again in a minute",
+};
+const PROBLEMS = ON_MAC ? MAC_PROBLEMS : WINDOWS_PROBLEMS;
 
-/** Fills a search box with what somebody says. Windows does that on this PC, without the internet. */
+/** Fills a search box with what somebody says. The computer does that itself, without the internet. */
 @Component({
   selector: "app-voice-button",
   template: `
