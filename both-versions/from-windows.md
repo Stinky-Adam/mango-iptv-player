@@ -99,3 +99,4 @@ and the VPN on:
 - M28: works, 135 tests pass. One episode, a season and the whole series, from the menu, the button and "Continue watching", and a movie. It fits in the
   smallest window. The Downloads page itself doesn't offer it, but a downloaded episode starts again too when it's reset on the series' page. Two things
   were wrong: see W16 and W17.
+- M26: done. Both files are in `v1.2.1`, built from 85fd275.

@@ -206,13 +206,13 @@ Stages, with the owner's OK after each:
         copy from before: `backup-before-own-guide` in the data folder
   - [x] The owner installed it, and it took the place of the first one on GitHub that day, still as 1.2.0
 
-- [ ] Version 1.2.1 (29 December 2026): M13 to M25 in `both-versions/from-mac.md`: welcome tour, blocks of Home in any order, reminders before the
+- [x] Version 1.2.1 (29 December 2026): M13 to M28 in `both-versions/from-mac.md`: welcome tour, blocks of Home in any order, reminders before the
   start, hiding categories, faster channels, reset progress, age ratings, "Edit info", and several added TV guides
   - [x] Built, tried with made-up channels, and `MangoIPTV.dmg` made. The finished app also opened a database of 1.2.0. The database changes
     (`minutes_before`, `edits` and `added_guides`); a copy from before: `backup-before-1.2.1` in the data folder
   - [x] Merged into Windows and tried there with real channels (29 December 2026): see the end of `both-versions/from-windows.md`
   - [x] Age ratings with the VPN on: the app now gives Wikidata the address of the GitHub page, with the owner's OK (29 December 2026)
-  - [ ] It's a draft on GitHub (`v1.2.1`) until the Windows installer is in it too (M26)
+  - [x] Installed on the owner's PC over 1.2.0 (a copy of the database from before: `data\backup-before-1.2.1`), and on GitHub for both that day (M26)
   - [ ] The owner still has to try it with real channels
 
 Notes for the Mac:

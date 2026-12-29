@@ -30,6 +30,7 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 ## Better
 
 - **Channels open faster.**
+- **Calmer rows on Home.** The ones that move by themselves stop as soon as you move the mouse, and keep your computer less busy.
 - **Orange buttons**, so it's clear what to click.
 
 ## Fixed
@@ -40,13 +41,13 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
 ```
-WINDOWS_SHA256
+4645598fe30d8bedffb5ce6b690b7c6d574ca9e58dc606c8e733f83cc0ccf7f6
 ```
 
 and of `MangoIPTV.dmg`:
 
 ```
-d8831a68e69b2aed66dcaf1bb5a277bdf0f3959781f1a8d55fb02e569f3a8947
+9a9dd634fff1c1a2c763d1b49094da775d459c5e82d3fcbe3d9f0c2be374d4c4
 ```
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
