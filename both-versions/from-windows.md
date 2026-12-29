@@ -27,6 +27,11 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W9, **merge**: questions such as "Delete this recording?" are asked in the app's own style (`confirm.service.ts`, `confirm-modal/`) instead of in a
   Windows box, with a red button. Only the question when quitting from the tray's menu is still the computer's own, as the window can be closed then.
   `memory.service.ts` now knows which pop-up is on top (`addModal`), and the player leaves the keys alone while there is one.
+- W10, **make**: version 1.2.0. On Windows it has W1 to W9, and it's on GitHub since 29 December 2026 without a file for the Mac. For the Mac: merge
+  `main`, check W1 to W9, make `MangoIPTV.dmg` with version 1.2.0 and add it to the release `v1.2.0`. Until then, the two links to the Mac's file in
+  the README go to version 1.1.0, with a line that says so. After that: back to `releases/latest/download/MangoIPTV.dmg`, that line out, and the Mac's
+  part of `release-1.2.0.md` (how to install it, and its SHA-256), like in `release-1.1.0.md`. Its app won't tell people about 1.2.0 before the
+  file is there.
 
 ## Done here, from `from-mac.md`
 

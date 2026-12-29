@@ -152,9 +152,9 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
 - [x] The Mac's changes merged into Windows and checked (29 December 2026). They're in a new installer of 1.1.0, as the owner wanted to keep that number:
       who had the first one isn't told about it. M3 (more in the tray's menu) came later that day
-- [x] After 1.1.0 (29 December 2026, not in an installer yet): W1 to W9 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
+- [x] Version 1.2.0 for Windows (29 December 2026): W1 to W9 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
       menu, a clearer EPG next to a channel, Hidden in the settings, History on Home, and the name "Football Centre"
-- [ ] The next installer needs new pictures on GitHub: the menu on the left and the name "Football Centre" changed (`scripts/demo`)
+- [ ] Version 1.2.0 for the Mac: W10 in `both-versions/from-windows.md`. Until then the README leads to the Mac's 1.1.0
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 ## Mac version (started 29 December 2026)
