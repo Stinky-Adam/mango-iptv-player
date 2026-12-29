@@ -14,12 +14,17 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 
 ## New
 
+- **Add your own TV guide.** Do some channels have no guide? In the settings, under Playlists, you can now add one by link or file (XMLTV,
+  so .xml or .xml.gz). It fills in the channels your provider has nothing for, and works for M3U playlists without a login too.
+  *On Windows for now: the Mac gets this soon.*
 - **Search your settings.** Type what you're looking for at the top of the settings, or press Ctrl + F (Cmd + F on a Mac). It also
   understands other words, such as "language" or "storage".
 - **More in the menu of the mango icon** next to the clock: Search, Shortcuts and Check for Updates.
 
 ## Better
 
+- **Live TV and Favourites open with the TV guide.** Prefer the boxes? Switch at the top right, and the app remembers it. Long channel names
+  are no longer cut off there. *On Windows for now: the Mac gets this soon.*
 - **The Sports Centre is now called Football Centre**, as football is what it shows. Matches count down to the kick-off.
 - **A new look for a programme's pop-up:** the channel's logo, when it starts, how far along it is when it's on now, and bigger buttons.
 - **The guide next to a channel is easier to read.** What's on now has its own box, tomorrow starts with a clear bar, and the bell and
@@ -40,7 +45,7 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
 ```
-3182c975de6cd9e69159ba2363bd48b82646581716db6ed3d3833129843cc5bb
+8d18f13a37716270f3e794401c0348508a93f2fb2b040faec7d1203e25db4109
 ```
 
 and of `MangoIPTV.dmg`:

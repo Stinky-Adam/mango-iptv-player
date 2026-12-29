@@ -155,8 +155,8 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [x] Version 1.2.0 for Windows (29 December 2026): W1 to W9 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
       menu, a clearer EPG next to a channel, Hidden in the settings, History on Home, and the name "Football Centre"
 - [x] Version 1.2.0 for the Mac: W10 in `both-versions/from-windows.md`. On GitHub since 29 December 2026
-- [x] After 1.2.0, not on GitHub yet: W11 to W13 in `both-versions/from-windows.md`: the EPG view first, whole channel names in it, and a TV guide of
-      your own. Before installing this: a copy of the database, as it gets a new table
+- [x] Windows 1.2.0 replaced once more on 29 December 2026, with the same number: W11 to W13 in `both-versions/from-windows.md`: the EPG view first,
+      whole channel names in it, and a TV guide of your own. The database got a new table; a copy from before: `data\backup-before-own-guide`
 - [x] The added TV guide tried with two real ones (epgshare01's UK1 and Freeview-EPG), against the provider's own guide: 291 and 172 of 352 UK
       channel names got one, and of those that could be compared (243 and 158) none was wrong
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below

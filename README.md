@@ -74,6 +74,7 @@
 
 **Finding something**
 - A Home page with your favourites, what you were watching, and what's popular or new in your playlist
+- Add a TV guide of your own, by link or file (XMLTV), for channels that your provider has no guide for
 - One search for channels, movies, series, actors and what's in the TV guide. Click an actor to see what else they're in
 - Voice search: click the microphone and say what you want to watch
 - A Football Centre with your own leagues and favourite teams, and a button that hides the scores
