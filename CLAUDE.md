@@ -129,7 +129,7 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
       and the live scores during a match
 - [x] Version 1.1.0 checked with real channels and put on GitHub (29 December 2026), with the new name, new pictures and patch notes
       (`scripts/github/release-1.1.0.md`)
-- [ ] Version 1.1.0: installing it over a real 1.0.0 hasn't been tried yet
+- [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
 - [ ] Mac version: on hold (28 December 2026), the owner will probably come back to it. See "Mac version" below
 
 ## Mac version (on hold)
@@ -360,7 +360,7 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - The name: some things stay "MangoIPTV" on purpose, or the app would lose its data or old links would break: the data, cache and recording
   folders (`app_dirs.rs`), `MangoIPTV.exe`, `MangoIPTV-setup.exe`, the user agent, and the identifier.
 - To Windows, the new name is another app. So the installer first removes "MangoIPTV" with its own uninstaller (`NSIS_HOOK_PREINSTALL` in
-  `hooks.nsh`), which keeps the playlists and settings. Tested with a stand-in and compiled, but not yet over a real 1.0.0.
+  `hooks.nsh`), which keeps the playlists and settings. Tested over a real 1.0.0.
 - Greeting on Home (`greeting.ts`, `greeting.component`, `home.rs`): it replaces the title "Home". Below it a question, another one each visit
   and every other time about what was watched last. Then at most 3 facts, the most important first, and how old the playlist is.
 - The name in it is `first_name`: null is never asked (then Home asks), empty is "no name". It's asked in the setup, and can be changed in the
