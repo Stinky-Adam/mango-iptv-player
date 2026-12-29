@@ -272,7 +272,7 @@ Notes for the Mac:
 - The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that. Made-up football
   comes from `sports.js`, so no real clubs are in them.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
-  with that name, as the download button on the page points to it.
+  with that name, as the download button on the page points to it. The Mac's is `MangoIPTV.dmg`: every new version needs both files.
 - Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv-player`, as it may otherwise pick
   the original project. Upload the installer to a draft first, and only then publish it. Ask the owner before every upload.
 
