@@ -91,6 +91,11 @@ export class GuideService {
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
+/** Such as 28 December. */
+const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
+
+export const formatDate = (seconds: number) => DATE.format(seconds * 1000);
+
 export const formatClock = (seconds: number) => TIME.format(seconds * 1000);
 
 /** Such as 11am or 9:30pm. */
@@ -114,9 +119,13 @@ export function formatLength(seconds: number): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function formatDay(seconds: number): string {
+/** Such as Sat 26 Dec, for where little fits. */
+export const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+export function formatDay(seconds: number, format = DAY): string {
   const day = new Date(seconds * 1000).toDateString();
   if (day === new Date().toDateString()) return "Today";
   if (day === new Date(Date.now() + 86_400_000).toDateString()) return "Tomorrow";
-  return DAY.format(seconds * 1000);
+  if (day === new Date(Date.now() - 86_400_000).toDateString()) return "Yesterday";
+  return format.format(seconds * 1000);
 }

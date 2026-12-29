@@ -4,9 +4,10 @@ import { ChannelActionsService } from "../channel-actions.service";
 import { PlayerService } from "../embedded-player/player.service";
 import { ErrorService } from "../error.service";
 import { formatClock, formatDay, formatLength } from "../guide/guide.service";
+import { Scheduled, ScheduleService } from "../guide/schedule.service";
 import { Channel } from "../models/channel";
 import { MediaType } from "../models/mediaType";
-import { smallImage } from "../names";
+import { describeChannel, smallImage } from "../names";
 import { ProgressService } from "../progress.service";
 import { formatSize, SavedFile, SavedPage, SavedService } from "./saved.service";
 
@@ -31,10 +32,11 @@ export class SavedFilesComponent {
   /** The recording that gets another name. */
   renaming?: { id: number; name: string };
   private groups: Group[] = [];
-  private from?: { files: SavedFile[]; page: SavedPage };
+  private from?: { files: SavedFile[]; page: SavedPage; scheduled: Scheduled[] };
 
   constructor(
     public saved: SavedService,
+    public schedule: ScheduleService,
     public actions: ChannelActionsService,
     private player: PlayerService,
     private error: ErrorService,
@@ -49,10 +51,13 @@ export class SavedFilesComponent {
   /** What is still downloading comes first, then the newest. */
   getGroups(): Group[] {
     const { files } = this.saved;
-    if (this.from?.files === files && this.from.page === this.page) return this.groups;
-    this.from = { files, page: this.page };
+    const { items: scheduled } = this.schedule;
+    if (this.from?.files === files && this.from.page === this.page && this.from.scheduled === scheduled) return this.groups;
+    this.from = { files, page: this.page, scheduled };
+    // Those are at the top.
+    const busy = new Set(scheduled.map((x) => x.path));
     const groups = new Map<string, Group>();
-    for (const file of files.filter((x) => x.recording === (this.page === "recordings"))) {
+    for (const file of files.filter((x) => x.recording === (this.page === "recordings") && !busy.has(x.path))) {
       const key = file.show ? `${file.show}|${file.season}` : String(file.id);
       const season = file.season === 0 ? "Specials" : `Season ${file.season}`;
       const group = groups.get(key) ?? { key, title: file.show ? `${file.show} – ${season}` : undefined, files: [] };
@@ -84,7 +89,7 @@ export class SavedFilesComponent {
     return `${all} ${all === 1 ? "episode" : "episodes"} · ${size}`;
   }
 
-  getImage(file: SavedFile): string | undefined {
+  getImage(file: SavedFile | Scheduled): string | undefined {
     return smallImage(file.image ?? undefined);
   }
 
@@ -96,6 +101,14 @@ export class SavedFilesComponent {
     if (file.waiting) return this.describeProgress(file);
     const watched = this.progress.describe(this.toChannel(file));
     return `${formatDay(file.created)} ${formatClock(file.created)} · ${formatSize(file.size)}${watched && ` · ${watched}`}`;
+  }
+
+  describeScheduled({ channel_name, start, stop, problem, path, opening }: Scheduled): string {
+    const channel = describeChannel(channel_name).title;
+    const time = `${formatDay(start)} ${formatClock(start)} to ${formatClock(stop)} · ${channel}`;
+    if (problem) return `${problem} · ${time}`;
+    if (opening) return `Opening the channel · ${time}`;
+    return path ? `Recording now until ${formatClock(stop)} · ${channel}` : time;
   }
 
   private describeProgress(file: SavedFile): string {

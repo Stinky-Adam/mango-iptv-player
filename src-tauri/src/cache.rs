@@ -28,6 +28,10 @@ static GUIDE: LazyLock<Result<Conns>> = LazyLock::new(|| {
            source_id INTEGER, name TEXT, stream_id INTEGER, guide_id TEXT, archive INTEGER,
            UNIQUE (source_id, name, guide_id)
          );
+         CREATE TABLE IF NOT EXISTS catch_up (
+           source_id INTEGER, stream_id INTEGER, days INTEGER,
+           PRIMARY KEY (source_id, stream_id)
+         );
          CREATE TABLE IF NOT EXISTS guide_updates (source_id INTEGER PRIMARY KEY, updated INTEGER);",
     )
 });

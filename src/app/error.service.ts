@@ -5,6 +5,8 @@ import { ErrorModalComponent } from "./error-modal/error-modal.component";
 import { take } from "rxjs";
 import { publicDir } from "@tauri-apps/api/path";
 
+const WITH_BUTTON = { toastClass: "ngx-toastr with-button", timeOut: 10000 };
+
 @Injectable({
   providedIn: "root",
 })
@@ -33,8 +35,8 @@ export class ErrorService {
     modalRef.componentInstance.error = error;
   }
 
-  public info(message: string) {
-    this.toastr.info(message);
+  public info(message: string, timeOut?: number) {
+    this.toastr.info(message, undefined, timeOut ? { timeOut } : undefined);
   }
 
   /** Takes away the messages, which can cover buttons. */
@@ -48,7 +50,10 @@ export class ErrorService {
 
   /** A message with a button under it. Clicking anywhere on it works too. */
   public successWithButton(message: string, button: string, onClick: () => void) {
-    const options = { toastClass: "ngx-toastr with-button", timeOut: 10000 };
-    this.toastr.success(button, message, options).onTap.pipe(take(1)).subscribe(onClick);
+    this.toastr.success(button, message, WITH_BUTTON).onTap.pipe(take(1)).subscribe(onClick);
+  }
+
+  public problemWithButton(message: string, button: string, onClick: () => void) {
+    this.toastr.error(button, message, WITH_BUTTON).onTap.pipe(take(1)).subscribe(onClick);
   }
 }

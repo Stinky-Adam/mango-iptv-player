@@ -6,10 +6,18 @@
   </div>
 }
 
+@if (shows("greeting")) {
+  <app-greeting [suggestion]="suggestion" (askName)="askName()"></app-greeting>
+}
+
+@if (shows("sports")) {
+  <app-sports-button></app-sports-button>
+}
+
 @if (shows("continue")) {
   <app-continue-row
     [sourceIds]="sourceIds"
-    (loaded)="continueLoaded = true"
+    (loaded)="continueLoaded = true; suggestion = $event"
     (open)="open.emit($event)"
     (menu)="menu.emit($event)"
   ></app-continue-row>
@@ -34,7 +42,7 @@
     </app-scroll-row>
   }
   @if (recent.length > 0) {
-    <app-scroll-row name="Recent channels" icon="history" link="See all" (follow)="seeAll.emit(viewMode.History)">
+    <app-scroll-row name="Recently watched channels" icon="history" link="See all" (follow)="seeAll.emit(viewMode.History)">
       @for (channel of recent; track channel.id) {
         <app-channel-tile
           [channel]="channel"

@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, ViewChild } from "@angular/core";
 import { debounceTime, distinctUntilChanged, fromEvent, map, Subscription } from "rxjs";
-import { completeSettings, HOME_ROWS, HomeRow, LAST_PAGE, setHomeRow, Settings, showsHomeRow } from "../models/settings";
+import { completeSettings, HOME_ROWS, HomeRow, MAX_NAME, LAST_PAGE, setHomeRow, Settings, showsHomeRow } from "../models/settings";
 import { BackupService } from "../backup.service";
 import { LANGUAGES } from "../languages";
 import { SECTIONS } from "../sidebar/sidebar.component";
@@ -16,6 +16,7 @@ import { ViewMode } from "../models/viewMode";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import { ConfirmDeleteModalComponent } from "../confirm-delete-modal/confirm-delete-modal.component";
 import { RefreshService } from "../refresh/refresh.service";
+import { UpdateService } from "../update.service";
 import { VpnService } from "../vpn/vpn.service";
 import { getPage } from "../utils";
 import { applyZoom, ZOOMS } from "../zoom";
@@ -36,6 +37,7 @@ export class SettingsComponent {
   volumes = [25, 50, 75, 100];
   sections = SECTIONS;
   homeRows = HOME_ROWS;
+  readonly maxName = MAX_NAME;
   private saved: Promise<unknown> = Promise.resolve();
   sources: Source[] = [];
   expiries: Record<number, number> = {};
@@ -51,6 +53,7 @@ export class SettingsComponent {
     private error: ErrorService,
     public backup: BackupService,
     public vpn: VpnService,
+    public update: UpdateService,
   ) { }
 
   _getSortTypeText(sortType: SortType) {
@@ -252,7 +255,7 @@ export class SettingsComponent {
 
   async clearHistory() {
     const sure = await ask("This empties your history, and forgets how far you got in movies and episodes. It can't be undone.", {
-      title: "MangoIPTV",
+      title: "Mango IPTV Player",
       kind: "warning",
       okLabel: "Clear history",
       cancelLabel: "Keep it",

@@ -6,6 +6,7 @@ use std::{
 
 use crate::log::log;
 use crate::sort_type;
+use crate::versions::LiveChannel;
 use crate::types::{
     ChannelPreserve, CustomChannel, CustomChannelExtraData, EPGNotify, ExportedGroup, Group,
     IdName, Season,
@@ -293,6 +294,23 @@ fn apply_migrations() -> Result<()> {
             r#"
               ALTER TABLE channels ADD COLUMN added integer;
               CREATE INDEX channels_added ON channels(media_type, added) WHERE added IS NOT NULL;
+            "#,
+        ),
+        // Programmes to record later (scheduled.rs).
+        M::up(
+            r#"
+              CREATE TABLE scheduled (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source_id INTEGER NOT NULL,
+                channel_name TEXT NOT NULL,
+                stream_id INTEGER,
+                image TEXT,
+                title TEXT NOT NULL,
+                start INTEGER NOT NULL,
+                stop INTEGER NOT NULL,
+                begun INTEGER NOT NULL DEFAULT 0,
+                problem TEXT
+              );
             "#,
         ),
     ]);
@@ -1012,6 +1030,41 @@ pub fn get_group_name(id: i64) -> Result<Option<String>> {
     Ok(query.query_row([id], |row| row.get(0)).optional()?)
 }
 
+/// Every live channel that isn't hidden, also not by its category, or in a playlist that is turned off. With its playlist.
+pub fn get_live_names() -> Result<Vec<(i64, i64, String)>> {
+    let names = get_conn()?
+        .prepare(
+            "SELECT id, source_id, name FROM channels
+             WHERE media_type = ? AND hidden = 0 AND url IS NOT NULL
+               AND source_id IN (SELECT id FROM sources WHERE enabled = 1)
+               AND (group_id IS NULL OR group_id NOT IN (SELECT id FROM groups WHERE hidden = 1))",
+        )?
+        .query_map([media_type::LIVESTREAM], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(names)
+}
+
+/// The same ones, with their category.
+pub fn get_live_channels() -> Result<Vec<LiveChannel>> {
+    let channels = get_conn()?
+        .prepare(
+            "SELECT c.id, c.source_id, c.name, g.name, c.tv_archive FROM channels c LEFT JOIN groups g ON g.id = c.group_id
+             WHERE c.media_type = ? AND c.hidden = 0 AND c.url IS NOT NULL AND coalesce(g.hidden, 0) = 0
+               AND c.source_id IN (SELECT id FROM sources WHERE enabled = 1)",
+        )?
+        .query_map([media_type::LIVESTREAM], |row| {
+            Ok(LiveChannel {
+                id: row.get(0)?,
+                source_id: row.get(1)?,
+                name: row.get(2)?,
+                group: row.get(3)?,
+                archive: row.get::<_, Option<bool>>(4)?.unwrap_or(false),
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(channels)
+}
+
 /// Every film and show that isn't hidden or in a playlist that is turned off, with its kind.
 pub fn get_film_names() -> Result<Vec<(i64, String, u8)>> {
     let names = get_conn()?
@@ -1039,6 +1092,33 @@ pub fn get_last_added(media_type: u8, limit: usize) -> Result<Vec<Channel>> {
         .query_map(params![media_type, chrono::Utc::now().timestamp(), limit as i64], row_to_channel)?
         .collect::<rusqlite::Result<_>>()?;
     Ok(channels)
+}
+
+/// Leaves out the same as `get_last_added`.
+pub fn get_names_added(media_type: u8, since: i64) -> Result<Vec<String>> {
+    let names = get_conn()?
+        .prepare(
+            "SELECT name FROM channels
+             WHERE media_type = ? AND added BETWEEN ? AND ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL
+               AND source_id IN (SELECT id FROM sources WHERE enabled = 1)
+               AND (group_id IS NULL OR group_id NOT IN (SELECT id FROM groups WHERE hidden = 1))",
+        )?
+        .query_map(params![media_type, since, chrono::Utc::now().timestamp()], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(names)
+}
+
+/// For voice search. Not the episodes, as those are only listed on the page of their show.
+pub fn get_all_names(media_types: &[u8]) -> Result<Vec<String>> {
+    let names = get_conn()?
+        .prepare(&format!(
+            "SELECT DISTINCT name FROM channels
+             WHERE media_type IN ({}) AND series_id IS NULL AND hidden = 0 AND source_id IN (SELECT id FROM sources WHERE enabled = 1)",
+            generate_placeholders(media_types.len())
+        ))?
+        .query_map(params_from_iter(media_types), |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(names)
 }
 
 pub fn get_channels_by_ids(ids: &[i64]) -> Result<Vec<Channel>> {
@@ -1391,6 +1471,7 @@ pub fn delete_source(id: i64) -> Result<()> {
     do_tx(|tx| {
         wipe(tx, id)?;
         tx.execute("DELETE FROM progress WHERE source_id = ?", [id])?;
+        tx.execute("DELETE FROM scheduled WHERE source_id = ?", [id])?;
         if tx.execute("DELETE FROM sources WHERE id = ?", [id])? != 1 {
             return Err(anyhow!("No sources were deleted"));
         }

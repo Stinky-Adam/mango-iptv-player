@@ -1,4 +1,4 @@
-MangoIPTV comes with these programs, unchanged. Thank you to the people who make them.
+Mango IPTV Player comes with these programs, unchanged. Thank you to the people who make them.
 
 mpv.exe (GPL version 3, see GPL-3.txt)
   Made from https://github.com/mpv-player/mpv, commit ec8b33a694

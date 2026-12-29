@@ -1,11 +1,11 @@
-# MangoIPTV 1.0.0
+# Mango IPTV Player 1.0.0
 
 The first version. Live TV, movies and series in one app for Windows 10 and 11 (64-bit).
 
 **To install:** download `MangoIPTV-setup.exe` below and open it. Windows may say it "protected your PC", because this
 free app has no paid certificate. Click **More info**, then **Run anyway**.
 
-Everything it needs comes with it. You add the playlist of your own provider: MangoIPTV doesn't come with any channels.
+Everything it needs comes with it. You add the playlist of your own provider: Mango IPTV Player doesn't come with any channels.
 
 **What's in it**
 
@@ -24,6 +24,6 @@ Everything it needs comes with it. You add the playlist of your own provider: Ma
 51b8ad105d495099028f4784678fa35144340fc03e00e21b09f920db26e299f4
 ```
 
-Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with MangoIPTV
+Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
 to Fred TV. The programs that come with it are listed in
 [THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv/blob/main/src-tauri/installer/THIRD-PARTY.txt).

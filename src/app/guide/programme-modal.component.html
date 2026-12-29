@@ -19,13 +19,38 @@
   } @else {
     <p class="none">Your provider has no description for this one.</p>
   }
+  @if (isOver && !catchUp.canPlay(channel, programme)) {
+    <p class="none over">{{ catchUp.find(channel) ? "Your provider doesn't keep programmes this long." : "This channel has no catch-up, so it can't be played again." }}</p>
+  } @else if (catchUp.canPlay(channel, programme) && catchUp.isRefused(channel)) {
+    <p class="none over">Your provider lists catch-up for this channel, but refused to play it the last time. You can still try.</p>
+  }
 </div>
 <div class="modal-footer">
+  @if (isOver && catchUp.canPlay(channel, programme)) {
+    <button class="btn btn-secondary" [disabled]="catchUp.getDownload(channel, programme)" (click)="catchUp.download(channel, programme)">
+      <app-icon name="download"></app-icon>{{ catchUp.getDownload(channel, programme) ? "In your downloads" : "Download" }}
+    </button>
+  }
+  @if (catchUp.canPlay(channel, programme)) {
+    <button class="btn" [class.btn-primary]="isOver" [class.btn-secondary]="isOn" (click)="playFromStart()">
+      <app-icon name="history"></app-icon>Play from the start
+    </button>
+  }
   @if (isOn) {
     <button class="btn btn-primary" (click)="watch()"><app-icon name="play"></app-icon>Watch</button>
   } @else if (!isOver) {
     <button class="btn btn-secondary" [disabled]="!reminders.possible" [title]="reminders.getHint(channel, programme)" (click)="reminders.toggle(channel, programme)">
       <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>{{ reminders.has(channel, programme) ? "Remove reminder" : "Remind me" }}
+    </button>
+  }
+  @if (!isOver) {
+    <button class="btn btn-secondary" [title]="schedule.getHint(channel, programme)" (click)="schedule.toggle(channel, programme)">
+      <app-icon class="dot" name="record"></app-icon>
+      @if (schedule.find(channel, programme); as item) {
+        {{ item.path ? "Stop recording" : "Don't record" }}
+      } @else {
+        Record this
+      }
     </button>
   }
 </div>

@@ -619,7 +619,7 @@ async fn keep_openvpn_connected(shared: &Shared, config: &openvpn::Config, login
                         if end.ready {
                             "The VPN stopped answering. Trying again"
                         } else if end.heard {
-                            "The VPN server answers, but doesn't let MangoIPTV in. Trying again"
+                            "The VPN server answers, but doesn't let Mango IPTV Player in. Trying again"
                         } else {
                             "The VPN server isn't answering. Trying again. If this keeps happening, download a new file from your VPN provider"
                         },

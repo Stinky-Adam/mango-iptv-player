@@ -1,6 +1,7 @@
 const VOLUME_KEY = "playerVolume";
 const MUTED_KEY = "playerMuted";
 const OPTIONS_KEY = "playerOptions";
+const MINI_KEY = "miniPlayerWidth";
 
 export type Shape = "original" | "fill" | "stretch";
 export type SubtitleColour = "white" | "yellow" | "green" | "blue";
@@ -125,6 +126,16 @@ export function savedVolume(): number | undefined {
 
 export function savedMuted(): boolean {
   return localStorage.getItem(MUTED_KEY) === "true";
+}
+
+/** The width of the mini player, if the user changed that. */
+export function savedMiniWidth(): number | undefined {
+  return Number(localStorage.getItem(MINI_KEY)) || undefined;
+}
+
+export function saveMiniWidth(width?: number) {
+  if (width === undefined) localStorage.removeItem(MINI_KEY);
+  else localStorage.setItem(MINI_KEY, String(width));
 }
 
 export function saveSound(volume: number, muted: boolean) {

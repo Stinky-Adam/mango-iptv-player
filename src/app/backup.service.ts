@@ -6,7 +6,7 @@ import { MemoryService } from "./memory.service";
 import { getDateFormatted } from "./utils";
 
 const EXTENSION = "mangobackup";
-const FILTERS = [{ name: "MangoIPTV backup", extensions: [EXTENSION] }];
+const FILTERS = [{ name: "Mango IPTV Player backup", extensions: [EXTENSION] }];
 
 /** Keeps everything the app knows in one file. */
 @Injectable({ providedIn: "root" })
@@ -19,7 +19,7 @@ export class BackupService {
   async create() {
     const path = await save({
       title: "Save a backup",
-      defaultPath: `MangoIPTV_${getDateFormatted()}.${EXTENSION}`,
+      defaultPath: `Mango IPTV Player ${getDateFormatted()}.${EXTENSION}`,
       filters: FILTERS,
     });
     if (!path) return;
@@ -33,7 +33,7 @@ export class BackupService {
     if (!path) return;
     const sure = await ask(
       "This replaces your playlists, favourites, history and settings with the ones in the backup. The app then starts again.",
-      { title: "MangoIPTV", kind: "warning", okLabel: "Use this backup", cancelLabel: "Cancel" },
+      { title: "Mango IPTV Player", kind: "warning", okLabel: "Use this backup", cancelLabel: "Cancel" },
     );
     if (!sure) return;
     try {

@@ -1,0 +1,310 @@
+<!doctype html>
+<!-- The buttons of Picture in Picture (src-tauri/src/pip.rs). The video is behind this page, and the app's own page does what they ask. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Picture in Picture</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        color: #fff;
+        background: transparent;
+        font: 600 13px/1.3 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+        user-select: none;
+      }
+      #surface {
+        position: fixed;
+        inset: 0;
+        cursor: move;
+        touch-action: none;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+      }
+      .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 6px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s;
+      }
+      .shown .bar,
+      .bar:has(:focus-visible) {
+        opacity: 1;
+      }
+      .top {
+        top: 0;
+        background: linear-gradient(rgba(0, 0, 0, 0.7), transparent);
+      }
+      .bottom {
+        bottom: 0;
+        justify-content: center;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+      }
+      #title {
+        flex: 1;
+        min-width: 0;
+        padding: 0 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      button {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        border-radius: 9px;
+        color: inherit;
+        background: none;
+        outline-offset: -2px;
+      }
+      .shown button {
+        pointer-events: auto;
+      }
+      button:hover {
+        background: rgba(255, 255, 255, 0.18);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .full {
+        fill: currentColor;
+        stroke: none;
+      }
+      text {
+        font: 700 8px "Segoe UI", sans-serif;
+        text-anchor: middle;
+      }
+      #message {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        max-width: 90%;
+        padding: 6px 12px;
+        border-radius: 9px;
+        background: rgba(23, 19, 23, 0.85);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+      #recording {
+        position: fixed;
+        right: 12px;
+        bottom: 12px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ff5147;
+        pointer-events: none;
+      }
+      .corner {
+        position: fixed;
+        z-index: 1;
+        width: 14px;
+        height: 14px;
+        touch-action: none;
+      }
+      .corner::after {
+        position: absolute;
+        inset: 3px;
+        border: 0 solid #f5a13d;
+        content: "";
+        opacity: 0;
+      }
+      .shown .corner::after {
+        opacity: 1;
+      }
+      .top-left {
+        top: 0;
+        left: 0;
+        cursor: nwse-resize;
+      }
+      .top-left::after {
+        border-width: 2px 0 0 2px;
+      }
+      .top-right {
+        top: 0;
+        right: 0;
+        cursor: nesw-resize;
+      }
+      .top-right::after {
+        border-width: 2px 2px 0 0;
+      }
+      .bottom-left {
+        bottom: 0;
+        left: 0;
+        cursor: nesw-resize;
+      }
+      .bottom-left::after {
+        border-width: 0 0 2px 2px;
+      }
+      .bottom-right {
+        right: 0;
+        bottom: 0;
+        cursor: nwse-resize;
+      }
+      .bottom-right::after {
+        border-width: 0 2px 2px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="surface" title="Drag to move. Double-click to go back to the app"></div>
+    <div id="message" hidden></div>
+    <div id="recording" title="Recording" hidden></div>
+    <div class="bar top">
+      <button data-action="back" title="Back to the app" aria-label="Back to the app">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+      </button>
+      <span id="title"></span>
+      <button data-action="close" title="Close" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M5.500 5.500l13 13M18.500 5.500l-13 13" /></svg>
+      </button>
+    </div>
+    <div class="bar bottom" id="controls" hidden>
+      <button data-action="rewind" title="Back 10 seconds" aria-label="Back 10 seconds">
+        <svg class="full" viewBox="0 0 24 24"><path d="M12 4V0L6.5 5.5 12 11V7a7 7 0 1 1-7 7H2a10 10 0 1 0 10-10z" /><text x="12" y="16.8">10</text></svg>
+      </button>
+      <button id="pause">
+        <svg class="full" viewBox="0 0 24 24"><path /></svg>
+      </button>
+      <button data-action="forward" title="Forward 10 seconds" aria-label="Forward 10 seconds">
+        <svg class="full" viewBox="0 0 24 24"><path transform="matrix(-1 0 0 1 24 0)" d="M12 4V0L6.5 5.5 12 11V7a7 7 0 1 1-7 7H2a10 10 0 1 0 10-10z" /><text x="12" y="16.8">10</text></svg>
+      </button>
+      <button id="mute">
+        <svg viewBox="0 0 24 24"><path /></svg>
+      </button>
+    </div>
+    <i class="corner top-left"></i>
+    <i class="corner top-right" data-right></i>
+    <i class="corner bottom-left" data-bottom></i>
+    <i class="corner bottom-right" data-right data-bottom></i>
+    <script>
+      const PLAY = "M8 5.200v13.600a.700.700 0 0 0 1.100.600l10.300-6.800a.700.700 0 0 0 0-1.200L9.100 4.600A.700.700 0 0 0 8 5.200z";
+      const PAUSE = "M6.500 5h3.700v14H6.500zM13.800 5h3.700v14h-3.700z";
+      const SOUND = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11";
+      const SILENCE = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5";
+      const HIDE_AFTER_MS = 2500;
+      /** Less than this is a click. */
+      const DRAG_AFTER = 4;
+
+      const { invoke } = window.__TAURI_INTERNALS__;
+      const get = (id) => document.getElementById(id);
+      const use = (action) => invoke("use_pip", { action });
+
+      /** Matches `PipState` in src/app/embedded-player/player.service.ts */
+      window.update = (state) => {
+        if (!state) return;
+        const label = (button, path, name, action) => {
+          button.querySelector("path").setAttribute("d", path);
+          button.title = name;
+          button.setAttribute("aria-label", name);
+          button.dataset.action = action;
+        };
+        get("title").textContent = state.title;
+        get("message").textContent = state.message ?? "";
+        get("message").hidden = !state.message;
+        get("recording").hidden = !state.recording;
+        get("controls").hidden = !state.ready;
+        document.querySelector("[data-action=rewind]").hidden = !state.canGoBack;
+        document.querySelector("[data-action=forward]").hidden = !state.canGoForward;
+        label(get("pause"), state.paused ? PLAY : PAUSE, state.paused ? "Play" : "Pause", state.paused ? "play" : "pause");
+        label(get("mute"), state.muted ? SILENCE : SOUND, state.muted ? "Turn the sound on" : "Mute", state.muted ? "unmute" : "mute");
+      };
+      invoke("get_pip").then(window.update);
+
+      document.addEventListener("click", (event) => {
+        const action = event.target.closest?.("[data-action]")?.dataset.action;
+        if (action) use(action);
+      });
+      document.addEventListener("contextmenu", (event) => event.preventDefault());
+
+      let timer;
+      const hide = () => document.body.classList.remove("shown");
+      document.addEventListener("pointermove", () => {
+        clearTimeout(timer);
+        document.body.classList.add("shown");
+        timer = setTimeout(hide, HIDE_AFTER_MS);
+      });
+      document.documentElement.addEventListener("mouseleave", hide);
+
+      const surface = get("surface");
+      surface.addEventListener("dblclick", () => use("back"));
+      surface.addEventListener("pointerdown", (down) => {
+        if (down.button !== 0) return;
+        const move = (event) => {
+          if (Math.hypot(event.screenX - down.screenX, event.screenY - down.screenY) < DRAG_AFTER) return;
+          end();
+          // From here on Windows moves it along with the mouse.
+          invoke("drag_pip");
+        };
+        const end = () => {
+          surface.removeEventListener("pointermove", move);
+          surface.removeEventListener("pointerup", end);
+        };
+        surface.addEventListener("pointermove", move);
+        surface.addEventListener("pointerup", end);
+      });
+
+      for (const corner of document.querySelectorAll(".corner")) {
+        const right = "right" in corner.dataset;
+        const bottom = "bottom" in corner.dataset;
+        corner.title = "Drag to resize";
+        corner.addEventListener("pointerdown", (down) => {
+          if (down.button !== 0) return;
+          const before = innerWidth;
+          let wanted;
+          let busy = false;
+          const resize = async () => {
+            if (busy) return;
+            busy = true;
+            // Only the newest size matters.
+            while (wanted !== undefined) {
+              const width = wanted;
+              wanted = undefined;
+              await invoke("resize_pip", { width, right, bottom }).catch(() => undefined);
+            }
+            busy = false;
+          };
+          const move = (event) => {
+            const wider = (event.screenX - down.screenX) * (right ? 1 : -1);
+            const taller = ((event.screenY - down.screenY) * (bottom ? 1 : -1) * 16) / 9;
+            wanted = (before + (Math.abs(wider) > Math.abs(taller) ? wider : taller)) * devicePixelRatio;
+            resize();
+          };
+          const end = () => {
+            corner.removeEventListener("pointermove", move);
+            corner.removeEventListener("pointerup", end);
+            corner.removeEventListener("pointercancel", end);
+          };
+          corner.setPointerCapture(down.pointerId);
+          corner.addEventListener("pointermove", move);
+          corner.addEventListener("pointerup", end);
+          corner.addEventListener("pointercancel", end);
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -66,8 +66,6 @@ export interface NowPlaying {
 }
 
 export interface Schedule {
-  /** Whether the provider keeps what was on earlier. */
-  archive: boolean;
   programmes: Programme[];
 }
 

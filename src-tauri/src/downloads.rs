@@ -267,7 +267,7 @@ async fn get_size(file: &Path) -> u64 {
     tokio::fs::metadata(file).await.map_or(0, |x| x.len())
 }
 
-fn get_client(own: Option<&ChannelHttpHeaders>, source: &Source) -> Result<Client> {
+pub(crate) fn get_client(own: Option<&ChannelHttpHeaders>, source: &Source) -> Result<Client> {
     let mut headers = HeaderMap::new();
     if let Some(origin) = own.and_then(|x| x.http_origin.as_ref()) {
         headers.insert("Origin", HeaderValue::from_str(origin)?);

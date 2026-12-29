@@ -44,7 +44,7 @@ export interface VpnStatus {
   connected_for: number | null;
   /** Where the rest of the PC seems to be. */
   direct: VpnLocation | null;
-  /** Where MangoIPTV seems to be. */
+  /** Where Mango IPTV Player seems to be. */
   through: VpnLocation | null;
 }
 

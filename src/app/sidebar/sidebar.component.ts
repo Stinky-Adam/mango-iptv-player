@@ -7,6 +7,7 @@ import { Category } from "../models/library";
 import { MediaType } from "../models/mediaType";
 import { ViewMode } from "../models/viewMode";
 import { CategoryGroup, groupCategories } from "../names";
+import { UpdateService } from "../update.service";
 import { VpnService } from "../vpn/vpn.service";
 import { SavedPage, SavedService } from "../saved/saved.service";
 
@@ -64,6 +65,7 @@ export class SidebarComponent {
     public router: Router,
     public saved: SavedService,
     public vpn: VpnService,
+    public update: UpdateService,
     private actions: ChannelActionsService,
     private element: ElementRef<HTMLElement>,
   ) {}

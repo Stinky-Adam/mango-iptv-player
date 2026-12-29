@@ -38,6 +38,12 @@
   pointer-events: none;
 }
 
+.message span {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .message i {
   flex-shrink: 0;
   width: 1.1rem;
@@ -48,8 +54,8 @@
   animation: turn 0.8s linear infinite;
 }
 
-/* What to do when the speaker can't reach this PC */
-.message.blocked {
+/* When there is something to do about it */
+.message.with-button {
   z-index: 1;
   flex-direction: column;
   gap: 0.5rem;
@@ -59,17 +65,11 @@
   pointer-events: auto;
 }
 
-.blocked span {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.blocked small {
+.with-button small {
   color: rgba(255, 255, 255, 0.72);
 }
 
-.blocked button {
+.with-button button {
   padding: 0.35rem 0.9rem;
   border: 0;
   border-radius: 8px;
@@ -458,8 +458,8 @@
 }
 
 /* Too much for the corner */
-.mini .blocked small,
-.mini .blocked button {
+.mini .with-button small,
+.mini .with-button button {
   display: none;
 }
 

@@ -3,9 +3,10 @@ use anyhow::Context;
 use anyhow::Error;
 
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tokio::sync::Mutex;
 use types::{
-    AppState, Channel, CustomChannel, CustomChannelExtraData, EPG, EPGNotify, Filters, Group,
+    AppState, Channel, CustomChannel, CustomChannelExtraData, EPGNotify, Filters, Group,
     IdName, NetworkInfo, Settings, Source,
 };
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -30,31 +31,39 @@ pub mod embedded;
 pub mod epg;
 pub mod explorer;
 pub mod guide;
+pub mod home;
+pub mod versions;
+pub mod catch_up;
 pub mod library;
 pub mod log;
 pub mod m3u;
 pub mod media_type;
 pub mod mpv;
 pub mod pictures;
+pub mod pip;
 pub mod popular;
 pub mod progress;
 pub mod refresh;
 pub mod restream;
 pub mod saved;
+pub mod scheduled;
 pub mod settings;
 pub mod setup;
 pub mod share;
 pub mod skips;
 pub mod speaker;
+pub mod sports;
 pub mod sort_type;
 pub mod source_type;
 pub mod sql;
 pub mod titles;
 pub mod trim;
 pub mod types;
+pub mod update;
 pub mod utils;
 pub mod video_area;
 pub mod view_type;
+pub mod voice;
 pub mod vpn;
 pub mod window_place;
 pub mod xtream;
@@ -96,6 +105,13 @@ pub fn run() {
             rename_recording,
             find_youtube,
             place_embedded,
+            open_pip,
+            close_pip,
+            update_pip,
+            get_pip,
+            use_pip,
+            drag_pip,
+            resize_pip,
             next_embedded,
             stop_embedded,
             record_embedded,
@@ -152,7 +168,11 @@ pub fn run() {
             import,
             channel_exists,
             update_source,
-            get_epg,
+            get_catch_up_channels,
+            get_past_programmes,
+            get_catch_up_address,
+            find_catch_up_way,
+            get_channel_versions,
             add_epg,
             remove_epg,
             get_epg_ids,
@@ -172,6 +192,9 @@ pub fn run() {
             hide_group,
             remove_from_history,
             get_expiry,
+            get_home_news,
+            listen,
+            stop_listening,
             organise_library,
             get_categories,
             get_totals,
@@ -192,6 +215,16 @@ pub fn run() {
             get_rating,
             get_picture,
             refresh_guide,
+            search_guide,
+            get_sports,
+            get_match_channels,
+            get_match_details,
+            get_sports_tables,
+            get_sports_leaders,
+            get_scheduled,
+            add_scheduled,
+            cancel_scheduled,
+            find_update,
             get_now_playing,
             get_schedule,
             get_timeline,
@@ -218,6 +251,7 @@ pub fn run() {
             // First, as the rest may use the internet.
             vpn::start(app.handle().clone());
             downloads::start(app.handle().clone());
+            scheduled::start(app.handle().clone());
             open_page(app)?;
             #[cfg(windows)]
             set_window_icons(app)?;
@@ -225,16 +259,36 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|_window, event| {
+            if _window.label() == pip::LABEL {
+                match event {
+                    tauri::WindowEvent::Resized(_) => video_area::window_resized(_window),
+                    // Alt and F4, for example.
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        _ = pip::act(_window.app_handle(), "close");
+                    }
+                    _ => {}
+                }
+                return;
+            }
             window_place::window_event(_window.app_handle(), event);
             explorer::window_event(_window, event);
             match event {
-                tauri::WindowEvent::Resized(_) => video_area::window_resized(_window),
+                tauri::WindowEvent::Resized(_) => {
+                    video_area::window_resized(_window);
+                    pip::main_resized(_window);
+                }
+                tauri::WindowEvent::CloseRequested { api, .. } if !*ENABLE_TRAY_ICON && scheduled::get_warning().is_some() => {
+                    api.prevent_close();
+                    ask_to_quit(_window.app_handle());
+                }
                 tauri::WindowEvent::CloseRequested { api, .. } if embedded::is_playing() => {
                     // Lets a recording be finished first, then closes again.
                     api.prevent_close();
                     _ = _window.hide();
                     let window = _window.clone();
                     tauri::async_runtime::spawn(async move {
+                        close_pip_window(window.app_handle().clone()).await;
                         embedded::stop_all().await;
                         if !*ENABLE_TRAY_ICON {
                             _ = window.destroy();
@@ -274,6 +328,37 @@ pub fn run() {
         });
 }
 
+/// Asks first when there is something to record.
+fn ask_to_quit(app: &AppHandle) {
+    let Some(warning) = scheduled::get_warning() else {
+        return quit(app);
+    };
+    let handle = app.clone();
+    app.dialog()
+        .message(warning)
+        .title("Close Mango IPTV Player?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom("Close it".into(), "Keep it running".into()))
+        .show(move |sure| {
+            if sure {
+                quit(&handle);
+            }
+        });
+}
+
+/// Lets everything be saved first.
+fn quit(app: &AppHandle) {
+    window_place::save(app);
+    if let Some(window) = app.get_webview_window("main") {
+        _ = window.hide();
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::join!(embedded::stop_all(), scheduled::stop_all());
+        app.exit(0);
+    });
+}
+
 /// Makes YouTube's player start at 1080p, by saving that as if it was picked with its cog. It would otherwise go by the size
 /// of the video. What the user picks there later is kept. YouTube has no official way to ask for this.
 const YOUTUBE_QUALITY: &str = r#"
@@ -302,6 +387,12 @@ fn open_page(app: &tauri::App) -> tauri::Result<()> {
                 _ = open::that_detached(url.as_str());
             }
             tauri::webview::NewWindowResponse::Deny
+        })
+        // After F5 the page knows nothing of what was playing, which would carry on unseen.
+        .on_page_load(|_, load| {
+            if load.event() == tauri::webview::PageLoadEvent::Started {
+                tauri::async_runtime::spawn(embedded::stop_all());
+            }
         })
         .build()?;
     Ok(())
@@ -353,12 +444,7 @@ fn build_tray_icon(app: &mut tauri::App) -> anyhow::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "quit" => {
-                window_place::save(app);
-                let app = app.clone();
-                tauri::async_runtime::spawn(async move {
-                    embedded::stop_all().await;
-                    app.exit(0);
-                });
+                ask_to_quit(app);
             }
             "open" => open_window(app),
             choice => {
@@ -482,6 +568,61 @@ async fn place_embedded(
     areas: Vec<(u32, video_area::Area)>,
 ) -> Result<(), String> {
     embedded::place(app, areas).await.map_err(map_err_frontend)
+}
+
+/// Moves what plays to a small window that stays in front, and puts it in these places there.
+#[tauri::command]
+async fn open_pip(app: AppHandle, areas: Vec<(u32, video_area::Area)>) -> Result<(), String> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || pip::open(&handle))
+        .await
+        .map_err(|e| map_err_frontend(e.into()))?
+        .map_err(map_err_frontend)?;
+    embedded::place(app, areas).await.map_err(map_err_frontend)
+}
+
+/// Moves it back to the app.
+#[tauri::command]
+async fn close_pip(app: AppHandle, areas: Vec<(u32, video_area::Area)>) -> Result<(), String> {
+    close_pip_window(app.clone()).await;
+    embedded::place(app, areas).await.map_err(map_err_frontend)
+}
+
+async fn close_pip_window(app: AppHandle) {
+    if let Ok(Err(e)) = tauri::async_runtime::spawn_blocking(move || pip::close(&app)).await {
+        log::log(format!("{:?}", e.context("Couldn't close Picture in Picture")));
+    }
+}
+
+/// What the buttons of the small window should show.
+#[tauri::command]
+fn update_pip(app: AppHandle, state: serde_json::Value) -> Result<(), String> {
+    pip::set_state(&app, state).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+fn get_pip() -> serde_json::Value {
+    pip::get_state()
+}
+
+/// One of its buttons was used.
+#[tauri::command]
+fn use_pip(app: AppHandle, action: String) -> Result<(), String> {
+    pip::act(&app, &action).map_err(map_err_frontend)?;
+    if action == "back" {
+        open_window(&app);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn drag_pip(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn resize_pip(window: tauri::WebviewWindow, width: f64, right: bool, bottom: bool) -> Result<(), String> {
+    pip::resize(&window, width, right, bottom).map_err(map_err_frontend)
 }
 
 #[tauri::command]
@@ -769,7 +910,7 @@ fn create_backup(path: String) -> Result<(), String> {
 #[tauri::command]
 async fn restore_backup(app: AppHandle, path: String) -> Result<(), String> {
     backup::request_restore(&path).map_err(map_err_frontend)?;
-    embedded::stop_all().await;
+    tokio::join!(embedded::stop_all(), scheduled::stop_all());
     app.request_restart();
     Ok(())
 }
@@ -998,6 +1139,57 @@ async fn refresh_guide(app: AppHandle, force: bool) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
+fn search_guide(query: String, source_ids: Vec<i64>) -> Result<Vec<guide::Showing>, String> {
+    guide::search(&query, &source_ids).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_sports(again: bool, choices: String) -> Result<sports::Sports, String> {
+    sports::get(again, &choices).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_match_channels(choices: String) -> Result<sports::Found, String> {
+    sports::get_channels(&choices).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_match_details(competition: String, id: String) -> Result<sports::Details, String> {
+    sports::get_details(&competition, &id).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_sports_tables(competition: String) -> Result<Vec<sports::Table>, String> {
+    sports::get_tables(&competition).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_sports_leaders(competition: String) -> Result<Vec<sports::Leader>, String> {
+    sports::get_leaders(&competition).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_scheduled() -> Result<Vec<scheduled::Scheduled>, String> {
+    scheduled::list().map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn add_scheduled(app: AppHandle, channel: Channel, programme: guide::Programme) -> Result<(), String> {
+    // Shown as it is.
+    scheduled::add(&app, channel, programme).map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+fn cancel_scheduled(app: AppHandle, id: i64) -> Result<(), String> {
+    scheduled::cancel(&app, id).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn find_update(app: AppHandle) -> Result<Option<String>, String> {
+    update::find(&app).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
 fn get_now_playing(channel_ids: Vec<i64>) -> Result<Vec<guide::NowPlaying>, String> {
     guide::get_now_playing(channel_ids).map_err(map_err_frontend)
 }
@@ -1012,9 +1204,30 @@ fn get_timeline(channel_ids: Vec<i64>, from: i64, to: i64) -> Result<Vec<guide::
     guide::get_timeline(channel_ids, from, to).map_err(map_err_frontend)
 }
 
+#[tauri::command(async)]
+fn get_catch_up_channels() -> Result<Vec<catch_up::CatchUp>, String> {
+    catch_up::get_channels().map_err(map_err_frontend)
+}
+
 #[tauri::command]
-async fn get_epg(channel: Channel) -> Result<Vec<EPG>, String> {
-    xtream::get_epg(channel).await.map_err(map_err_frontend)
+async fn get_past_programmes(id: i64, shown_on: i64) -> Result<Vec<guide::Programme>, String> {
+    catch_up::get_past(id, shown_on).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_catch_up_address(id: i64, start: i64, stop: i64, way: usize) -> Result<String, String> {
+    catch_up::get_address(id, start, stop, way).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn find_catch_up_way(id: i64, start: i64, stop: i64) -> Result<usize, String> {
+    // In plain words already, without where it went wrong.
+    catch_up::find_way(id, start, stop).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+fn get_channel_versions(channel: Channel) -> Result<Vec<versions::Version>, String> {
+    versions::get(&channel).map_err(map_err_frontend)
 }
 
 #[tauri::command]
@@ -1125,6 +1338,31 @@ async fn cancel_play(
     mpv::cancel_play(source_id, channel_id.to_string(), state)
         .await
         .map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_home_news() -> Result<home::News, String> {
+    home::get_news().map_err(map_err_frontend)
+}
+
+/// Hears one search through the microphone. What was understood so far goes to the page while somebody speaks.
+#[tauri::command]
+async fn listen(
+    media_types: Vec<u8>,
+    with_guide: bool,
+    news: tauri::ipc::Channel<voice::News>,
+) -> Result<voice::Heard, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        voice::listen(&media_types, with_guide, |x| _ = news.send(x))
+    })
+    .await
+    .map_err(|e| map_err_frontend(e.into()))?
+    .map_err(map_err_frontend)
+}
+
+#[tauri::command]
+fn stop_listening() {
+    voice::stop();
 }
 
 #[tauri::command]

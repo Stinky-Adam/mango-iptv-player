@@ -15,8 +15,9 @@ $env:CARGO_ENCODED_RUSTFLAGS = @(
   "--remap-path-prefix=$project=mangoiptv"
   '-Clink-arg=/PDBALTPATH:%_PDB%'
 ) -join $separator
-# The same for the parts in C.
-$env:CL = "/d1trimfile:`"$env:USERPROFILE\\`""
+# The same for the parts in C. Some of those use the short form of that name, such as SOMEBO~1.
+$short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($env:USERPROFILE).ShortPath
+$env:CL = "/d1trimfile:`"$env:USERPROFILE\\`" /d1trimfile:$short\"
 # Its own folder, as other flags would make the development build start all over again.
 $env:CARGO_TARGET_DIR = "$project\src-tauri\target\installer"
 $env:NG_CLI_ANALYTICS = 'false'
@@ -24,4 +25,9 @@ Set-Location $project
 # Progress counts as an error to Windows PowerShell when it's written to a file.
 $ErrorActionPreference = 'Continue'
 npm.cmd run tauri build '--' --config src-tauri\tauri.installer.conf.json
-exit $LASTEXITCODE
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+$program = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$env:CARGO_TARGET_DIR\release\MangoIPTV.exe"))
+$found = $env:USERPROFILE, $short | Split-Path -Leaf | Where-Object { $program.IndexOf("Users\$_", [StringComparison]::OrdinalIgnoreCase) -ge 0 }
+if ($found) { throw 'The name of the Windows account is still in the program. Do not share this installer.' }
+exit 0

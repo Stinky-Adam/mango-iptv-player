@@ -8,12 +8,13 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { ConfirmDeleteModalComponent } from "../confirm-delete-modal/confirm-delete-modal.component";
 import { IconName } from "../icon/icon.component";
 import { MemoryService } from "../memory.service";
+import { completeSettings, MAX_NAME } from "../models/settings";
 import { Source } from "../models/source";
 import { SourceType } from "../models/sourceType";
 import { findLogin } from "./login";
 import { Explanation, EXPLANATIONS, Failure, Problem } from "./problems";
 
-type Step = "welcome" | "choose" | "details" | "working" | "done";
+type Step = "welcome" | "name" | "choose" | "details" | "working" | "done";
 
 /** Matches `Added` in src-tauri/src/setup.rs */
 interface Added {
@@ -49,6 +50,8 @@ const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", y
 })
 export class SetupComponent implements OnInit, OnDestroy {
   step: Step = "welcome";
+  readonly maxName = MAX_NAME;
+  firstName = "";
   types = SourceType;
   kinds: Kind[] = [
     {
@@ -143,7 +146,7 @@ export class SetupComponent implements OnInit, OnDestroy {
   }
 
   get canGoBack(): boolean {
-    return this.step === "details" || this.step === "choose";
+    return this.step === "details" || this.step === "choose" || this.step === "name";
   }
 
   /** Matches `Stage` in src-tauri/src/setup.rs. A file on this PC only has to be read. */
@@ -180,6 +183,33 @@ export class SetupComponent implements OnInit, OnDestroy {
     this.step = step;
     // After the new step is on the page.
     setTimeout(() => this.el.nativeElement.querySelector<HTMLElement>("[data-first]")?.focus());
+  }
+
+  /** The name was already given when this isn't the first playlist ever. */
+  async begin() {
+    let known: string | null = null;
+    try {
+      known = completeSettings(await invoke("get_settings")).first_name;
+    } catch (e) {
+      console.error(e);
+    }
+    this.firstName ||= known ?? "";
+    this.go(known ? "choose" : "name");
+  }
+
+  /** Empty when it was skipped. */
+  async saveName(name: string) {
+    this.firstName = name.trim();
+    try {
+      const settings = completeSettings(await invoke("get_settings"));
+      settings.first_name = this.firstName;
+      await invoke("update_settings", { settings });
+      this.memory.Settings = settings;
+    } catch (e) {
+      // Only the greeting needs it, so that's no reason to stop here.
+      console.error(e);
+    }
+    this.go("choose");
   }
 
   goBack() {

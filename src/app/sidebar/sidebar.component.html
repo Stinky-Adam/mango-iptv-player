@@ -1,4 +1,4 @@
-<div class="brand"><img src="assets/logo.png" alt="" draggable="false" /><strong><span>Mango</span>IPTV</strong></div>
+<div class="brand"><img src="assets/logo.png" alt="" draggable="false" /><strong><span>Mango</span> <span>IPTV Player</span></strong></div>
 
 <nav>
   <button
@@ -79,6 +79,15 @@
 </div>
 
 <nav class="bottom">
+  @if (update.announced; as version) {
+    <div class="update">
+      <button class="get" [title]="'Download version ' + version" (click)="update.download()">
+        <app-icon name="download"></app-icon>
+        <span class="label">New version available<small>Download {{ version }}</small></span>
+      </button>
+      <button class="hide" title="Hide this until the next version" (click)="update.hide()"><app-icon name="close"></app-icon></button>
+    </div>
+  }
   <div class="pair">
     @for (item of pages; track item.page) {
       <button
@@ -108,7 +117,7 @@
     }
   </div>
   <div class="vpn {{ vpn.exposed ? 'failing' : vpn.state }}">
-    <button class="item main" [title]="vpn.state === 'none' ? 'Set up a VPN for MangoIPTV only' : 'See how the VPN is doing'" (click)="vpn.open()">
+    <button class="item main" [title]="vpn.state === 'none' ? 'Set up a VPN for Mango IPTV Player only' : 'See how the VPN is doing'" (click)="vpn.open()">
       <app-icon name="shield"></app-icon>
       <span class="label">VPN<small>{{ vpn.summary }}</small></span>
     </button>
@@ -126,14 +135,16 @@
       </label>
     }
   </div>
-  <button class="item main" title="Get the newest channels, movies and series" (click)="refresh.emit()">
-    <app-icon name="refresh"></app-icon>
-    <span class="label">Refresh Playlist</span>
-  </button>
-  <button class="item main" title="Settings" (click)="router.navigateByUrl('settings')">
-    <app-icon name="settings"></app-icon>
-    <span class="label">Settings</span>
-  </button>
+  <div class="pair">
+    <button class="item main" title="Refresh your playlist: get the newest channels, movies and series" (click)="refresh.emit()">
+      <app-icon name="refresh"></app-icon>
+      <span class="label">Refresh</span>
+    </button>
+    <button class="item main" title="Settings" (click)="router.navigateByUrl('settings')">
+      <app-icon name="settings"></app-icon>
+      <span class="label">Settings</span>
+    </button>
+  </div>
 </nav>
 
 <div

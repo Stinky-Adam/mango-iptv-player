@@ -19,17 +19,20 @@
     (dblclick)="onSurfaceDoubleClick()"
     [title]="player.mini ? 'Click to make it large again' : player.active !== session ? 'Click to use the keyboard on this one' : ''"
   ></div>
-  @if (!ready) {
-    <div class="message"><i></i>Opening {{ name.title }}</div>
-  } @else if (reconnecting) {
-    <div class="message"><i></i>Connection lost. Reconnecting</div>
+  @if (!ready || reconnecting) {
+    <div class="message" [class.with-button]="offersVersion">
+      <span><i></i>{{ ready ? "Connection lost. Reconnecting" : "Opening " + name.title }}</span>
+      @if (offersVersion) {
+        <button (click)="player.tryAnother(session)">Try another version</button>
+      }
+    </div>
   } @else if (buffering) {
     <div class="message"><i></i>Buffering</div>
   } @else if (casting) {
     @if (casting.news?.phase === "blocked") {
-      <div class="message blocked">
+      <div class="message with-button">
         <span><i></i>Waiting for {{ casting.speaker.name }} to reach this PC</span>
-        <small>If Windows asks about MangoIPTV, tick both boxes and choose Allow access. No question? Then allow it yourself.</small>
+        <small>If Windows asks about Mango IPTV Player, tick both boxes and choose Allow access. No question? Then allow it yourself.</small>
         <button (click)="speakers.openFirewall()">Open Windows' firewall</button>
       </div>
     } @else if (casting.news?.phase !== "playing") {
@@ -246,7 +249,7 @@
         </button>
         @if (openMenu === "options") {
           <div class="menu">
-            <app-player-options [session]="session" [live]="live" [casting]="!!casting" [details]="detailsOpen" (detailsChange)="showDetails($event)"></app-player-options>
+            <app-player-options [session]="session" [live]="live" [casting]="!!casting" [versions]="versions" (switched)="closeMenu()" [details]="detailsOpen" (detailsChange)="showDetails($event)"></app-player-options>
           </div>
         }
       </div>
@@ -263,6 +266,11 @@
           </button>
           <button class="control full" aria-label="Mini player" title="Mini player: keep watching in the corner while you browse" (click)="shrink()">
             <app-icon name="mini"></app-icon>
+          </button>
+        }
+        @if (player.canPip) {
+          <button class="control" aria-label="Picture in Picture" title="Picture in Picture: a small window that stays in front, also when the app is minimised" (click)="popOut()">
+            <app-icon name="pip"></app-icon>
           </button>
         }
         <button

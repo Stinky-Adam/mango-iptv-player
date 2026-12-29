@@ -15,6 +15,8 @@ import { ToastrService } from "ngx-toastr";
 import { debounceTime, fromEvent, interval, Subject, Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
 import { ErrorService } from "../error.service";
+import { CatchUpService } from "../guide/catch-up.service";
+import { getGreeting } from "./greeting";
 import { GuideService } from "../guide/guide.service";
 import { PlayerService } from "../embedded-player/player.service";
 import { MemoryService } from "../memory.service";
@@ -33,14 +35,17 @@ import { ProgressService } from "../progress.service";
 import { SECTIONS } from "../sidebar/sidebar.component";
 import { RefreshService } from "../refresh/refresh.service";
 import { SavedPage, SavedService } from "../saved/saved.service";
+import { SportsService } from "../sports/sports.service";
 import { TrayService } from "../tray.service";
 import { getPage, isInputFocused } from "../utils";
 import { applyZoom } from "../zoom";
 import { ActorSearch, MIN_ACTOR_QUERY } from "./actor-results.component";
+import { VoiceButtonComponent } from "./voice-button.component";
 
 /** Matches PAGE_SIZE in src-tauri/src/sql.rs */
 const PAGE_SIZE = 60;
 const SEARCH_AFTER_MS = 250;
+const EVERYTHING = [MediaType.livestream, MediaType.movie, MediaType.serie];
 /** Loads more when less than this much is left to scroll, in screens. */
 const LOAD_AHEAD = 1.5;
 const SECTION_KEY = "section";
@@ -65,6 +70,7 @@ const EMPTY_TEXTS: Partial<Record<ViewMode, string>> = {
 })
 export class HomeComponent implements AfterViewInit, OnDestroy {
   @ViewChild("search") search!: ElementRef<HTMLInputElement>;
+  @ViewChild("voice") voice?: VoiceButtonComponent;
   readonly viewMode = ViewMode;
   readonly mediaType = MediaType;
   readonly bulkActionType = BulkActionType;
@@ -128,6 +134,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     public saved: SavedService,
     private tray: TrayService,
     private progress: ProgressService,
+    private catchUp: CatchUpService,
+    public sports: SportsService,
   ) {
     this.start();
   }
@@ -140,6 +148,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
         .subscribe(() => this.checkScrollEnd()),
       this.typed.pipe(debounceTime(SEARCH_AFTER_MS)).subscribe(() => this.load()),
       this.memory.Refresh.subscribe((scroll) => {
+        this.catchUp.load();
         this.loadTotals();
         this.loadCategories();
         this.load();
@@ -152,12 +161,14 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy() {
     this.saved.page = undefined;
+    this.sports.shown = false;
     this.request++;
     this.subscriptions.forEach((x) => x.unsubscribe());
   }
 
   async start() {
     this.failed = false;
+    this.catchUp.load();
     try {
       const [saved, sources] = await Promise.all([
         invoke<Partial<Settings>>("get_settings"),
@@ -353,7 +364,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   }
 
   private checkScrollEnd() {
-    if (this.atHome || this.reachedEnd || this.loading || this.details || this.saved.page) return;
+    if (this.atHome || this.reachedEnd || this.loading || this.details || this.saved.page || this.sports.shown) return;
     const { scrollHeight, scrollTop, clientHeight } = getPage();
     if (scrollHeight - scrollTop - clientHeight >= clientHeight * LOAD_AHEAD) return;
     // What came last isn't drawn yet. Without this it could load thousands, which freezes the app.
@@ -511,7 +522,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   }
 
   get title(): string {
-    if (this.atHome) return "Home";
+    if (this.atHome) return getGreeting(this.memory.Settings);
     if (this.category) return cleanCategory(this.category.name).replace(/\s*\|\s*/g, " ");
     const section = SECTIONS.find((x) => x.type === this.section)!.name;
     switch (this.filters?.view_type) {
@@ -555,7 +566,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
 
   /** The guide of a channel gets a column of its own. */
   @HostBinding("class.with-guide") get showsGuide(): boolean {
-    return !!this.guideChannel && !this.saved.page;
+    return !!this.guideChannel && !this.saved.page && !this.sports.shown;
   }
 
   get showsPosters(): boolean {
@@ -639,6 +650,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
 
   private closeOpened() {
     this.saved.page = undefined;
+    this.sports.shown = false;
     this.details = undefined;
     this.detailsBefore = [];
     this.savedBefore = undefined;
@@ -657,6 +669,11 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
 
   // Searching
 
+  /** Whose names voice search listens for. */
+  get voiceTypes(): MediaType[] {
+    return this.atHome ? EVERYTHING : (this.filters?.media_types ?? [this.section]);
+  }
+
   onSearch(query: string) {
     if (!this.filters) return;
     this.filters.query = query;
@@ -667,6 +684,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   }
 
   clearSearch() {
+    this.voice?.cancel();
     if (this.search) this.search.nativeElement.value = "";
     this.filters!.query = "";
   }
@@ -711,7 +729,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       [BulkActionType.Favorite]: [`This adds ${all}${count} to your favourites.`, "Add all"],
       [BulkActionType.Unfavorite]: [ownFavorites ? `This removes all your ${section} favourites.` : `This removes ${all} from your favourites.`, "Remove all"],
     }[action];
-    return await ask(question, { title: "MangoIPTV", kind: "warning", okLabel, cancelLabel: "Cancel" });
+    return await ask(question, { title: "Mango IPTV Player", kind: "warning", okLabel, cancelLabel: "Cancel" });
   }
 
   async bulkAction(action: BulkActionType) {
@@ -737,6 +755,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       return;
     }
     this.saved.page = undefined;
+    this.sports.shown = false;
     this.savedBefore = undefined;
     this.detailsBefore = [];
     if (this.details) this.closeDetails();
@@ -832,9 +851,11 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       const busy = working || (name === "RestreamModalComponent" && started);
       if (!busy) modal.close("close");
     } else if (this.memory.currentContextMenu?.menuOpen) this.memory.currentContextMenu.closeMenu();
+    else if (this.voice?.on) this.voice.cancel();
     else if (this.saved.page) this.saved.page = undefined;
-    else if (this.guideChannel) this.guideChannel = undefined;
+    else if (this.showsGuide) this.guideChannel = undefined;
     else if (this.details) this.closeDetails();
+    else if (this.sports.shown) this.sports.close();
     else if (this.filters?.query) await this.endSearch();
     else if (this.searchFocused) this.focusTile(0);
     else if (this.category) {

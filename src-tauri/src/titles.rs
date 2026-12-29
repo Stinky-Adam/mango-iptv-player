@@ -16,7 +16,7 @@ static YEAR: LazyLock<Regex> = LazyLock::new(|| {
 static CHANNEL_PREFIX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z]{2,3}\s*[:|]\s*").unwrap());
 static CHANNEL_QUALITY: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\b(hd|fhd|uhd|sd|4k|hevc|h265|raw|rt|backup)\b").unwrap());
+    LazyLock::new(|| Regex::new(r"(?i)\b(hd|fhd|uhd|sd|4k|hevc|h265|raw|rt|backup|low latency)\b").unwrap());
 
 #[derive(Debug, PartialEq)]
 pub struct EpisodeName<'a> {

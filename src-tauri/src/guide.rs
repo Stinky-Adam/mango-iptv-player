@@ -1,7 +1,7 @@
 //! The TV guide: what is on now and what comes next. Downloaded twice a day from the provider.
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs::File,
     io::{BufRead, BufReader, Write},
     path::PathBuf,
@@ -20,28 +20,33 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex;
 
 use crate::titles::{get_country, simplify_channel};
-use crate::{app_dirs, cache, log, sql, types::Channel, xtream};
+use crate::{app_dirs, cache, log, scheduled, sql, types::Channel, xtream};
 
 /// Sent to the page when there is something new to show.
 const UPDATED_EVENT: &str = "guide-updated";
 const REFRESH_AFTER: i64 = 12 * 60 * 60;
+/// How many programmes a search looks at, and how many it gives.
+const MAX_MATCHES: u32 = 1000;
+const MAX_SHOWINGS: usize = 40;
 /// How much of the guide is kept: a bit of the past, for what is on now, and the coming days.
 const KEEP_BEFORE: i64 = 6 * 60 * 60;
+/// Of channels with catch-up, on which that can still be watched.
+const KEEP_PAST: i64 = 7 * 24 * 60 * 60;
 const KEEP_AFTER: i64 = 4 * 24 * 60 * 60;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 const READ_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Of channels that don't say where they're from.
-const HOME_COUNTRY: &str = "uk";
+pub const HOME_COUNTRY: &str = "uk";
 
 static REFRESHING: Mutex<()> = Mutex::const_new(());
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Programme {
-    title: String,
-    description: String,
-    start: i64,
-    stop: i64,
+    pub title: String,
+    pub description: String,
+    pub start: i64,
+    pub stop: i64,
 }
 
 #[derive(Debug, Serialize)]
@@ -53,8 +58,6 @@ pub struct NowPlaying {
 
 #[derive(Debug, Serialize)]
 pub struct Schedule {
-    /// Whether the provider keeps what was on earlier.
-    archive: bool,
     programmes: Vec<Programme>,
 }
 
@@ -62,6 +65,13 @@ pub struct Schedule {
 pub struct Row {
     channel_id: i64,
     programmes: Vec<Programme>,
+}
+
+/// A programme that was searched for, and where it's on.
+#[derive(Debug, Serialize)]
+pub struct Showing {
+    programme: Programme,
+    channel: Channel,
 }
 
 /// A live channel, as the provider describes it.
@@ -73,6 +83,19 @@ struct LiveStream {
     epg_channel_id: Option<String>,
     #[serde(default)]
     tv_archive: serde_json::Value,
+    #[serde(default)]
+    tv_archive_duration: serde_json::Value,
+}
+
+impl LiveStream {
+    /// Whether the provider keeps what was on earlier.
+    fn has_catch_up(&self) -> bool {
+        xtream::get_serde_json_u64(&self.tv_archive) == Some(1)
+    }
+
+    fn get_guide_id(&self) -> Option<String> {
+        Some(self.epg_channel_id.as_ref()?.trim().to_lowercase())
+    }
 }
 
 /// Downloads the guide of every playlist that has one, unless that was done recently.
@@ -98,6 +121,9 @@ pub async fn refresh(app: AppHandle, force: bool) -> Result<()> {
             Ok(count) => {
                 log::log(format!("Saved {count} programmes to the TV guide"));
                 app.emit(UPDATED_EVENT, ())?;
+                if let Err(e) = scheduled::follow_guide(&app) {
+                    log::log(format!("Failed to follow the TV guide: {e:?}"));
+                }
             }
             Err(e) => log::log(format!("Failed to refresh the TV guide: {e:#}")),
         }
@@ -141,23 +167,66 @@ async fn download(source: &crate::types::Source, path: &PathBuf) -> Result<()> {
 fn save(source_id: i64, streams: Vec<LiveStream>, path: PathBuf) -> Result<usize> {
     let mut conn = cache::get_guide()?;
     let tx = conn.transaction()?;
-    tx.execute("DELETE FROM programmes WHERE source_id = ?", [source_id])?;
-    let guide = read_guide(BufReader::new(File::open(path)?), Utc::now().timestamp(), |id, p| {
+    let now = Utc::now().timestamp();
+    let with_past: HashSet<String> =
+        streams.iter().filter(|x| x.has_catch_up()).filter_map(LiveStream::get_guide_id).collect();
+    // A new guide often has less of the past than there was.
+    tx.execute(
+        "DELETE FROM programmes WHERE source_id = ?
+         AND (stop > ? OR stop <= ? OR guide_id NOT IN (SELECT value FROM json_each(?)))",
+        params![source_id, now - KEEP_BEFORE, now - KEEP_PAST, serde_json::to_string(&with_past)?],
+    )?;
+    let guide = read_guide(BufReader::new(File::open(path)?), now, |id, p| {
+        if p.stop <= now - KEEP_BEFORE && !with_past.contains(id) {
+            return Ok(false);
+        }
         tx.prepare_cached("INSERT OR REPLACE INTO programmes VALUES (?, ?, ?, ?, ?, ?)")?
             .execute(params![source_id, id, p.start, p.stop, p.title, p.description])?;
-        Ok(())
+        Ok(true)
     })?;
     if guide.programmes == 0 {
         // Better to keep the old one.
         bail!("The guide is empty");
     }
     link_channels(&tx, source_id, &streams, &guide)?;
+    save_catch_up(&tx, source_id, &streams)?;
     tx.execute(
         "INSERT OR REPLACE INTO guide_updates VALUES (?, ?)",
         params![source_id, Utc::now().timestamp()],
     )?;
     tx.commit()?;
     Ok(guide.programmes)
+}
+
+/// Remembers how many days the provider keeps of each channel.
+fn save_catch_up(tx: &Transaction, source_id: i64, streams: &[LiveStream]) -> Result<()> {
+    tx.execute("DELETE FROM catch_up WHERE source_id = ?", [source_id])?;
+    let mut insert = tx.prepare("INSERT OR REPLACE INTO catch_up VALUES (?, ?, ?)")?;
+    for stream in streams.iter().filter(|x| x.has_catch_up()) {
+        let stream_id = xtream::get_serde_json_u64(&stream.stream_id).map(|id| id as i64);
+        let days = xtream::get_serde_json_u64(&stream.tv_archive_duration).map(|days| days as i64);
+        insert.execute(params![source_id, stream_id, days])?;
+    }
+    Ok(())
+}
+
+/// Adds what was on earlier, from the provider's own list of a channel. The guide itself often has less of that.
+pub fn add_past(channel: &Channel, programmes: &[Programme]) -> Result<()> {
+    let Some(link) = find_link(channel)? else { return Ok(()) };
+    let mut conn = cache::get_guide()?;
+    let tx = conn.transaction()?;
+    let known: HashSet<i64> = tx
+        .prepare("SELECT start FROM programmes WHERE source_id = ? AND guide_id = ?")?
+        .query_map(params![link.source_id, link.guide_id], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    let first = known.iter().min().copied().unwrap_or(i64::MAX);
+    // Only what is missing at the beginning, so nothing overlaps.
+    for p in programmes.iter().filter(|x| x.stop <= first) {
+        tx.prepare_cached("INSERT OR IGNORE INTO programmes VALUES (?, ?, ?, ?, ?, ?)")?
+            .execute(params![link.source_id, link.guide_id, p.start, p.stop, p.title, p.description])?;
+    }
+    tx.commit()?;
+    Ok(())
 }
 
 /// Remembers which part of the guide belongs to which channel, by name: the numbers in a playlist
@@ -173,17 +242,15 @@ fn link_channels(
     let mut insert = tx.prepare("INSERT OR IGNORE INTO guide_channels VALUES (?, ?, ?, ?, ?)")?;
     for exact in [true, false] {
         for stream in streams {
-            let (Some(name), Some(id)) = (&stream.name, &stream.epg_channel_id) else {
+            let (Some(name), Some(id)) = (&stream.name, stream.get_guide_id()) else {
                 continue;
             };
-            let id = id.trim().to_lowercase();
             if !guide.ids.contains(&id) {
                 continue;
             }
             let name = if exact { exact_name(name) } else { simplify_channel(name) };
             let stream_id = xtream::get_serde_json_u64(&stream.stream_id).map(|id| id as i64);
-            let archive = xtream::get_serde_json_u64(&stream.tv_archive) == Some(1);
-            insert.execute(params![source_id, name, stream_id, id, archive])?;
+            insert.execute(params![source_id, name, stream_id, id, stream.has_catch_up()])?;
         }
     }
     for (name, id) in &guide.names {
@@ -206,11 +273,11 @@ struct Guide {
     names: Vec<(String, String)>,
 }
 
-/// Reads the XMLTV format bit by bit. `on_programme` gets everything around `now`.
+/// Reads the XMLTV format bit by bit. `on_programme` gets everything around `now`, and says whether it's worth keeping.
 fn read_guide(
     source: impl BufRead,
     now: i64,
-    mut on_programme: impl FnMut(&str, &Programme) -> Result<()>,
+    mut on_programme: impl FnMut(&str, &Programme) -> Result<bool>,
 ) -> Result<Guide> {
     let mut reader = Reader::from_reader(source);
     let config = reader.config_mut();
@@ -254,11 +321,11 @@ fn read_guide(
                 "desc" => set_if_empty(current.as_mut().map(|p| &mut p.description), &text),
                 "programme" => {
                     if let Some(programme) = current.take()
-                        && programme.stop > now - KEEP_BEFORE
+                        && programme.stop > now - KEEP_PAST
                         && programme.start < now + KEEP_AFTER
                         && !programme.title.is_empty()
+                        && on_programme(&channel, &programme)?
                     {
-                        on_programme(&channel, &programme)?;
                         guide.programmes += 1;
                         if !guide.ids.contains(&channel) {
                             guide.ids.insert(channel.clone());
@@ -314,7 +381,6 @@ fn parse_time(time: &str) -> Option<i64> {
 struct Link {
     guide_id: String,
     source_id: i64,
-    archive: bool,
 }
 
 fn find_link(channel: &Channel) -> Result<Option<Link>> {
@@ -323,19 +389,13 @@ fn find_link(channel: &Channel) -> Result<Option<Link>> {
     };
     let conn = cache::get_guide()?;
     let mut query = conn.prepare_cached(
-        "SELECT guide_id, archive, stream_id FROM guide_channels
+        "SELECT guide_id FROM guide_channels
          WHERE source_id = ? AND name = ? ORDER BY rowid",
     )?;
-    let own_id = xtream::get_stream_id(channel).map(|id| id as i64);
     let mut find = |name: String| {
         query
             .query_map(params![source_id, name], |row| {
-                Ok(Link {
-                    guide_id: row.get(0)?,
-                    source_id,
-                    // Earlier programmes are asked for by number.
-                    archive: row.get(1)? && row.get::<_, Option<i64>>(2)? == own_id,
-                })
+                Ok(Link { guide_id: row.get(0)?, source_id })
             })?
             .collect::<rusqlite::Result<Vec<Link>>>()
     };
@@ -432,15 +492,142 @@ pub fn get_timeline(channel_ids: Vec<i64>, from: i64, to: i64) -> Result<Vec<Row
 
 pub fn get_schedule(channel: Channel) -> Result<Schedule> {
     let Some(link) = find_link(&channel)? else {
-        return Ok(Schedule {
-            archive: false,
-            programmes: Vec::new(),
-        });
+        return Ok(Schedule { programmes: Vec::new() });
     };
     Ok(Schedule {
-        archive: link.archive,
         programmes: get_programmes(&link, Utc::now().timestamp(), 400)?,
     })
+}
+
+/// The same programme in a newer guide, when it's on up to `within` seconds earlier or later.
+pub fn find_again(channel: &Channel, title: &str, start: i64, within: i64) -> Result<Option<Programme>> {
+    let Some(link) = find_link(channel)? else {
+        return Ok(None);
+    };
+    let programmes = get_programmes(&link, start - within, 400)?.into_iter();
+    let distance = |x: &Programme| (x.start - start).abs();
+    Ok(programmes.filter(|x| x.title == title && distance(x) <= within).min_by_key(distance))
+}
+
+/// What is on now or later with every word in its title. The ones with exactly that title come first, and then those that begin
+/// with it.
+pub fn search(query: &str, source_ids: &[i64]) -> Result<Vec<Showing>> {
+    let found = find_programmes(query, source_ids)?;
+    let guides: HashSet<(i64, &str)> = found.iter().map(|(source_id, id, _)| (*source_id, id.as_str())).collect();
+    let channels = find_channels(&guides)?;
+    let mut showings: Vec<Showing> = Vec::new();
+    for (source_id, guide_id, programme) in found {
+        let Some(channel) = channels.get(&(source_id, guide_id)) else {
+            continue;
+        };
+        // Channels often have a version for every region.
+        if let Some(same) = showings.iter_mut().find(|x| x.programme == programme) {
+            if is_better(channel, &same.channel) {
+                same.channel = channel.clone();
+            }
+        } else if showings.len() < MAX_SHOWINGS {
+            showings.push(Showing { programme, channel: channel.clone() });
+        }
+    }
+    Ok(showings)
+}
+
+fn find_programmes(query: &str, source_ids: &[i64]) -> Result<Vec<(i64, String, Programme)>> {
+    let escape = |x: &str| x.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+    let query = query.trim();
+    let words: Vec<String> = query.split_whitespace().map(|x| format!("%{}%", escape(x))).collect();
+    if words.is_empty() || source_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids = source_ids.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
+    let filter = vec!["title LIKE ? ESCAPE '\\'"; words.len()].join(" AND ");
+    let sql = format!(
+        "SELECT source_id, guide_id, title, description, start, stop FROM programmes
+         WHERE source_id IN ({ids}) AND stop > {} AND {filter}
+         ORDER BY title LIKE ? ESCAPE '\\' DESC, title LIKE ? ESCAPE '\\' DESC, start LIMIT {MAX_MATCHES}",
+        Utc::now().timestamp()
+    );
+    let params = words.into_iter().chain([escape(query), format!("{}%", escape(query))]);
+    let found = cache::get_guide()?
+        .prepare(&sql)?
+        .query_map(rusqlite::params_from_iter(params), |row| {
+            let programme =
+                Programme { title: row.get(2)?, description: row.get(3)?, start: row.get(4)?, stop: row.get(5)? };
+            Ok((row.get(0)?, row.get(1)?, programme))
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(found)
+}
+
+/// Every programme that is on now or later, once.
+pub fn get_titles() -> Result<Vec<String>> {
+    let titles = cache::get_guide()?
+        .prepare("SELECT DISTINCT title FROM programmes WHERE stop > ?")?
+        .query_map([Utc::now().timestamp()], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(titles)
+}
+
+/// Everything that starts between these moments, on every channel.
+pub fn read_programmes(from: i64, to: i64, mut on_programme: impl FnMut(i64, String, Programme)) -> Result<()> {
+    let conn = cache::get_guide()?;
+    let mut query = conn.prepare_cached(
+        "SELECT source_id, guide_id, title, description, start, stop FROM programmes WHERE start BETWEEN ? AND ?",
+    )?;
+    let mut rows = query.query([from, to])?;
+    while let Some(row) = rows.next()? {
+        let programme =
+            Programme { title: row.get(2)?, description: row.get(3)?, start: row.get(4)?, stop: row.get(5)? };
+        on_programme(row.get(0)?, row.get(1)?, programme);
+    }
+    Ok(())
+}
+
+/// Until when most channels have programmes. Those from abroad often have less, so they only count when there are no others.
+pub fn get_end() -> Result<Option<i64>> {
+    let all: Vec<(String, i64)> = cache::get_guide()?
+        .prepare("SELECT guide_id, max(stop) FROM programmes GROUP BY source_id, guide_id HAVING max(stop) > ?")?
+        .query_map([Utc::now().timestamp()], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    let home = format!(".{HOME_COUNTRY}");
+    let mut ends: Vec<i64> = all.iter().filter(|(id, _)| id.ends_with(&home)).map(|(_, end)| *end).collect();
+    if ends.is_empty() {
+        ends = all.into_iter().map(|(_, end)| end).collect();
+    }
+    ends.sort_unstable();
+    Ok(ends.get(ends.len() / 2).copied())
+}
+
+/// The best channel for each of these parts of the guide. The other way round from `find_link`.
+pub fn find_channels(guides: &HashSet<(i64, &str)>) -> Result<HashMap<(i64, String), Channel>> {
+    let names: HashSet<(i64, String)> = cache::get_guide()?
+        .prepare("SELECT source_id, guide_id, name FROM guide_channels")?
+        .query_map([], |row| Ok((row.get(0)?, row.get::<_, String>(1)?, row.get(2)?)))?
+        .filter_map(Result::ok)
+        .filter(|(source_id, guide_id, _)| guides.contains(&(*source_id, guide_id.as_str())))
+        .map(|(source_id, _, name)| (source_id, name))
+        .collect();
+    let ids: Vec<i64> = sql::get_live_names()?
+        .into_iter()
+        .filter(|(_, source_id, name)| {
+            names.contains(&(*source_id, exact_name(name))) || names.contains(&(*source_id, simplify_channel(name)))
+        })
+        .map(|(id, ..)| id)
+        .collect();
+    let mut channels: HashMap<(i64, String), Channel> = HashMap::new();
+    for channel in ids.chunks(500).map(sql::get_channels_by_ids).collect::<Result<Vec<_>>>()?.into_iter().flatten() {
+        let Some(link) = find_link(&channel)? else { continue };
+        let key = (link.source_id, link.guide_id);
+        if channels.get(&key).is_none_or(|x| is_better(&channel, x)) {
+            channels.insert(key, channel);
+        }
+    }
+    Ok(channels)
+}
+
+/// Favourites first, and then the order of the provider.
+fn is_better(channel: &Channel, than: &Channel) -> bool {
+    (channel.favorite, than.id) > (than.favorite, channel.id)
 }
 
 #[cfg(test)]
@@ -462,7 +649,7 @@ mod test_guide {
         let mut found = Vec::new();
         let guide = read_guide(XML.as_bytes(), now, |id, programme| {
             found.push((id.to_string(), programme.clone()));
-            Ok(())
+            Ok(true)
         })
         .unwrap();
         assert_eq!(guide.programmes, 2);

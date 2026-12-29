@@ -75,6 +75,7 @@ pub async fn play(
     let args = get_play_args(&channel, record, record_path.clone(), safe_mode, &source)?;
 
     if let Some(source) = source.as_ref() {
+        crate::utils::check_room(source, false, &state).await?;
         _ = crate::utils::handle_max_streams(source, &state)
             .await
             .map_err(|e| log::log(format!("{:?}", e)));

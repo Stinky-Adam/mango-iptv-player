@@ -15,4 +15,6 @@ export class Channel {
   /** Set for episodes. */
   series_id?: number;
   episode_num?: number;
+  /** Set for a programme that was on earlier: what the player calls it. */
+  catchUp?: { title: string; about: string };
 }

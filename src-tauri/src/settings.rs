@@ -32,7 +32,11 @@ const SUBTITLE_LANGUAGE: &str = "subtitleLanguage";
 const FAVORITES_SORT: &str = "favoritesSort";
 const DOWNLOAD_PATH: &str = "downloadPath";
 const SKIP_BUTTONS: &str = "skipButtons";
+const PIP_ON_MINIMISE: &str = "pipOnMinimise";
 const HOME_HIDDEN: &str = "homeHidden";
+const SPORTS_HIDDEN: &str = "sportsHidden";
+const SPORTS_TEAMS: &str = "sportsTeams";
+const FIRST_NAME: &str = "firstName";
 
 pub fn get_settings() -> Result<Settings> {
     let map = sql::get_settings()?;
@@ -67,7 +71,11 @@ pub fn get_settings() -> Result<Settings> {
         favorites_sort: map.get(FAVORITES_SORT).and_then(|s| s.parse().ok()),
         download_path: map.get(DOWNLOAD_PATH).cloned(),
         skip_buttons: map.get(SKIP_BUTTONS).and_then(|s| s.parse().ok()),
+        pip_on_minimise: map.get(PIP_ON_MINIMISE).and_then(|s| s.parse().ok()),
         home_hidden: map.get(HOME_HIDDEN).cloned(),
+        sports_hidden: map.get(SPORTS_HIDDEN).cloned(),
+        sports_teams: map.get(SPORTS_TEAMS).cloned(),
+        first_name: map.get(FIRST_NAME).cloned(),
     };
     Ok(settings)
 }
@@ -136,12 +144,16 @@ pub fn update_settings(settings: Settings) -> Result<()> {
     set(FAVORITES_SORT, settings.favorites_sort.map(|x| x.to_string()));
     set(DOWNLOAD_PATH, settings.download_path);
     set(SKIP_BUTTONS, settings.skip_buttons.map(|x| x.to_string()));
+    set(PIP_ON_MINIMISE, settings.pip_on_minimise.map(|x| x.to_string()));
     set(HOME_HIDDEN, settings.home_hidden);
+    set(SPORTS_HIDDEN, settings.sports_hidden);
+    set(SPORTS_TEAMS, settings.sports_teams);
+    set(FIRST_NAME, settings.first_name);
     sql::update_settings(map)?;
     Ok(())
 }
 
-/// Where recordings go: the chosen folder, or MangoIPTV's own in Videos.
+/// Where recordings go: the chosen folder, or Mango IPTV Player's own in Videos.
 pub fn get_recording_folder() -> Result<String> {
     match get_settings()?.recording_path {
         Some(folder) => Ok(folder),

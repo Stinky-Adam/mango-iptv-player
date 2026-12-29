@@ -1,4 +1,6 @@
-# MangoIPTV
+# Mango IPTV Player
+
+The app is called **Mango IPTV Player** everywhere it's shown, since version 1.1 (29 December 2026). Before that it was MangoIPTV.
 
 Turning a fork of Fred TV / Open TV (Tauri 2, Rust, Angular 17, mpv) into a personal
 Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
@@ -116,11 +118,34 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - [x] GitHub: page, screenshots, description and download text prepared (README, `screenshots`, `scripts/github`)
 - [x] GitHub: everything uploaded to `main`, and version 1.0.0 published with the installer (28 December 2026)
 - [ ] GitHub: the owner still has to add the sharing picture on the website (`screenshots/social-preview.jpg`)
+- [x] Version 1.1: "New version available", the TV guide in Home's search, scheduled recordings
+- [x] Version 1.1: catch-up (clock on channels, "Catch-up" button, going back in the EPG timeline) and "Other versions" in the player
+- [x] Version 1.1: greeting on Home, first name asked in the first-time setup
+- [x] Version 1.1: renamed to "Mango IPTV Player" in the app, installer, README and pictures
+- [x] Version 1.1: voice search, with a microphone next to the search box
+- [x] Version 1.1: mini player can be resized by its corner, and Picture in Picture
+- [x] Version 1.1: Sports Centre, opened with a button on Home: football fixtures with their channels, scores, tables and details of each match, of 20 leagues and cups
+- [ ] Sports Centre: check the channels of FA Cup, Champions League and Europa League matches once they're in the guide (FA Cup from 8 January 2027),
+      and the live scores during a match
+- [x] Version 1.1.0 checked with real channels and put on GitHub (29 December 2026), with the new name, new pictures and patch notes
+      (`scripts/github/release-1.1.0.md`)
+- [ ] Version 1.1.0: installing it over a real 1.0.0 hasn't been tried yet
+- [ ] Mac version: on hold (28 December 2026), the owner will probably come back to it. See "Mac version" below
+
+## Mac version (on hold)
+
+- Don't start before the owner asks. It has to be made on the owner's Mac, in a branch called `mac`. The Windows app stays as it is.
+- Goal: a copy of the Windows app without what is awkward on a Mac. The video has to play inside the window.
+- First only test one channel inside the window, and report honestly how smooth it is. `embedded.rs` and `video_area.rs` are made for Windows.
+- Leave out: YouTube in Multiview, re-streaming, and casting (at least at first). Decide about Multiview and 4K/HDR after the video test.
+- Keep the rest, also the VPN. Its password then goes in the Keychain (`secret.rs`).
+- No paid Apple account: explain "Open Anyway" on the download page.
 
 ## Notes
 
 - This file is public. Anything personal (devices, providers, names) goes in `CLAUDE.local.md`, which git leaves alone.
-- The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that.
+- The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that. Made-up football
+  comes from `sports.js`, so no real clubs are in them.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
   with that name, as the download button on the page points to it.
 - Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv`, as it may otherwise pick
@@ -268,7 +293,7 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
   the provider has to be asked. The x only hides it (`continue-removed` in the page's storage) until it's watched again.
 - "Popular right now" (`popular.rs`) is Cinemeta's popular list, renewed every 6 hours and matched with the playlist by title and
   year. The owner wants recent ones only: films from this year and last, and shows that weren't over before that.
-- Home (`dashboard.component`, `atHome` in `home.component`): continue watching, favourite and recent channels, both popular rows. Empty rows
+- Home (`dashboard.component`, `atHome` in `home.component`): continue watching, favourite and recently watched channels, both popular rows. Empty rows
   stay away. The popular rows are also still on the Movies and Series pages, as the owner asked. `section` is then the one from before.
   Everything there is smaller: the sizes are the variables at the top of `dashboard.component.css`, which only count on that page.
   Searching there (`search-everywhere.component`) finds channels, films, series and actors, 20 in a row.
@@ -312,13 +337,77 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
   network may be "Public" in Windows, so that box has to be ticked. A new location of the program (the installer) asks again.
 - To test casting without a speaker: `pretend_speaker` in `test_speaker.rs`, at 127.0.0.1:8019. Test builds print `[speaker timing]`.
   Which speakers may be used for tests is in `CLAUDE.local.md`. Put the volume back afterwards.
+- Scheduled recordings (`scheduled.rs`, `schedule.service.ts`, table `scheduled`): ffmpeg without the player, from 1 minute before until 3 minutes
+  after. The app fetches the channel itself and opens it again after dropouts, so ffmpeg notices nothing. Channels in small parts (m3u8) are
+  fetched by ffmpeg. They're `.ts` with `WHOLE_SOUNDS` on purpose: as mkv, ffmpeg stopped at damaged streams.
+- They count as a stream (`RECORDING_KEY`) that nothing else may stop. At the start a video that plays has to make room, if needed
+  (`reserve_recording`), and `check_room` refuses a video that would be one too many. They keep the PC awake from a day before.
+- They go by the channel's name, survive a refresh, and follow the programme when it moves in a new guide (`follow_guide`).
+- Searching on Home also finds programmes (`search` in `guide.rs`, `guide-results.component`). The owner wants that only there.
+- `update.rs` asks GitHub once a day which version is the newest, by where `releases/latest` leads to: no limit, unlike GitHub's API. To see the
+  note in a test build: `MANGOIPTV_VERSION=0.9.0`.
+- Version 1.0.0 can't open a database that 1.1 has changed. So test builds of 1.1 use a copy of the owner's data: `MANGOIPTV_TEST_DATA=next`.
+- Catch-up (`catch_up.rs`, `catch-up.service.ts`): the provider only marks one version of a channel, so others with the same name use that one
+  (`from_id`). The guide keeps 7 days of past programmes for those channels, and `get_past` adds the provider's own list.
+- There are three ways to ask for it (`WAYS`), and the times are in the provider's own clock. When one doesn't play, `find_way` looks for another,
+  or says why not. What was learned is in the page's storage (`catch-up`): the clocks turn grey after a refusal. A provider can list catch-up and
+  still refuse to play it (403): that isn't the app.
+- What plays is a made-up film with id -1 and `catchUp`, so it stays out of the history and "Continue watching". Its name has the date, as
+  how far it was watched is remembered by name.
+- "Other versions" (`versions.rs`, `channel-versions.component`): channels with the same name, and then the regional ones. In the player's settings
+  menu, and as "Try another version" when a channel takes over 6 seconds, drops out or doesn't start.
+- To test catch-up without a provider that allows it: extend `scripts/demo/provider.cjs` with `tv_archive`, listings and `/timeshift/`.
+- The name: some things stay "MangoIPTV" on purpose, or the app would lose its data or old links would break: the data, cache and recording
+  folders (`app_dirs.rs`), `MangoIPTV.exe`, `MangoIPTV-setup.exe`, the user agent, and the identifier.
+- To Windows, the new name is another app. So the installer first removes "MangoIPTV" with its own uninstaller (`NSIS_HOOK_PREINSTALL` in
+  `hooks.nsh`), which keeps the playlists and settings. Tested with a stand-in and compiled, but not yet over a real 1.0.0.
+- Greeting on Home (`greeting.ts`, `greeting.component`, `home.rs`): it replaces the title "Home". Below it a question, another one each visit
+  and every other time about what was watched last. Then at most 3 facts, the most important first, and how old the playlist is.
+- The name in it is `first_name`: null is never asked (then Home asks), empty is "no name". It's asked in the setup, and can be changed in the
+  settings under Homepage and in "Edit Homepage".
+- For pictures at another time of day, give the page another time zone (`Emulation.setTimezoneOverride`).
+- Voice search (`src-tauri/src/voice/`, `voice-button.component`): Windows' own speech recognition, on this PC, so without internet, key or limit. The
+  one in the page (WebView2) only gives a "network" error. There is one search box, shared by all pages.
+- Windows doesn't know the playlist's names, so `names.rs` writes what it heard like the playlist does ("TNT Sports 1"). If it isn't in there, the
+  same sound is compared once more with only the names that look like it. It has to be sure (`SURE`), as people also search for actors.
+- While it listens, what plays goes quiet (`hush`), or the microphone hears the TV. That isn't remembered as muted.
+- To test it without speaking: `MANGOIPTV_VOICE` is a .wav that a development build hears instead of the microphone, if that file exists. Many at
+  once: `test_recordings`, with `scripts/voice-recordings.ps1`. In December 2026, 68 of 78 were right with computer voices.
+- The mini player's width is `miniPlayerWidth` in the page's storage. While it changes, the page always covers what the video doesn't:
+  `miniWidth` is what the page shows, `wantedMiniWidth` where the video goes (`player.service.ts`).
+- Picture in Picture (`pip.rs`, `src/assets/pip.html`): a second window, to which the native video windows move while they play (`move_to` in
+  `video_area.rs`). The stream isn't opened again. They always have to move back before that window goes, or Windows removes them with it.
+- Its page only has buttons: the app's own page does what they ask (`pip-action`) and tells what to show (`tellPip`). It never takes the focus.
+- It also opens by itself when the app is minimised (setting `pip_on_minimise`), and then goes back when the app returns. Opened with its button,
+  it stays. Not with YouTube, whose player is part of the page.
+- Sports Centre (`src-tauri/src/sports/`, `src/app/sports/`): not in the sidebar, as the owner asked "for now". Its button on Home is a row of
+  `HOME_ROWS` ("sports"). The page is open while `SportsService.shown` is set.
+- Its leagues are in `COMPETITIONS` (`sports/mod.rs`): add a line for a new one, with ESPN's id and the number of its logo. Which ones are shown, and
+  "My teams", is chosen with its Edit button (`edit-sports-modal.component`), saved as `sports_hidden` (see `is_shown`: also what was turned on, with a
+  plus) and `sports_teams`. Only what is shown is fetched. The owner didn't want the Scottish Premiership (off at first), nor buttons for each league.
+  Everything on the page comes from `SportsService.visible`, also on the Home button. The switch "My teams" is `sports-only-mine` in the page's storage.
+- The guide writes foreign teams in its own language: what else they are called is in `ALSO` (`channels.rs`). In December 2026 only Portugal and
+  Saudi Arabia played, so look at Spain, Germany and Italy again in January.
+- Everything there comes from ESPN's own addresses (`espn.rs`): free, without a key, but not official, so they can change or stop. Matches are asked
+  for by month or by day, as ranges of dates are refused. They're kept in `details.sqlite` and fetched again every 3 hours; scores every 40 seconds
+  while a match is on and the page or its button is visible. What was known stays when it can't be reached.
+- ESPN refuses the addresses of VPNs (403). So `get_client` in `sports/mod.rs` goes around the VPN: the owner agreed (29 December 2026). The badges
+  do go through it. The VPN pop-up and the README say so. Don't add others without asking.
+- Badges (`badge.component`): first ESPN's version for dark backgrounds, then the normal one, then the team's first letters.
+- Which channels show a match (`channels.rs`) comes from the playlist's own guide: both teams have to be in the programme, around the kick-off. UK
+  channels first, then the clubs' own, from abroad, and commentary. The guide goes about 3 days ahead (`get_end` in `guide.rs`, UK channels only).
+- To check the feed: `cargo test real_feed -- --ignored`.
+- Open every pop-up with `openModal` of `ChannelActionsService`: with `NgbModal` itself, Esc also closes what is behind it.
+- When the page loads again (F5), whatever was playing is stopped (`on_page_load` in `lib.rs`).
+- Window events come from both windows, so look at the label first (`on_window_event` in `lib.rs`).
 - `explorer.rs` opens folders in front of the app, also when the app stays on top.
 - To measure how heavy the app is, use an optimised build: `npm run tauri dev -- --release --no-watch` with
   `CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true`. The normal test build is many times slower at the VPN's encryption.
 - The installer: `scripts/build-installer.ps1` (5 minutes the first time), with `tauri.installer.conf.json` on top of `tauri.conf.json`. It comes out in
   `src-tauri/target/installer/release/bundle/nsis`. What goes in it is in `src-tauri/lib/deps` and `lib/runtime` (not in git, see the README). Write new
   versions in `installer/THIRD-PARTY.txt`. The firewall part is `installer/hooks.nsh`.
-- Rust and C put file locations in the program, with the name of the Windows account. The script takes them out. Before sharing an installer,
+- Rust and C put file locations in the program, with the name of the Windows account. The script takes them out, also the short form (`SOMEBO~1`), and
+  stops when that failed. Before sharing an installer,
   unpack it with 7-Zip and look for that name, and for the owner's login and VPN details, without printing those.
 - The installed app uses its own mpv, ffmpeg and yt-dlp from its `deps` folder (`get_bin`, `use_bundled_programs` in `utils.rs`). Development
   builds use those on the PATH.

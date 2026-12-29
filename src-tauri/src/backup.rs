@@ -95,9 +95,9 @@ fn check(path: &Path, newest: i64) -> Result<()> {
     for table in ["sources", "channels", "groups", "settings"] {
         backup
             .prepare(&format!("SELECT 1 FROM {table} LIMIT 1"))
-            .context("This isn't a MangoIPTV backup")?;
+            .context("This isn't a Mango IPTV Player backup")?;
     }
-    ensure!(get_version(&backup)? <= newest, "This backup is from a newer version of MangoIPTV");
+    ensure!(get_version(&backup)? <= newest, "This backup is from a newer version of Mango IPTV Player");
     let state: String = backup.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
     ensure!(state == "ok", "This backup is damaged");
     Ok(())

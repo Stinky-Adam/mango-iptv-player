@@ -2,7 +2,7 @@
 
 use crate::{
     cast::{self, Credit},
-    embedded, media_type,
+    embedded, media_type, scheduled,
     settings::{get_download_folder, get_recording_folder, get_settings},
     sql,
     titles::parse_title,
@@ -89,7 +89,7 @@ struct Show {
 }
 
 /// Runs something on the database, waiting until a refresh is done with it.
-fn write<T>(work: impl Fn(&rusqlite::Connection) -> rusqlite::Result<T>) -> Result<T> {
+pub(crate) fn write<T>(work: impl Fn(&rusqlite::Connection) -> rusqlite::Result<T>) -> Result<T> {
     let started = Instant::now();
     loop {
         match work(&*sql::get_conn()?) {
@@ -131,7 +131,7 @@ pub fn list() -> Result<Vec<SavedFile>> {
         let found = if file.waiting { fs::metadata(get_part_path(path)) } else { fs::metadata(path) };
         file.missing = !file.waiting && found.is_err();
         file.size = found.map_or(0, |x| x.len());
-        file.recording_now = file.recording && embedded::is_recording_to(path);
+        file.recording_now = file.recording && is_recording_to(path);
     }
     Ok(files)
 }
@@ -170,6 +170,16 @@ pub fn add_recording(path: &Path, title: &str, named: bool, image: Option<&str>)
     Ok(())
 }
 
+/// When there turned out to be nothing in it.
+pub fn forget_recording(path: &Path) -> Result<()> {
+    write(|conn| conn.execute("DELETE FROM saved_files WHERE recording = 1 AND path = ?", [path.to_string_lossy()]))?;
+    Ok(())
+}
+
+fn is_recording_to(path: &Path) -> bool {
+    embedded::is_recording_to(path) || scheduled::is_recording_to(path)
+}
+
 pub struct SavedRecording {
     id: i64,
     pub path: PathBuf,
@@ -189,7 +199,7 @@ pub fn get_recording(id: i64) -> Result<SavedRecording> {
             })
         },
     )?;
-    if embedded::is_recording_to(&recording.path) {
+    if is_recording_to(&recording.path) {
         bail!("This is still being recorded");
     }
     Ok(recording)
@@ -408,7 +418,7 @@ fn get_target(
 }
 
 /// Without what Windows doesn't allow in a name.
-fn clean(name: &str) -> String {
+pub(crate) fn clean(name: &str) -> String {
     let name: String = sanitize(name.to_string()).chars().take(MAX_NAME_LENGTH).collect();
     let name = name.trim().trim_end_matches(['.', ' ']);
     if name.is_empty() { "Untitled".to_string() } else { name.to_string() }
@@ -523,7 +533,7 @@ pub fn delete(id: i64) -> Result<()> {
         |row| row.get(0),
     )?;
     let path = PathBuf::from(path);
-    if embedded::is_recording_to(&path) {
+    if is_recording_to(&path) {
         bail!("This is still being recorded");
     }
     if path.exists() {

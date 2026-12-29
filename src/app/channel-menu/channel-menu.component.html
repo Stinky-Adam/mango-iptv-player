@@ -15,7 +15,10 @@
       }
       @if (live) {
         <button mat-menu-item (click)="actions.play(channel, { record: true })">Record</button>
-        <button mat-menu-item (click)="guide.emit(channel)">TV guide</button>
+        <button mat-menu-item (click)="catchUp.shown = undefined; guide.emit(channel)">TV guide</button>
+        @if (catchUp.find(channel)) {
+          <button mat-menu-item (click)="catchUp.show(channel); guide.emit(channel)">Catch-up</button>
+        }
       }
       @if (movie) {
         @if (actions.getProgress(channel) === undefined) {

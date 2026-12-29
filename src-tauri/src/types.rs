@@ -119,8 +119,15 @@ pub struct Settings {
     pub download_path: Option<String>,
     /// Offers to skip intros, and the next episode at the credits. On unless turned off.
     pub skip_buttons: Option<bool>,
+    pub pip_on_minimise: Option<bool>,
     /// The rows that are turned off on the home page, with commas in between.
     pub home_hidden: Option<String>,
+    /// Which competitions the Sports Centre shows, see `is_shown` in sports/mod.rs.
+    pub sports_hidden: Option<String>,
+    /// The owner's own teams, as JSON.
+    pub sports_teams: Option<String>,
+    /// For the greeting on the home page. Nothing when it was never asked, empty when there is none.
+    pub first_name: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
@@ -190,19 +197,6 @@ pub struct ExportedSource {
     pub source: Source,
     pub groups: Vec<ExportedGroup>,
     pub channels: Vec<CustomChannel>,
-}
-
-#[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
-pub struct EPG {
-    pub epg_id: String,
-    pub title: String,
-    pub description: String,
-    pub start_time: String,
-    pub start_timestamp: i64,
-    pub end_time: String,
-    pub timeshift_url: Option<String>,
-    pub has_archive: bool,
-    pub now_playing: bool,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]

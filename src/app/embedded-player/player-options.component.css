@@ -81,6 +81,29 @@ button:hover {
   font-weight: 600;
 }
 
+.versions {
+  padding: 0;
+  text-align: left;
+}
+
+.versions span {
+  font-size: 0.9rem;
+}
+
+.versions output {
+  min-width: 0;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+  padding: 0.45rem 0.4rem;
+  font-weight: 600;
+  text-align: left;
+}
+
 /* The colours of subtitles */
 .colour i {
   display: block;

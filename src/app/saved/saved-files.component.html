@@ -8,6 +8,36 @@
   </button>
 </header>
 
+@if (page === "recordings" && schedule.items.length > 0) {
+  <section class="season">
+    <div class="heading">
+      <strong>Scheduled</strong>
+      <span class="about">Leave this PC on and Mango IPTV Player running. It may be in the background</span>
+    </div>
+    @for (item of schedule.items; track item.id) {
+      <div class="file">
+        <div class="picture wide">
+          <app-icon name="record"></app-icon>
+          @if (getImage(item); as image) {
+            <img [src]="image | picture" alt="" loading="lazy" draggable="false" (error)="$any($event.target).hidden = true" />
+          }
+        </div>
+        <div class="words">
+          <div class="name selectable">{{ item.title }}</div>
+          <small [class.problem]="item.problem" [class.now]="item.path">{{ describeScheduled(item) }}</small>
+        </div>
+        <div class="buttons">
+          @if (item.problem) {
+            <button class="round" title="Take it off this list" (click)="schedule.cancel(item)"><app-icon name="close"></app-icon></button>
+          } @else {
+            <button class="btn btn-secondary" (click)="schedule.cancel(item)">{{ item.path ? "Stop" : "Cancel" }}</button>
+          }
+        </div>
+      </div>
+    }
+  </section>
+}
+
 @for (group of getGroups(); track trackGroup($index, group)) {
   <section [class.season]="group.title">
     @if (group.title) {
@@ -111,10 +141,12 @@
 } @empty {
   <div class="empty">
     <p>
-      @if (page === "downloads") {
+      @if (page === "recordings" && schedule.items.length > 0) {
+        <!-- There is something above this. -->
+      } @else if (page === "downloads") {
         Nothing here yet. Open a movie or series and press Download.
       } @else {
-        Nothing here yet. Press Record while you watch something.
+        Nothing here yet. Press Record while you watch something, or click a programme in the TV guide to record it later.
       }
     </p>
   </div>

@@ -61,6 +61,12 @@
       </span>
     </label>
     <label class="setting">
+      <span>Picture in Picture when minimised<small>What you watch carries on in the corner of your screen, in front of other programs</small></span>
+      <span class="form-switch">
+        <input [(ngModel)]="settings.pip_on_minimise" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
+      </span>
+    </label>
+    <label class="setting">
       <span>Use the graphics card<small>Makes video play smoother. Only turn off if the picture looks wrong</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.enable_hwdec" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
@@ -149,7 +155,7 @@
       </select>
     </label>
     <label class="setting">
-      <span>Keep running when closed<small>The app stays by the clock, so reminders still work. Reopen the app after changing this</small></span>
+      <span>Keep running when closed<small>The app stays by the clock, so reminders and scheduled recordings still work. Reopen the app after changing this</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.enable_tray_icon" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
@@ -158,6 +164,18 @@
 
   <h2>Homepage</h2>
   <div class="box">
+    <label class="setting">
+      <span>Your first name<small>For the greeting. It stays on this PC</small></span>
+      <input
+        #nameBox
+        class="form-control first-name"
+        autocomplete="off"
+        spellcheck="false"
+        [maxLength]="maxName"
+        [value]="settings.first_name ?? ''"
+        (change)="settings.first_name = nameBox.value.trim(); updateSettings()"
+      />
+    </label>
     @for (row of homeRows; track row.id) {
       <label class="setting">
         <span>{{ row.name }}<small>{{ row.about }}</small></span>
@@ -188,7 +206,7 @@
   <h2>VPN</h2>
   <div class="box">
     <div class="setting">
-      <span>VPN for MangoIPTV only<small>{{ vpn.state === "none" ? "The rest of your PC keeps its normal internet connection" : vpn.summary }}</small></span>
+      <span>VPN for Mango IPTV Player only<small>{{ vpn.state === "none" ? "The rest of your PC keeps its normal internet connection" : vpn.summary }}</small></span>
       <button (click)="vpn.open()" class="btn btn-secondary">{{ vpn.state === "none" ? "Set up" : "Details" }}</button>
       @if (vpn.state !== "none") {
         <span class="form-switch">
@@ -259,7 +277,12 @@
   </div>
 
   <footer>
-    MangoIPTV {{ version }} is built on Fred TV, made by Frédéric Lachapelle.<br />
+    @if (update.version) {
+      <button class="link" (click)="update.download()">Download the new version, {{ update.version }}</button><br />
+    } @else {
+      <button class="link" [disabled]="update.checking" (click)="update.check()">Look for a new version</button><br />
+    }
+    Mango IPTV Player {{ version }} is built on Fred TV, made by Frédéric Lachapelle.<br />
     <a href="https://github.com/Fredolx/open-tv/discussions/69" target="_blank">Please consider donating to support Fred TV</a><br />
     <button class="link" (click)="showWhatsNew()">What changed in Fred TV 1.9.2</button>
   </footer>

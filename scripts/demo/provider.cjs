@@ -13,7 +13,7 @@ const guide=()=>{const o=['<?xml version="1.0"?><tv>'];const base=Math.floor((no
 const info=x=>({name:x.name,plot:x.plot,rating:x.rating,genre:x.genres.join(", "),cast:K.people.join(", "),director:"Ottoline Brack",releasedate:x.year+"-03-01",duration_secs:x.mins*60,backdrop_path:[`${B}/art/${x.k}-${slug(x.name)}-wide.jpg`]});K.movies.forEach(x=>x.k="m");K.series.forEach(x=>x.k="s");
 const day=86400;const api=q=>{const id=+(q.get("vod_id")??q.get("series_id")??0);switch(q.get("action")){
 case"get_live_categories":return cats(lg,1);case"get_vod_categories":return cats(mg,100);case"get_series_categories":return cats(sg,200);
-case"get_live_streams":return K.channels.map((x,i)=>({num:i+1,name:x.name,stream_id:i+1,stream_icon:`${B}/art/c-${slug(x.name)}.png`,epg_channel_id:slug(x.name),category_id:String(1+lg.indexOf(x.group)),tv_archive:0}));
+case"get_live_streams":return K.channels.map((x,i)=>({num:i+1,name:x.name,stream_id:i+1,stream_icon:`${B}/art/c-${slug(x.name)}.png`,epg_channel_id:slug(x.name),category_id:String(1+lg.indexOf(x.group)),tv_archive:[0,2,3,5].includes(i)?1:0,tv_archive_duration:3}));
 case"get_vod_streams":return K.movies.map((x,i)=>({num:i+1,name:`${x.name} - ${x.year}`,stream_id:1000+i,stream_icon:`${B}/art/m-${slug(x.name)}.jpg`,container_extension:"mp4",category_id:String(100+mg.indexOf(x.genres[0])),added:String(now()-((i*7)%18)*day)}));
 case"get_series":return K.series.map((x,i)=>({num:i+1,name:x.name,series_id:500+i,cover:`${B}/art/s-${slug(x.name)}.jpg`,category_id:String(200+sg.indexOf(x.genres[0])),last_modified:String(now()-((i*5)%12)*day)}));
 case"get_vod_info":return{info:info(K.movies[id-1000]),movie_data:{name:K.movies[id-1000].name}};

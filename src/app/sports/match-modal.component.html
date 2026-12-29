@@ -1,0 +1,154 @@
+<div class="modal-header">
+  <div class="about">
+    <app-badge [src]="sports.getCompetition(match.competition)?.logo" [name]="match.competition"></app-badge>
+    <span>{{ sports.getCompetition(match.competition)?.name }}{{ match.round ? " · " + match.round : "" }}</span>
+  </div>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close('close')"><app-icon name="close"></app-icon></button>
+</div>
+<div class="modal-body">
+  <div class="teams">
+    <div class="team"><app-badge [src]="match.home.badge" [name]="match.home.name"></app-badge><strong>{{ match.home.name }}</strong></div>
+    <div class="middle">
+      @if (hides) {
+        <button class="btn btn-secondary btn-sm" (click)="reveals = true">Show the score</button>
+      } @else if (hasStarted) {
+        <span class="score">{{ match.home.score }}<small>-</small>{{ match.away.score }}</span>
+        @if (match.home.penalties !== null && match.away.penalties !== null) {
+          <span class="when">{{ match.home.penalties }}-{{ match.away.penalties }} on penalties</span>
+        }
+        <span class="when" [class.live]="match.state === 'playing'">{{ match.status || "Live" }}</span>
+      } @else if (match.state === "off") {
+        <span class="when">{{ match.status }}</span>
+      } @else {
+        <span class="score">{{ match.time_unknown ? "Time unknown" : formatClock(match.start) }}</span>
+      }
+      <span class="when">{{ formatDay(match.start) }}</span>
+    </div>
+    <div class="team"><app-badge [src]="match.away.badge" [name]="match.away.name"></app-badge><strong>{{ match.away.name }}</strong></div>
+  </div>
+  <p class="place">
+    {{ place }}@if (details?.referee) { · Referee {{ details!.referee }} }@if (details?.attendance) { · {{ details!.attendance | number }} people }
+  </p>
+
+  @if (match.state !== "over" || channels.length > 0) {
+    <h3>{{ match.state === "over" ? "Watch it again" : "Where to watch" }}</h3>
+    @for (on of channels; track on.channel.id) {
+      <div class="channel">
+        <span class="logo">
+          @if (smallImage(on.channel.image); as image) {
+            <img [src]="image | picture" alt="" draggable="false" (error)="$any($event.target).hidden = true" />
+          } @else {
+            <app-icon name="tv"></app-icon>
+          }
+        </span>
+        <div class="words">
+          <strong [title]="on.channel.name">{{ getName(on) }}</strong>
+          <small>{{ describeChannel(on) }}</small>
+        </div>
+        @if (match.state === "over") {
+          <button class="btn btn-secondary btn-sm" [title]="catchUp.getHint(on.channel)" (click)="playFromStart(on)"><app-icon name="history"></app-icon>Play from the start</button>
+        } @else {
+          @if (on.programme; as programme) {
+            @if (programme.start > guide.time) {
+              <button class="round" [class.on]="reminders.has(on.channel, programme)" [disabled]="!reminders.possible" [title]="reminders.getHint(on.channel, programme)" (click)="reminders.toggle(on.channel, programme)">
+                <app-icon [name]="reminders.has(on.channel, programme) ? 'belled' : 'bell'"></app-icon>
+              </button>
+            }
+            <button class="btn btn-sm" [class.btn-secondary]="!schedule.find(on.channel, programme)" [class.btn-danger]="schedule.find(on.channel, programme)" [title]="schedule.getHint(on.channel, programme)" (click)="schedule.toggle(on.channel, programme)">
+              <app-icon class="dot" name="record"></app-icon>{{ schedule.find(on.channel, programme) ? "Don't record" : "Record" }}
+            </button>
+          }
+          <button class="btn btn-primary btn-sm" (click)="watch(on)"><app-icon name="play"></app-icon>Watch</button>
+        }
+      </div>
+    } @empty {
+      <p class="none">{{ sports.explainNoChannels(match) }}{{ match.state === "before" ? ". Your guide usually goes about three days ahead" : "" }}.</p>
+    }
+  }
+
+  @if (details; as details) {
+    @if (parts.length > 1) {
+      <div class="tabs">
+        @for (item of parts; track item.id) {
+          <button [class.current]="part === item.id" (click)="part = item.id">{{ item.name }}</button>
+        }
+      </div>
+    }
+    @if (part === "stats" && !hides) {
+      @for (stat of details.stats; track stat.name) {
+        <div class="stat">
+          <b>{{ stat.home }}{{ stat.percent ? "%" : "" }}</b><span>{{ stat.name }}</span><b>{{ stat.away }}{{ stat.percent ? "%" : "" }}</b>
+          <div class="bar"><i [style.width.%]="getShare(stat.home, stat.away)"></i></div>
+        </div>
+      }
+    } @else if (part === "lineups") {
+      <div class="sides">
+        @for (side of [details.home, details.away]; track $index) {
+          <div>
+            <h4>{{ $index ? match.away.name : match.home.name }}<small>{{ side.formation }}</small></h4>
+            @for (player of getPlayers(side, true); track player.name) {
+              <div class="player"><i>{{ player.number }}</i><span>{{ player.name }}</span>@if (player.went_off && !hides) { <app-icon class="off" name="down" title="Came off"></app-icon> }</div>
+            }
+            <h5>Substitutes</h5>
+            @for (player of getPlayers(side, false); track player.name) {
+              <div class="player sub"><i>{{ player.number }}</i><span>{{ player.name }}</span>@if (player.came_on && !hides) { <app-icon class="on" name="up" title="Came on"></app-icon> }</div>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      @if (!hides && details.moments.length > 0) {
+        <h3>What happened</h3>
+        <div class="moments">
+          @for (item of details.moments; track $index) {
+            <div class="moment" [class.away]="!item.home" [class.big]="item.kind.includes('goal') || item.kind === 'penalty'">
+              <b>{{ item.minute }}</b>
+              <i [class]="item.kind" [title]="kinds[item.kind]">
+                @switch (item.kind) {
+                  @case ("yellow") {}
+                  @case ("red") {}
+                  @case ("substitution") { <app-icon name="sort"></app-icon> }
+                  @case ("missed-penalty") { <app-icon name="close"></app-icon> }
+                  @default { <app-icon name="football"></app-icon> }
+                }
+              </i>
+              <span>
+                {{ item.player }}@if (item.kind === "own-goal") { (own goal) }@if (item.kind === "penalty") { (penalty) }
+                @if (item.other) { <small>{{ item.kind === "substitution" ? "for " : "from " }}{{ item.other }}</small> }
+              </span>
+            </div>
+          }
+        </div>
+      }
+      @if (!hides && (details.home.form.length > 0 || details.away.form.length > 0)) {
+        <h3>Last matches</h3>
+        <div class="sides">
+          @for (side of [details.home, details.away]; track $index) {
+            <div>
+              <h4>{{ $index ? match.away.name : match.home.name }}@if (side.scorer) { <small title="Top scorer this season">{{ side.scorer[0] }}, {{ side.scorer[1] }} goals</small> }</h4>
+              @for (game of side.form; track $index) {
+                <div class="game" [title]="(game.competition ?? '') + ', ' + formatDate(game.start)">
+                  <app-form [form]="game.result"></app-form>
+                  <b>{{ game.own }}-{{ game.other }}</b>
+                  <app-badge [src]="game.badge" [name]="game.opponent"></app-badge>
+                  <span>{{ game.opponent }}</span>
+                  <small>{{ game.at_home ? "Home" : "Away" }}</small>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (details.earlier.length > 0) {
+        <h3>The last times they met</h3>
+        @for (game of details.earlier; track $index) {
+          <div class="earlier"><small>{{ formatDate(game.start) }}</small><span>{{ game.home }}</span><b>{{ game.home_score }}-{{ game.away_score }}</b><span>{{ game.away }}</span></div>
+        }
+      }
+    }
+  } @else if (failed) {
+    <p class="none">More about this match can't be reached right now.</p>
+  } @else {
+    <app-loading></app-loading>
+  }
+</div>

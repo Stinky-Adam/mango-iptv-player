@@ -1,74 +1,87 @@
-<div class="setting">
-  <span>Picture</span>
-  <div class="choices">
-    @for (shape of shapes; track shape.value) {
-      <button [class.on]="options.shape === shape.value" [title]="shape.hint" (click)="change({ shape: shape.value })">{{ shape.name }}</button>
-    }
-  </div>
-</div>
-@for (slider of sliders; track slider.key) {
-  <label class="setting">
-    <span>{{ slider.name }}</span>
-    <input
-      type="range"
-      min="-50"
-      max="50"
-      step="1"
-      [value]="options[slider.key]"
-      [style.--filled]="options[slider.key] + 50 + '%'"
-      (input)="onSlider(slider.key, $event)"
-    />
-    <output>{{ options[slider.key] > 0 ? "+" : "" }}{{ options[slider.key] }}</output>
-  </label>
-}
-<div class="setting">
-  <span>Remove motion lines<small>If moving things have jagged edges</small></span>
-  <div class="choices">
-    <button [class.on]="!options.deinterlace" (click)="change({ deinterlace: false })">Off</button>
-    <button [class.on]="options.deinterlace" (click)="change({ deinterlace: true })">On</button>
-  </div>
-</div>
-@if (!casting) {
+@if (choosingVersion) {
+  <button class="heading" (click)="choosingVersion = false"><app-icon name="left"></app-icon>Other versions of this channel</button>
+  <app-channel-versions [versions]="versions" (choose)="choose($event)"></app-channel-versions>
+} @else {
+  @if (versions.length > 0) {
+    <button class="setting versions" (click)="choosingVersion = true">
+      <span>Other versions<small>If this channel stutters or stops</small></span>
+      <output>{{ versions.length }}</output>
+      <app-icon name="right"></app-icon>
+    </button>
+    <hr />
+  }
   <div class="setting">
-    <span>Sound timing<small>If voices don't match the lips</small></span>
-    <div class="steps">
-      <button aria-label="Sound earlier" title="Sound earlier" (click)="moveSound(-1)">&minus;</button>
-      <output>{{ sync }}</output>
-      <button aria-label="Sound later" title="Sound later" (click)="moveSound(1)">+</button>
-    </div>
-  </div>
-}
-@if (!live && !casting) {
-  <div class="setting">
-    <span>Speed</span>
+    <span>Picture</span>
     <div class="choices">
-      @for (speed of speeds; track speed) {
-        <button [class.on]="options.speed === speed" (click)="change({ speed: speed })">{{ speed }}×</button>
+      @for (shape of shapes; track shape.value) {
+        <button [class.on]="options.shape === shape.value" [title]="shape.hint" (click)="change({ shape: shape.value })">{{ shape.name }}</button>
       }
     </div>
   </div>
+  @for (slider of sliders; track slider.key) {
+    <label class="setting">
+      <span>{{ slider.name }}</span>
+      <input
+        type="range"
+        min="-50"
+        max="50"
+        step="1"
+        [value]="options[slider.key]"
+        [style.--filled]="options[slider.key] + 50 + '%'"
+        (input)="onSlider(slider.key, $event)"
+      />
+      <output>{{ options[slider.key] > 0 ? "+" : "" }}{{ options[slider.key] }}</output>
+    </label>
+  }
+  <div class="setting">
+    <span>Remove motion lines<small>If moving things have jagged edges</small></span>
+    <div class="choices">
+      <button [class.on]="!options.deinterlace" (click)="change({ deinterlace: false })">Off</button>
+      <button [class.on]="options.deinterlace" (click)="change({ deinterlace: true })">On</button>
+    </div>
+  </div>
+  @if (!casting) {
+    <div class="setting">
+      <span>Sound timing<small>If voices don't match the lips</small></span>
+      <div class="steps">
+        <button aria-label="Sound earlier" title="Sound earlier" (click)="moveSound(-1)">&minus;</button>
+        <output>{{ sync }}</output>
+        <button aria-label="Sound later" title="Sound later" (click)="moveSound(1)">+</button>
+      </div>
+    </div>
+  }
+  @if (!live && !casting) {
+    <div class="setting">
+      <span>Speed</span>
+      <div class="choices">
+        @for (speed of speeds; track speed) {
+          <button [class.on]="options.speed === speed" (click)="change({ speed: speed })">{{ speed }}×</button>
+        }
+      </div>
+    </div>
+  }
+  <button class="reset" [disabled]="!changed" (click)="reset()">Reset to normal</button>
+  <hr />
+  <div class="setting">
+    <span>Stream details<small>Shows the picture quality and more</small></span>
+    <div class="choices">
+      <button [class.on]="!details" (click)="detailsChange.emit(false)">Off</button>
+      <button [class.on]="details" (click)="detailsChange.emit(true)">On</button>
+    </div>
+  </div>
+  <div class="setting">
+    <span>Sleep timer<small [class.counting]="sleep.minutes">{{ sleep.minutes ? sleep.minutesLeft + " min left" : "Stops after these minutes" }}</small></span>
+    <div class="choices">
+      @for (minutes of sleepTimes; track minutes) {
+        <button [class.on]="sleep.minutes === minutes" [attr.aria-label]="minutes ? minutes + ' minutes' : 'Off'" (click)="sleep.set(minutes)">{{ minutes || "Off" }}</button>
+      }
+    </div>
+  </div>
+  <div class="setting">
+    <span>Stay on top<small>Keeps this window above others</small></span>
+    <div class="choices">
+      <button [class.on]="!player.onTop" (click)="player.setOnTop(false)">Off</button>
+      <button [class.on]="player.onTop" (click)="player.setOnTop(true)">On</button>
+    </div>
+  </div>
 }
-<button class="reset" [disabled]="!changed" (click)="reset()">Reset to normal</button>
-<hr />
-<div class="setting">
-  <span>Stream details<small>Shows the picture quality and more</small></span>
-  <div class="choices">
-    <button [class.on]="!details" (click)="detailsChange.emit(false)">Off</button>
-    <button [class.on]="details" (click)="detailsChange.emit(true)">On</button>
-  </div>
-</div>
-<div class="setting">
-  <span>Sleep timer<small [class.counting]="sleep.minutes">{{ sleep.minutes ? sleep.minutesLeft + " min left" : "Stops after these minutes" }}</small></span>
-  <div class="choices">
-    @for (minutes of sleepTimes; track minutes) {
-      <button [class.on]="sleep.minutes === minutes" [attr.aria-label]="minutes ? minutes + ' minutes' : 'Off'" (click)="sleep.set(minutes)">{{ minutes || "Off" }}</button>
-    }
-  </div>
-</div>
-<div class="setting">
-  <span>Stay on top<small>Keeps this window above others</small></span>
-  <div class="choices">
-    <button [class.on]="!player.onTop" (click)="player.setOnTop(false)">Off</button>
-    <button [class.on]="player.onTop" (click)="player.setOnTop(true)">On</button>
-  </div>
-</div>

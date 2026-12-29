@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, Output } from "@angular/core";
 import { ChannelActionsService } from "../channel-actions.service";
+import { CatchUpService } from "../guide/catch-up.service";
 import { formatClock, formatShortClock, GuideService } from "../guide/guide.service";
 import { Channel } from "../models/channel";
 import { Rating } from "../models/library";
@@ -41,6 +42,7 @@ export class ChannelTileComponent implements OnDestroy {
     public actions: ChannelActionsService,
     public guides: GuideService,
     public progress: ProgressService,
+    public catchUp: CatchUpService,
     private posters: PosterService,
     private element: ElementRef<HTMLElement>,
     private changes: ChangeDetectorRef,
@@ -142,7 +144,14 @@ export class ChannelTileComponent implements OnDestroy {
   }
 
   toggleFavorite = () => this.actions.toggleFavorite(this.channel);
-  showGuide = () => this.guide.emit(this.channel);
+  showGuide = () => {
+    this.catchUp.shown = undefined;
+    this.guide.emit(this.channel);
+  };
+  showCatchUp = () => {
+    this.catchUp.show(this.channel);
+    this.guide.emit(this.channel);
+  };
 
   /** The buttons on the tile do something else. */
   press(event: Event, action: () => void) {

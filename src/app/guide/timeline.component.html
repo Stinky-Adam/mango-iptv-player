@@ -1,7 +1,7 @@
 <div class="row times">
   <div class="day">
     <span>{{ day }}</span>
-    <button class="round" title="Earlier" [disabled]="atNow" (click)="move(-1)"><app-icon name="left"></app-icon></button>
+    <button class="round" [title]="atEarliest && atNow ? 'No channel here has catch-up' : 'Earlier'" [disabled]="atEarliest" (click)="move(-1)"><app-icon name="left"></app-icon></button>
     <button class="round" title="Later" (click)="move(1)"><app-icon name="right"></app-icon></button>
     @if (!atNow) {
       <button class="now" (click)="goToNow()">Now</button>
@@ -31,15 +31,20 @@
         }
       </span>
       <span class="name">{{ row.title }}</span>
+      @if (catchUp.find(row.channel)) {
+        <app-icon class="catch-up" [class.refused]="catchUp.isRefused(row.channel)" name="history" [title]="catchUp.getHint(row.channel)"></app-icon>
+      }
     </button>
     <div class="track">
       @for (block of row.blocks; track block.start) {
         <button
           class="block"
           [class.on]="isOn(block)"
+          [class.over]="isOver(block)"
+          [class.playable]="isOver(block) && catchUp.canPlay(row.channel, block)"
           [style.--left]="block.left"
           [style.--right]="block.right"
-          [title]="formatClock(block.start) + ' ' + block.title"
+          [title]="getHint(row.channel, block)"
           (click)="showProgramme(row.channel, block)"
         >
           <span>{{ block.title }}</span>

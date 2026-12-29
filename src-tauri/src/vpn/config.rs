@@ -51,7 +51,7 @@ pub fn parse(text: &str) -> Result<Config> {
         bail!(NOT_WIREGUARD);
     }
     if interface.iter().any(|(key, _)| ALTERED.contains(&key.as_str())) {
-        bail!("This file is for an altered version of WireGuard, which MangoIPTV can't use. Ask your provider for a normal one");
+        bail!("This file is for an altered version of WireGuard, which Mango IPTV Player can't use. Ask your provider for a normal one");
     }
     // The one that all traffic goes to, if there are more.
     let peer = peers

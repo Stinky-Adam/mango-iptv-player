@@ -42,8 +42,9 @@
   --radius: 12px;
   --font: "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --heading: "Century Gothic", "Bahnschrift", "Segoe UI", sans-serif;
-  /* Room for the mini player in the corner, see getMiniArea in layout.ts */
-  --mini-height: calc(clamp(240px, 30vw, 460px) * 9 / 16 + 40px);
+  /* Room for the mini player in the corner. player.service.ts keeps these right */
+  --mini-width: 380px;
+  --mini-height: 254px;
 }
 
 /* #page scrolls instead (see app.component.css) */
@@ -507,6 +508,11 @@ input[type="range"]::-webkit-slider-thumb:active {
 
 #page.with-mini-player main {
   padding-bottom: var(--mini-height);
+}
+
+/* And of the box on top of it, while a channel is chosen for Multiview */
+body:has(.choosing) #page.with-mini-player main {
+  padding-bottom: calc(var(--mini-height) + 8rem);
 }
 
 @media (prefers-reduced-motion: reduce) {

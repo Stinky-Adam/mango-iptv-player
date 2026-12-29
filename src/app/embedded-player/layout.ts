@@ -25,9 +25,11 @@ export const FULL: Area = { x: 0, y: 0, width: 1, height: 1, front: true };
 export const BESIDE_GUIDE: Area = { ...FULL, width: 0.76 };
 
 /** Width divided by height of TV pictures, so small videos need no black bars. */
-const TV_SHAPE = 16 / 9;
+export const TV_SHAPE = 16 / 9;
 const MINI_GAP = 20;
 const MINI_WIDTHS = { min: 240, max: 460, share: 0.3 };
+/** How much of the window it can fill when the user makes it larger, so there is still something to browse. */
+const MINI_MOST = { width: 0.7, height: 0.6 };
 
 const MIN_SPLIT = 0.15;
 const MIN_INSET = 0.15;
@@ -57,10 +59,20 @@ export const EVEN = LAYOUTS[0].layout;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** The mini player: in the bottom right corner, in the shape of a TV. */
-export function getMiniArea(): Area {
+/** In pixels, from what the user chose, if anything. */
+export function getMiniWidth(chosen?: number): number {
   const { min, max, share } = MINI_WIDTHS;
-  const width = clamp(innerWidth * share, min, max);
+  const most = Math.min(innerWidth * MINI_MOST.width, innerHeight * MINI_MOST.height * TV_SHAPE);
+  return Math.round(clamp(chosen ?? clamp(innerWidth * share, min, max), min, Math.max(min, most)));
+}
+
+/** What the page keeps free for it at the bottom. */
+export function getMiniRoom(width: number): number {
+  return Math.round(width / TV_SHAPE) + 2 * MINI_GAP;
+}
+
+/** The mini player: in the bottom right corner, in the shape of a TV. */
+export function getMiniArea(width: number): Area {
   const height = width / TV_SHAPE;
   return {
     x: (innerWidth - width - MINI_GAP) / innerWidth,
@@ -163,6 +175,13 @@ export const CORNERS: Corner[] = [
   { right: false, bottom: true },
   { right: true, bottom: true },
 ];
+
+/** How much wider the mini player gets when its top left corner moves this much, in fractions of the window. */
+export function getMiniGrowth(dx: number, dy: number): number {
+  const wider = -dx * innerWidth;
+  const taller = -dy * innerHeight * TV_SHAPE;
+  return Math.abs(wider) > Math.abs(taller) ? wider : taller;
+}
 
 /** Follows the pointer until it is let go. Movement is in fractions of the window. */
 export function followPointer(

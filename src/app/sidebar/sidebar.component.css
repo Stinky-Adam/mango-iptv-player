@@ -14,7 +14,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0 0.4rem 1rem;
-  font: 600 1.4rem/1 var(--heading);
+  font: 600 1.2rem/1.15 var(--heading);
   letter-spacing: -0.01em;
 }
 
@@ -27,8 +27,16 @@
   height: 2.9rem;
 }
 
+/* Below each other, as the whole name doesn't fit next to the logo */
 .brand span {
+  display: block;
+}
+
+.brand span:first-child {
   color: var(--accent);
+  /* As wide as the line below it */
+  font-size: 1.5em;
+  line-height: 1;
 }
 
 nav {
@@ -217,6 +225,56 @@ button {
   margin: 0;
 }
 
+.update {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
+
+.update button {
+  display: flex;
+  align-items: center;
+  border: 0;
+  color: var(--muted);
+  background: none;
+}
+
+.update .get {
+  flex: 1;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.4rem 0 0.4rem 0.55rem;
+  color: var(--text);
+  font-size: 0.84rem;
+  text-align: left;
+}
+
+.update .get app-icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.update small {
+  display: block;
+  color: var(--accent);
+  font-size: 0.76rem;
+}
+
+.update .get:hover small {
+  text-decoration: underline;
+}
+
+.update .hide {
+  align-self: stretch;
+  padding: 0 0.55rem;
+}
+
+.update .hide:hover {
+  color: var(--text);
+}
+
 /* Only pictures in a small window */
 @media (max-width: 900px) {
   :host {
@@ -242,8 +300,14 @@ button {
     padding: 0.75rem 0;
   }
 
-  .vpn label {
+  .vpn label,
+  .update .hide {
     display: none;
+  }
+
+  .update .get {
+    justify-content: center;
+    padding: 0.7rem 0;
   }
 
   .pair {

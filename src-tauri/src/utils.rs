@@ -35,6 +35,8 @@ const MACOS_POTENTIAL_PATHS: [&str; 3] = [
 pub const DEFAULT_USER_AGENT: &str = "MangoIPTV";
 /// Starts the names of downloads among the streams that are open.
 pub const DOWNLOAD_KEY: &str = "download-";
+/// The same for scheduled recordings, which nothing else may stop.
+pub const RECORDING_KEY: &str = "recording-";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const READ_TIMEOUT: Duration = Duration::from_secs(90);
 const REFRESH_CANCELLED: &str = "The refresh was cancelled. Please remove and re-add the source(s) if the drop in channels is expected.";
@@ -114,8 +116,58 @@ pub async fn pause_downloads(source: &Source, state: &State<'_, Mutex<AppState>>
     });
 }
 
+fn is_watched(key: &str) -> bool {
+    !key.starts_with(DOWNLOAD_KEY) && !key.starts_with(RECORDING_KEY)
+}
+
+/// Fails when scheduled recordings leave no stream to watch with. `alongside` is for a second one in Multiview.
+pub async fn check_room(source: &Source, alongside: bool, state: &State<'_, Mutex<AppState>>) -> Result<()> {
+    let guard = state.lock().await;
+    let Some(streams) = source.id.and_then(|id| guard.play_stop.get(&id)) else {
+        return Ok(());
+    };
+    let recordings = streams.keys().filter(|key| key.starts_with(RECORDING_KEY)).count();
+    let needed = if alongside { streams.keys().filter(|key| is_watched(key)).count() + 1 } else { 1 };
+    let max = get_max_with_downloads(source);
+    if recordings > 0 && recordings + needed > max {
+        bail!(
+            "A programme is being recorded, and your provider allows {max} stream{} at a time. You can stop the \
+            recording on the Recordings page",
+            if max == 1 { "" } else { "s" }
+        );
+    }
+    Ok(())
+}
+
+pub async fn is_watching(source: &Source, state: &State<'_, Mutex<AppState>>) -> bool {
+    let guard = state.lock().await;
+    source.id.and_then(|id| guard.play_stop.get(&id)).is_some_and(|x| x.keys().any(|key| is_watched(key)))
+}
+
+/// Takes a stream for a scheduled recording. Downloads make room, and what is playing only if `close` says so.
+pub async fn reserve_recording(
+    source: &Source,
+    key: &str,
+    token: &CancellationToken,
+    close: bool,
+    state: &State<'_, Mutex<AppState>>,
+) -> bool {
+    let mut guard = state.lock().await;
+    let streams = guard.play_stop.entry(source.id.unwrap_or_default()).or_default();
+    let max = get_max_with_downloads(source);
+    while streams.len() >= max {
+        let download = streams.keys().position(|x| x.starts_with(DOWNLOAD_KEY));
+        let watched = streams.keys().position(|x| is_watched(x)).filter(|_| close);
+        let Some((_, other)) = download.or(watched).and_then(|index| streams.shift_remove_index(index)) else {
+            return false;
+        };
+        other.cancel();
+    }
+    streams.insert(key.to_string(), token.clone());
+    true
+}
+
 pub async fn handle_max_streams(source: &Source, state: &State<'_, Mutex<AppState>>) -> Result<()> {
-    let max_streams = source.max_streams.unwrap_or(1);
     let mut guard = state.lock().await;
     let channels = guard
         .play_stop
@@ -127,10 +179,12 @@ pub async fn handle_max_streams(source: &Source, state: &State<'_, Mutex<AppStat
     let watching: Vec<usize> = channels
         .keys()
         .enumerate()
-        .filter(|(_, key)| !key.starts_with(DOWNLOAD_KEY))
+        .filter(|(_, key)| is_watched(key))
         .map(|(index, _)| index)
         .collect();
-    if watching.len() < max_streams.into() {
+    let recordings = channels.keys().filter(|key| key.starts_with(RECORDING_KEY)).count();
+    let left = get_max_with_downloads(source).saturating_sub(recordings);
+    if watching.len() < usize::from(source.max_streams.unwrap_or(1)).min(left) {
         return Ok(());
     }
     let oldest = watching.first().context("no streams allowed")?;

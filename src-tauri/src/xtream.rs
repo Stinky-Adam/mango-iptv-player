@@ -7,20 +7,17 @@ use crate::sql;
 use crate::sql::insert_season;
 use crate::types::Channel;
 use crate::types::ChannelPreserve;
-use crate::types::EPG;
+use crate::guide::Programme;
 use crate::types::Season;
 use crate::types::Source;
 use crate::titles::{parse_title, simplify};
 use crate::types::XtreamStatus;
 use crate::utils::get_client;
-use crate::utils::get_local_time;
 use crate::utils::get_user_agent_from_source;
 use crate::utils::{check_channel_drop, check_missing_sections};
 use anyhow::{Context, Result, anyhow, bail};
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use chrono::DateTime;
-use chrono::Local;
 use chrono::NaiveDateTime;
 use rusqlite::Transaction;
 use serde::Deserialize;
@@ -147,14 +144,16 @@ struct XtreamEPG {
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct XtreamEPGItem {
-    id: serde_json::Value,
+    #[serde(default)]
     title: String,
+    #[serde(default)]
     description: String,
     start_timestamp: serde_json::Value,
     #[serde(default)]
     stop_timestamp: serde_json::Value,
-    now_playing: u8,
-    has_archive: u8,
+    #[serde(default)]
+    has_archive: serde_json::Value,
+    #[serde(default)]
     start: String,
     #[serde(default)]
     end: serde_json::Value,
@@ -842,98 +841,55 @@ fn episode_to_channel(
     })
 }
 
-pub async fn get_epg(channel: Channel) -> Result<Vec<EPG>> {
+/// A programme in the provider's own list of a channel.
+#[derive(Debug, Clone)]
+pub struct Listing {
+    pub programme: Programme,
+    /// When it starts on the provider's own clock, which can be in another country.
+    pub clock: i64,
+    /// It can be watched again.
+    pub archive: bool,
+}
+
+/// What a channel showed in the last days, and what comes next.
+pub async fn get_listings(channel: &Channel) -> Result<Vec<Listing>> {
     let source = sql::get_source_from_id(channel.source_id.context("no source id")?)?;
-    let mut source = with_login(source).context("This source has no TV guide")?;
-    let mut url = build_xtream_url(&mut source)?;
-    let user_agent = get_user_agent_from_source(&source)?;
-    let stream_id = get_stream_id(&channel).context("No stream id")?.to_string();
-    url.query_pairs_mut().append_pair("stream_id", &stream_id);
-    let epg: XtreamEPG = get_xtream_http_data(url, GET_EPG, &user_agent).await?;
-    let url = get_timeshift_url_base(&source)?;
-    let current_time = Local::now();
-    let mut otv_epgs = Vec::new();
-    for item in epg.epg_listings {
-        // One that makes no sense shouldn't hide the others.
-        match xtream_epg_to_epg(item, &url, &stream_id) {
-            Ok(item) if is_valid_epg(&item, &current_time)? => otv_epgs.push(item),
-            Ok(_) => {}
-            Err(e) => log::log(format!("Left out a programme: {e:#}")),
-        }
-    }
-    Ok(otv_epgs)
+    let source = with_login(source).context("This source has no TV guide")?;
+    let stream_id = get_stream_id(channel).context("No stream id")?.to_string();
+    let epg: XtreamEPG = request(source, GET_EPG, Some(("stream_id", stream_id)), INFO_TIMEOUT).await?;
+    // One that makes no sense shouldn't hide the others.
+    Ok(epg.epg_listings.iter().filter_map(read_listing).collect())
 }
 
-fn is_valid_epg(epg: &EPG, now: &DateTime<Local>) -> Result<bool> {
-    let epg_start_local = crate::utils::get_local_time(epg.start_timestamp)?;
-    if epg_start_local < *now && !epg.has_archive && !epg.now_playing {
-        return Ok(false);
-    }
-    Ok(true)
-}
-
-fn xtream_epg_to_epg(epg: XtreamEPGItem, url: &Url, stream_id: &str) -> Result<EPG> {
-    let start_timestamp =
-        get_serde_json_i64(&epg.start_timestamp).context("no valid start timestamp")?;
-    let end_timestamp = get_serde_json_i64(&epg.stop_timestamp)
-        .or_else(|| get_timestamp_from_end(&epg, start_timestamp))
-        .context("no valid end timestamp")?;
-    Ok(EPG {
-        epg_id: get_serde_json_string(&epg.id).context("no epg id")?,
-        title: String::from_utf8(BASE64_STANDARD.decode(&epg.title)?)?,
-        description: String::from_utf8(BASE64_STANDARD.decode(&epg.description)?)?,
-        start_time: get_local_time(start_timestamp)?
-            .format("%B %d, %H:%M")
-            .to_string(),
-        end_time: get_local_time(end_timestamp)?
-            .format("%B %d, %H:%M")
-            .to_string(),
-        start_timestamp,
-        timeshift_url: if epg.has_archive == 1 {
-            Some(get_timeshift_url(
-                url.clone(),
-                epg.start,
-                (end_timestamp - start_timestamp) / 60,
-                stream_id,
-            )?)
-        } else {
-            None
+fn read_listing(item: &XtreamEPGItem) -> Option<Listing> {
+    let clock = parse_clock(&item.start)?;
+    let start = get_serde_json_i64(&item.start_timestamp)?;
+    let stop = get_serde_json_i64(&item.stop_timestamp)
+        .or_else(|| Some(start + parse_clock(item.end.as_str()?)? - clock))
+        .filter(|stop| *stop > start)?;
+    let read = |x: &str| String::from_utf8(BASE64_STANDARD.decode(x).ok()?).ok();
+    Some(Listing {
+        programme: Programme {
+            title: read(&item.title)?.trim().to_string(),
+            description: read(&item.description).unwrap_or_default().trim().to_string(),
+            start,
+            stop,
         },
-        has_archive: epg.has_archive == 1,
-        now_playing: epg.now_playing == 1,
+        clock,
+        archive: get_serde_json_i64(&item.has_archive) == Some(1),
     })
 }
 
-fn get_timestamp_from_end(epg: &XtreamEPGItem, start_timestamp: i64) -> Option<i64> {
-    let start = NaiveDateTime::parse_from_str(&epg.start, "%Y-%m-%d %H:%M:%S").ok()?;
-    let end = NaiveDateTime::parse_from_str(epg.end.as_str()?, "%Y-%m-%d %H:%M:%S").ok()?;
-    Some(start_timestamp + (end - start).num_seconds())
+fn parse_clock(time: &str) -> Option<i64> {
+    Some(NaiveDateTime::parse_from_str(time, "%Y-%m-%d %H:%M:%S").ok()?.and_utc().timestamp())
 }
 
-fn get_timeshift_url_base(source: &Source) -> Result<Url> {
-    let mut url = Url::parse(source.url_origin.as_ref().context("no origin")?)?;
-    url.path_segments_mut()
-        .map_err(|_| anyhow::anyhow!("Can't mutate url"))?
-        .extend(&["streaming", "timeshift.php"]);
-    url.query_pairs_mut()
-        .append_pair("username", source.username.as_ref().context("no username")?)
-        .append_pair("password", source.password.as_ref().context("no password")?);
-    Ok(url)
-}
-
-fn get_timeshift_url(
-    mut url: Url,
-    start: String,
-    duration: i64,
-    stream_id: &str,
-) -> Result<String> {
-    let start = NaiveDateTime::parse_from_str(&start, "%Y-%m-%d %H:%M:%S")?;
-    let start = start.format("%Y-%m-%d:%H-%M").to_string();
-    url.query_pairs_mut()
-        .append_pair("stream", stream_id)
-        .append_pair("start", &start)
-        .append_pair("duration", &duration.to_string());
-    Ok(url.to_string())
+/// Where the provider is, with the name and password.
+pub fn get_origin(source: Source) -> Result<(Url, String, String)> {
+    let mut source = with_login(source).context("This source has no login")?;
+    build_xtream_url(&mut source)?;
+    let origin = Url::parse(&source.url_origin.context("no origin")?)?;
+    Ok((origin, source.username.context("no username")?, source.password.context("no password")?))
 }
 
 pub async fn get_expiry(source_id: i64) -> Result<Option<i64>> {
@@ -975,6 +931,23 @@ mod test_xtream {
             "http://host.test/tv/xmltv.php?username=me&password=a%26b"
         );
         assert!(with_login(playlist("http://host.test/list.m3u?username=me")).is_none());
+    }
+
+    #[test]
+    fn reads_what_was_on_earlier() {
+        let read = |archive| {
+            let item = serde_json::from_value(json!({
+                "id": "1", "title": "TmV3cw==", "description": "", "start": "2026-12-28 22:00:00", "end": "2026-12-28 23:00:00",
+                "start_timestamp": "1798491600", "now_playing": 0, "has_archive": archive
+            }));
+            super::read_listing(&item.unwrap()).unwrap()
+        };
+        let listing = read(json!(1));
+        assert_eq!(listing.programme.title, "News");
+        assert_eq!(listing.programme.stop, listing.programme.start + 3600);
+        assert!(listing.archive && read(json!("1")).archive && !read(json!(0)).archive);
+        // This provider's clock is an hour ahead.
+        assert_eq!(listing.clock - listing.programme.start, 3600);
     }
 
     #[test]

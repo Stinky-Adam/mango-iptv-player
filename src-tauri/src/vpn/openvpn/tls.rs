@@ -68,7 +68,7 @@ pub fn explain(error: &Error) -> Failure {
             "This isn't the server that the OpenVPN file is for. Download a new file from your VPN provider".into(),
         ),
         Error::PeerIncompatible(_) => Failure::Impossible(
-            "This server uses an old kind of encryption that MangoIPTV can't use. Try the WireGuard file".into(),
+            "This server uses an old kind of encryption that Mango IPTV Player can't use. Try the WireGuard file".into(),
         ),
         Error::AlertReceived(_) => Failure::Impossible(
             "The VPN server doesn't accept this OpenVPN file anymore. Download a new one from your VPN provider".into(),

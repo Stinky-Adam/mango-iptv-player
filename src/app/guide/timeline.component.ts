@@ -6,7 +6,8 @@ import { ErrorService } from "../error.service";
 import { Channel } from "../models/channel";
 import { Programme, TimelineRow } from "../models/library";
 import { describeChannel, getInitials } from "../names";
-import { formatClock, formatDay, GuideService } from "./guide.service";
+import { CatchUpService } from "./catch-up.service";
+import { formatClock, formatDay, GuideService, SHORT_DAY } from "./guide.service";
 import { ProgrammeModalComponent } from "./programme-modal.component";
 
 const HALF_HOUR = 30 * 60;
@@ -61,10 +62,15 @@ export class TimelineComponent implements OnInit, OnDestroy {
   formatClock = formatClock;
   private programmes = new Map<number, Programme[]>();
   private request = 0;
+  /** Whose earlier programmes were asked for. */
+  private askedPast = new Set<number>();
+  /** The earliest moment that can be shown. Further back than now when a channel has catch-up. */
+  earliest = this.from;
   private subscription?: Subscription;
 
   constructor(
     public guides: GuideService,
+    public catchUp: CatchUpService,
     private actions: ChannelActionsService,
     private error: ErrorService,
     private element: ElementRef<HTMLElement>,
@@ -83,7 +89,9 @@ export class TimelineComponent implements OnInit, OnDestroy {
         blocks: this.getBlocks(channel),
       };
     });
+    this.findEarliest();
     this.load(channels.filter((x) => !this.programmes.has(x.id!)));
+    if (this.from < this.getNow()) this.loadPast();
   }
 
   ngOnInit() {
@@ -108,11 +116,47 @@ export class TimelineComponent implements OnInit, OnDestroy {
   }
 
   get day(): string {
-    return formatDay(this.from);
+    return formatDay(this.from, SHORT_DAY);
   }
 
   get atNow(): boolean {
-    return this.from <= this.getNow();
+    const now = this.getNow();
+    return this.from <= now && this.from > now - HALF_HOUR;
+  }
+
+  get atEarliest(): boolean {
+    return this.from <= this.earliest;
+  }
+
+  isOver(block: Block): boolean {
+    return block.stop <= this.guides.time;
+  }
+
+  getHint(channel: Channel, block: Block): string {
+    const hint = `${formatClock(block.start)} ${block.title}`;
+    return this.isOver(block) && this.catchUp.canPlay(channel, block) ? `${hint}: click to play it from the start` : hint;
+  }
+
+  private findEarliest() {
+    const moments = this.rows.flatMap((x) => this.catchUp.getEarliest(x.channel) ?? []);
+    const first = Math.min(this.getNow(), ...moments);
+    this.earliest = Math.ceil(first / HALF_HOUR) * HALF_HOUR;
+  }
+
+  /** The guide itself often has only the last hours. Asks the provider for the rest, one channel at a time. */
+  private async loadPast() {
+    const missing = this.rows.map((x) => x.channel).filter((x) => this.catchUp.find(x) && !this.askedPast.has(x.id!));
+    if (missing.length === 0) return;
+    missing.forEach((x) => this.askedPast.add(x.id!));
+    for (const channel of missing) {
+      try {
+        await this.catchUp.getPast(channel);
+        this.load([channel]);
+      } catch (e) {
+        // What the guide does have is shown.
+        console.error(e);
+      }
+    }
   }
 
   move(steps: number) {
@@ -144,7 +188,7 @@ export class TimelineComponent implements OnInit, OnDestroy {
 
   private clamp(from: number): number {
     const now = this.getNow();
-    return Math.min(now + FURTHEST, Math.max(now, from));
+    return Math.min(now + FURTHEST, Math.max(this.earliest, from));
   }
 
   /** Moves everything at once, by changing a single style. */
@@ -156,10 +200,11 @@ export class TimelineComponent implements OnInit, OnDestroy {
     this.element.nativeElement.style.setProperty("--view", String(this.getPlace(from)));
     // For the day and the buttons
     if (passedHalfHour || wasNow !== this.atNow) this.zone.run(() => this.loadMore());
+    if (wasNow && !this.atNow && from < this.getNow()) this.loadPast();
   }
 
   private loadMore() {
-    const missesBefore = this.loadedFrom > this.getNow() && this.from - LOAD_MARGIN < this.loadedFrom;
+    const missesBefore = this.loadedFrom > this.earliest && this.from - LOAD_MARGIN < this.loadedFrom;
     if (missesBefore || this.from + SPAN + LOAD_MARGIN > this.loadedTo) this.reload();
   }
 
@@ -227,7 +272,7 @@ export class TimelineComponent implements OnInit, OnDestroy {
 
   private reload() {
     this.request++;
-    this.loadedFrom = Math.max(this.getNow(), Math.floor((this.from - LOAD_BEFORE) / HALF_HOUR) * HALF_HOUR);
+    this.loadedFrom = Math.max(this.earliest, Math.floor((this.from - LOAD_BEFORE) / HALF_HOUR) * HALF_HOUR);
     this.loadedTo = this.from + SPAN + LOAD_AFTER;
     this.load(this.rows.map((x) => x.channel));
   }

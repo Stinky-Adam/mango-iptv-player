@@ -29,8 +29,24 @@
       @if (channel.favorite) {
         <app-icon class="starred" name="starred" title="Favourite"></app-icon>
       }
-      @if (ultra) {
-        <span class="ultra">{{ ultra }}</span>
+      @if (ultra || catchUp.find(channel)) {
+        <div class="corner">
+          @if (catchUp.find(channel)) {
+            <button
+              type="button"
+              tabindex="-1"
+              class="catch-up"
+              [class.refused]="catchUp.isRefused(channel)"
+              [title]="catchUp.getHint(channel)"
+              (click)="press($event, showCatchUp)"
+            >
+              <app-icon name="history"></app-icon>
+            </button>
+          }
+          @if (ultra) {
+            <span class="ultra">{{ ultra }}</span>
+          }
+        </div>
       }
       @if (rating) {
         <app-rating [rating]="rating"></app-rating>

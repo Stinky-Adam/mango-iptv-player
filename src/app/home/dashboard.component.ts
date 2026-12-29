@@ -11,6 +11,7 @@ import { HOME_ROWS, HomeRow, showsHomeRow } from "../models/settings";
 import { ViewMode } from "../models/viewMode";
 import { VpnService } from "../vpn/vpn.service";
 import { EditHomeModalComponent } from "./edit-home-modal.component";
+import { Suggestion } from "./greeting.component";
 
 const MAX_RECENT = 12;
 /** What was just watched has to be saved first. */
@@ -38,6 +39,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   loaded = false;
   /** The first row knows whether it's there. Until then the rest waits, so nothing jumps down. */
   continueLoaded = false;
+  suggestion?: Suggestion;
   private request = 0;
   private subscription?: Subscription;
 
@@ -56,10 +58,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return !HOME_ROWS.some((x) => this.shows(x.id));
   }
 
+  /** Whatever comes of it, it isn't asked again. */
+  async askName() {
+    const modal = this.edit();
+    // After it's on the page.
+    setTimeout(() => document.querySelector<HTMLElement>("app-edit-home-modal .form-control")?.focus());
+    await modal.result.catch(() => undefined);
+    if (this.memory.Settings.first_name !== null) return;
+    this.memory.Settings.first_name = "";
+    await invoke("update_settings", { settings: this.memory.Settings }).catch((e) => console.error(e));
+  }
+
   edit() {
     const modal = this.actions.openModal(EditHomeModalComponent, "EditHomeModal", { backdrop: true, size: "md", scrollable: true });
     // The channels of a row are only looked up when it's on.
     modal.componentInstance.changed.subscribe(() => this.load());
+    return modal;
   }
 
   ngOnInit() {

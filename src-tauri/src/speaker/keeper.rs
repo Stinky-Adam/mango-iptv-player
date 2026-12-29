@@ -513,7 +513,7 @@ impl<V: Video> Keeper<V> {
                 "contentId": self.url,
                 "contentType": KIND,
                 "streamType": "BUFFERED",
-                "metadata": { "metadataType": 0, "title": self.title, "subtitle": "MangoIPTV" },
+                "metadata": { "metadataType": 0, "title": self.title, "subtitle": "Mango IPTV Player" },
             },
         });
         let transport = self.transport.clone();
@@ -728,7 +728,7 @@ impl<V: Video> Keeper<V> {
         if self.begun_at.elapsed() > GIVE_UP_REQUEST {
             bail!(
                 "{} can't reach this PC, because Windows' firewall is in the way. In Windows, search for \"Allow an app \
-                through Windows Firewall\" and tick both boxes for MangoIPTV",
+                through Windows Firewall\" and tick both boxes for Mango IPTV Player",
                 self.name()
             );
         }

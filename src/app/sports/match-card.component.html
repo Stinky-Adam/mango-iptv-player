@@ -1,0 +1,74 @@
+<div class="card" role="button" tabindex="0" data-tile (click)="open.emit()" (keydown.enter)="open.emit()">
+  <div class="top">
+    @if (match.state === "playing") {
+      <span class="live"><i></i>{{ sports.hideScores ? "Live" : match.status || "Live" }}</span>
+    } @else if (hasScore || match.state === "off") {
+      <span>{{ match.status }}</span>
+    } @else {
+      <span class="soon">{{ countdown }}</span>
+    }
+    @if (isRecording) {
+      <span class="recording" title="It will be recorded"><app-icon name="record"></app-icon></span>
+    }
+    <span class="where">{{ match.round ?? match.venue }}</span>
+  </div>
+
+  <div class="teams">
+    <div class="team" [class.behind]="!sports.hideScores && isBehind(match.home, match.away)">
+      <app-badge [src]="match.home.badge" [name]="match.home.name"></app-badge>
+      <strong [title]="match.home.name">{{ match.home.name }}</strong>
+      <app-form [form]="sports.hideScores && hasScore ? '' : match.home.form"></app-form>
+    </div>
+    <div class="middle">
+      @if (hasScore && !sports.hideScores) {
+        <span class="score">{{ match.home.score }}<small>-</small>{{ match.away.score }}</span>
+        @if (match.home.penalties !== null && match.away.penalties !== null) {
+          <small>{{ match.home.penalties }}-{{ match.away.penalties }} on pens</small>
+        }
+      } @else {
+        <span class="time" [class.unknown]="match.time_unknown">{{ match.time_unknown ? "Time to be decided" : formatClock(match.start) }}</span>
+        @if (hasScore) {
+          <small>Score hidden</small>
+        }
+      }
+    </div>
+    <div class="team" [class.behind]="!sports.hideScores && isBehind(match.away, match.home)">
+      <app-badge [src]="match.away.badge" [name]="match.away.name"></app-badge>
+      <strong [title]="match.away.name">{{ match.away.name }}</strong>
+      <app-form [form]="sports.hideScores && hasScore ? '' : match.away.form"></app-form>
+    </div>
+  </div>
+
+  @if (hasScore && !sports.hideScores && match.moments.length > 0) {
+    <div class="moments">
+      <div>
+        @for (text of getMoments(true); track text) {
+          <span>{{ text }}</span>
+        }
+      </div>
+      <div>
+        @for (text of getMoments(false); track text) {
+          <span>{{ text }}</span>
+        }
+      </div>
+    </div>
+  }
+
+  @if (match.state !== "over") {
+    <div class="channels">
+      @for (on of channels; track on.channel.id) {
+        <button [title]="getHint(on)" [class.lesser]="on.kind === 'commentary'" (click)="$event.stopPropagation(); sports.choose(match, on)" (keydown.enter)="$event.stopPropagation()">
+          @if (smallImage(on.channel.image); as image) {
+            <img [src]="image | picture" alt="" decoding="async" draggable="false" (error)="$any($event.target).hidden = true" />
+          }
+          <span>{{ getName(on) }}</span>
+        </button>
+      } @empty {
+        <span class="none">{{ sports.explainNoChannels(match) }}</span>
+      }
+      @if (more > 0) {
+        <span class="more" title="Show all channels">+{{ more }}</span>
+      }
+    </div>
+  }
+</div>

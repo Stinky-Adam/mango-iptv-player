@@ -52,10 +52,10 @@ pub fn parse(text: &str) -> Result<Config> {
     let block = |key: &str| blocks.iter().find(|x| x.0 == key).map(|x| x.1.as_str());
 
     for (key, problem) in [
-        ("secret", "This file is for a kind of OpenVPN that MangoIPTV can't use"),
-        ("tls-crypt-v2", "This file uses a newer kind of OpenVPN key that MangoIPTV can't use yet. Try the WireGuard file"),
-        ("static-challenge", "This VPN asks for a code every time, which MangoIPTV can't do. Try the WireGuard file"),
-        ("fragment", "This file uses an old OpenVPN setting that MangoIPTV can't use. Try another file"),
+        ("secret", "This file is for a kind of OpenVPN that Mango IPTV Player can't use"),
+        ("tls-crypt-v2", "This file uses a newer kind of OpenVPN key that Mango IPTV Player can't use yet. Try the WireGuard file"),
+        ("static-challenge", "This VPN asks for a code every time, which Mango IPTV Player can't do. Try the WireGuard file"),
+        ("fragment", "This file uses an old OpenVPN setting that Mango IPTV Player can't use. Try another file"),
         ("pkcs12", "This OpenVPN file needs other files next to it. Ask your provider for one with everything in it"),
     ] {
         if find(key).is_some() || text.contains(&format!("<{key}>")) {
@@ -63,7 +63,7 @@ pub fn parse(text: &str) -> Result<Config> {
         }
     }
     if get("dev", 1).is_some_and(|x| x.starts_with("tap")) || get("dev-type", 1) == Some("tap") {
-        bail!("This file is for a kind of OpenVPN that MangoIPTV can't use. Ask your provider for a \"tun\" one");
+        bail!("This file is for a kind of OpenVPN that Mango IPTV Player can't use. Ask your provider for a \"tun\" one");
     }
     // Their own files would have to be there too.
     if ["ca", "cert", "key", "tls-auth", "tls-crypt"].iter().any(|x| find(x).is_some() && block(x).is_none()) {
@@ -102,7 +102,7 @@ pub fn parse(text: &str) -> Result<Config> {
     }
     let key = match block("key") {
         Some(key) if key.contains("ENCRYPTED") => {
-            bail!("The key in this OpenVPN file has a password of its own, which MangoIPTV can't use. Try another file")
+            bail!("The key in this OpenVPN file has a password of its own, which Mango IPTV Player can't use. Try another file")
         }
         Some(key) => Some(Arc::new(PrivateKeyDer::from_pem_slice(key.as_bytes()).map_err(|_| anyhow!(DAMAGED))?)),
         None => None,
@@ -117,7 +117,7 @@ pub fn parse(text: &str) -> Result<Config> {
         Wrap::crypt(&StaticKey::parse(text).ok_or_else(|| anyhow!(DAMAGED))?)
     } else if let Some(text) = block("tls-auth") {
         let digest = Digest::find(get("auth", 1).unwrap_or("SHA1"))
-            .ok_or_else(|| anyhow!("This file uses a kind of protection that MangoIPTV can't use. Try another file"))?;
+            .ok_or_else(|| anyhow!("This file uses a kind of protection that Mango IPTV Player can't use. Try another file"))?;
         let direction = match get("key-direction", 1).or_else(|| get("tls-auth", 2)) {
             Some("0") => Some(false),
             Some("1") => Some(true),
@@ -136,7 +136,7 @@ pub fn parse(text: &str) -> Result<Config> {
             // The whole subject. Its last part is the name.
             _ => ServerName::Exactly(
                 name.rsplit_once("CN=").map(|x| x.1.split(',').next().unwrap_or_default().trim().to_string())
-                    .ok_or_else(|| anyhow!("This file checks the server in a way that MangoIPTV can't. Try another file"))?,
+                    .ok_or_else(|| anyhow!("This file checks the server in a way that Mango IPTV Player can't. Try another file"))?,
             ),
         }),
     };

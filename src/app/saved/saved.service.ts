@@ -203,7 +203,7 @@ export class SavedService {
   async delete(file: SavedFile) {
     if (!file.missing) {
       const sure = await ask(`"${this.getTitle(file)}" goes to your Recycle Bin.`, {
-        title: "MangoIPTV",
+        title: "Mango IPTV Player",
         kind: "warning",
         okLabel: "Delete",
         cancelLabel: "Keep",
@@ -231,7 +231,7 @@ export class SavedService {
     if (!file || this.trimming !== undefined) return;
     if (replace) {
       const sure = await ask(`The original of "${this.getTitle(file)}" goes to your Recycle Bin.`, {
-        title: "MangoIPTV",
+        title: "Mango IPTV Player",
         kind: "warning",
         okLabel: "Replace it",
         cancelLabel: "Keep it",

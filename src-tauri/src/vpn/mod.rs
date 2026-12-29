@@ -237,7 +237,7 @@ fn connect(state: &mut State) -> Result<Tunnel> {
         bail!("Your VPN files can't be read anymore. Turn the VPN off, or add the file again");
     }
     if state.proxy.is_none() {
-        state.proxy = Some(proxy::start().map_err(|_| anyhow!("The VPN can't start. Restart MangoIPTV"))?);
+        state.proxy = Some(proxy::start().map_err(|_| anyhow!("The VPN can't start. Restart Mango IPTV Player"))?);
     }
     let file = state.saved.files.iter().find(|x| Some(x.id) == state.saved.chosen).context("Add a VPN file first")?;
     Tunnel::start(file.get_settings()?)

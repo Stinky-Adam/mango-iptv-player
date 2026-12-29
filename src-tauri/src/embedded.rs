@@ -29,8 +29,8 @@ const STATE_EVENT: &str = "embedded-video-state";
 const POLL: Duration = Duration::from_millis(250);
 /// mpv reports "idle" for a moment before it starts opening a stream.
 const IDLE_POLLS_BEFORE_END: u32 = 4;
-/// What "hwdec=auto" becomes. With mpv 0.42, d3d11va drops half the frames of 4K channels on a
-/// GeForce GT 1030. dxva2 drops none and the colours, also of HDR, are the same.
+/// What "hwdec=auto" becomes. With mpv 0.42, d3d11va drops half the frames of 4K channels on
+/// some older cards. dxva2 drops none and the colours, also of HDR, are the same.
 const HARDWARE_DECODING: &str = if cfg!(windows) { "dxva2,auto-safe" } else { "auto-safe" };
 /// How much already watched video stays in memory for rewinding, in MiB.
 const REWIND_BUFFER: u64 = 768;
@@ -889,6 +889,9 @@ async fn play_in_turn(
             "This source is set to 1 stream at a time. If your provider allows 2, change \
             \"Max streams\" for it in the settings"
         );
+    }
+    if let Some(source) = &source {
+        utils::check_room(source, request.alongside.is_some(), &state).await?;
     }
     let live = channel.media_type == media_type::LIVESTREAM;
     let route = vpn::watch_changes();

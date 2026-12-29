@@ -74,7 +74,8 @@ header + h2 {
   margin: 0;
 }
 
-.setting select {
+.setting select,
+.setting .first-name {
   width: 13rem;
 }
 

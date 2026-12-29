@@ -1,5 +1,8 @@
 import { Component, HostListener } from "@angular/core";
+import { followPointer, getMiniGrowth } from "./embedded-player/layout";
 import { PlayerService, PlayerSession } from "./embedded-player/player.service";
+import { ScheduleService } from "./guide/schedule.service";
+import { UpdateService } from "./update.service";
 import { SavedService } from "./saved/saved.service";
 import { TrayService } from "./tray.service";
 
@@ -16,7 +19,11 @@ export class AppComponent {
     public player: PlayerService,
     // Listens from the start.
     _tray: TrayService,
-  ) {}
+    _schedule: ScheduleService,
+    update: UpdateService,
+  ) {
+    update.start();
+  }
 
   get videos(): PlayerSession[] {
     return this.player.sessions.filter((x) => !x.youtube);
@@ -25,6 +32,12 @@ export class AppComponent {
   /** Always in the same order: a YouTube video starts over when it's moved in the page, such as by swapping the two. */
   get youtubeVideos(): PlayerSession[] {
     return this.player.sessions.filter((x) => x.youtube).sort((a, b) => a.id - b.id);
+  }
+
+  resizeMini(event: PointerEvent) {
+    if (event.button !== 0) return;
+    const before = this.player.miniWidth;
+    followPointer(event, (dx, dy) => this.player.resizeMini(before + getMiniGrowth(dx, dy)));
   }
 
   @HostListener("document:contextmenu", ["$event"])

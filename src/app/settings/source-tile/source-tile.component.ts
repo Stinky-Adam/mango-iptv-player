@@ -105,7 +105,7 @@ export class SourceTileComponent implements OnInit {
   async delete() {
     const sure = await ask(
       `"${this.source?.name}" will be deleted, with its favourites and history. This can't be undone.`,
-      { title: "MangoIPTV", kind: "warning", okLabel: "Delete this playlist", cancelLabel: "Keep it" },
+      { title: "Mango IPTV Player", kind: "warning", okLabel: "Delete this playlist", cancelLabel: "Keep it" },
     );
     if (!sure) return;
     await this.memory.tryIPC("The playlist is deleted", "The playlist couldn't be deleted", () =>

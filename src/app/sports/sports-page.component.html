@@ -1,0 +1,149 @@
+<header>
+  <button class="round" title="Back (Esc)" (click)="sports.close()"><app-icon name="back"></app-icon></button>
+  <h1>Sports Centre</h1>
+  <div class="switch" role="tablist">
+    @for (item of tabs; track item.id) {
+      <button role="tab" [class.current]="tab === item.id" [attr.aria-selected]="tab === item.id" (click)="open(item.id)">{{ item.name }}</button>
+    }
+  </div>
+  <div class="tools">
+    @if (tab !== "tables") {
+      <button class="mine" [class.current]="sports.onlyMine" [attr.aria-pressed]="sports.onlyMine" [title]="sports.onlyMine ? 'Show all teams' : 'Only show the matches of your teams'" (click)="toggleMine()">
+        <app-icon [name]="sports.onlyMine ? 'starred' : 'star'"></app-icon>My teams
+      </button>
+    }
+    <button class="mine" title="Choose the leagues and your teams" [disabled]="sports.competitions.length === 0" (click)="edit()"><app-icon name="settings"></app-icon>Edit</button>
+    <button class="round" [class.on]="sports.hideScores" [title]="sports.hideScores ? 'Show the scores' : 'Hide the scores, for when you watch later'" (click)="sports.toggleScores()">
+      <app-icon [name]="sports.hideScores ? 'hidden' : 'eye'"></app-icon>
+    </button>
+    <button class="round" title="Refresh" [disabled]="sports.loading" (click)="refresh()"><app-icon name="refresh" [class.turning]="sports.loading"></app-icon></button>
+  </div>
+</header>
+
+@if (sports.outdated && !sports.loading) {
+  <p class="note"><app-icon name="info"></app-icon>The latest scores can't be reached right now, so some of this may be old.</p>
+}
+
+@if (sports.failed) {
+  <div class="empty">
+    <p>The matches can't be reached right now. Your channels still work.</p>
+    <button class="btn btn-primary" [disabled]="sports.loading" (click)="refresh()">Try again</button>
+  </div>
+} @else if (sports.competitions.length === 0) {
+  <app-loading text="Looking up the matches..."></app-loading>
+} @else if (tab === "tables") {
+  @if (withTable.length > 0) {
+    <select #league class="form-control" aria-label="League" (change)="choose(league.value)">
+      @for (item of withTable; track item.id) {
+        <option [value]="item.id" [selected]="item.id === current">{{ item.name }}</option>
+      }
+    </select>
+  }
+  @if (tableFailed) {
+    <div class="empty">
+      <p>This table can't be reached right now.</p>
+      <button class="btn btn-primary" (click)="loadTable(true)">Try again</button>
+    </div>
+  } @else if (tableLoading && tables.length === 0) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="standings">
+      <div>
+        @for (table of tables; track table.name) {
+          <section class="box">
+            @if (tables.length > 1) {
+              <h3>{{ table.name }}</h3>
+            }
+            <table>
+              <thead>
+                <tr>
+                  <th></th>
+                  <th class="name">Team</th>
+                  <th title="Played">P</th>
+                  <th title="Won">W</th>
+                  <th title="Drawn">D</th>
+                  <th title="Lost">L</th>
+                  <th class="wide" title="Goals scored">GF</th>
+                  <th class="wide" title="Goals against">GA</th>
+                  <th title="Goal difference">GD</th>
+                  <th title="Points">Pts</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of table.rows; track row.team.id) {
+                  <tr>
+                    <td class="place" [title]="row.note ?? ''" [style.--color]="row.color ?? 'transparent'">{{ row.place }}</td>
+                    <td class="name"><app-badge [src]="row.team.badge" [name]="row.team.name"></app-badge>{{ row.team.name }}</td>
+                    <td>{{ row.played }}</td>
+                    <td>{{ row.won }}</td>
+                    <td>{{ row.drawn }}</td>
+                    <td>{{ row.lost }}</td>
+                    <td class="wide">{{ row.scored }}</td>
+                    <td class="wide">{{ row.conceded }}</td>
+                    <td>{{ row.scored > row.conceded ? "+" : "" }}{{ row.scored - row.conceded }}</td>
+                    <td class="points">{{ row.points }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <div class="legend">
+              @for (item of getNotes(table); track item.note) {
+                <span><i [style.background]="item.color"></i>{{ item.note }}</span>
+              }
+            </div>
+          </section>
+        } @empty {
+          <div class="empty"><p>{{ withTable.length > 0 ? "There is no table yet." : "None of the leagues you show has a table." }}</p></div>
+        }
+      </div>
+      @if (leaders.length > 0) {
+        <div>
+          @for (kind of $any(["goals", "assists"]); track kind) {
+            <section class="box">
+              <h3>{{ kind === "goals" ? "Top scorers" : "Most assists" }}</h3>
+              @for (item of getLeaders(kind); track $index) {
+                <div class="leader">
+                  <app-badge [src]="item.badge" [name]="item.team" [title]="item.team"></app-badge>
+                  <div>
+                    <strong>{{ item.name }}</strong>
+                    <small>{{ item.team }}{{ item.matches ? " · " + item.matches + " matches" : "" }}</small>
+                  </div>
+                  <b>{{ item.count }}</b>
+                </div>
+              }
+            </section>
+          }
+        </div>
+      }
+    </div>
+  }
+} @else {
+  @if (tab === "matches" && sports.liveMatches.length > 0) {
+    <section>
+      <h2><i class="dot"></i>Live now</h2>
+      <div class="cards">
+        @for (match of sports.liveMatches; track match.id) {
+          <app-match-card [match]="match" (open)="sports.show(match)"></app-match-card>
+        }
+      </div>
+    </section>
+  }
+  @for (day of days; track day.name) {
+    <section>
+      <h2>{{ day.name }}<small>{{ day.date }}</small></h2>
+      @for (group of day.groups; track group.competition.id) {
+        <h3 class="competition"><app-badge [src]="group.competition.logo" [name]="group.competition.name"></app-badge>{{ group.competition.name }}</h3>
+        <div class="cards">
+          @for (match of group.matches; track match.id) {
+            <app-match-card [match]="match" (open)="sports.show(match)"></app-match-card>
+          }
+        </div>
+      }
+    </section>
+  } @empty {
+    @if (tab === "results" || sports.liveMatches.length === 0) {
+      <div class="empty"><p>{{ nothing }}</p></div>
+    }
+  }
+  <p class="source">Fixtures, scores and badges come from ESPN. The channels come from your own TV guide, which goes a few days ahead.</p>
+}

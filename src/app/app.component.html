@@ -1,25 +1,40 @@
 <div
   id="page"
-  [class.invisible]="player.sessions.length > 0 && !player.mini"
-  [class.with-mini-player]="player.mini"
+  [class.invisible]="player.sessions.length > 0 && !player.mini && !player.pip"
+  [class.with-mini-player]="player.mini && !player.pip"
   [style.clip-path]="player.hole"
 >
   <router-outlet></router-outlet>
   <app-download-manager *ngIf="showDownloadManager()"></app-download-manager>
 </div>
-<app-embedded-player *ngFor="let session of videos" [session]="session"></app-embedded-player>
+<app-embedded-player *ngFor="let session of videos" [session]="session" [hidden]="player.pip"></app-embedded-player>
 <app-youtube-player *ngFor="let session of youtubeVideos" [session]="session"></app-youtube-player>
 <app-guide-panel
-  *ngIf="player.guide && !player.mini && !player.multiview && player.active as session"
+  *ngIf="player.guide && !player.mini && !player.pip && !player.multiview && player.active as session"
   class="beside-video"
   [channel]="session.channel"
   [besideVideo]="true"
   (close)="player.setGuide(false)"
 ></app-guide-panel>
-<app-multiview *ngIf="player.multiview && !player.mini"></app-multiview>
-<div *ngIf="player.choosing as choosing" class="choosing">
-  <span *ngIf="choosing.replace">Click a channel to play instead of {{ choosing.replace.channel.name }}</span>
-  <span *ngIf="!choosing.replace">Click a second channel to watch both</span>
-  <button class="btn btn-sm" (click)="player.askYoutube()"><app-icon name="youtube"></app-icon>Use YouTube video</button>
-  <button class="btn btn-sm" (click)="player.setMini(false)">Cancel</button>
+<app-multiview *ngIf="player.multiview && !player.mini && !player.pip"></app-multiview>
+<div *ngIf="player.mini && !player.pip" class="mini-grips" [style.width.px]="player.miniWidth">
+  <i
+    *ngFor="let side of ['top', 'left', 'corner']"
+    [class]="side"
+    title="Drag to resize. Double-click for the normal size"
+    (pointerdown)="resizeMini($event)"
+    (dblclick)="player.resizeMini()"
+  ></i>
+</div>
+<div *ngIf="player.choosing as choosing" class="choosing" [class.alone]="player.pip">
+  <span class="what"><app-icon [name]="choosing.replace ? 'tv' : 'multiview'"></app-icon></span>
+  <div class="words">
+    <strong>{{ choosing.replace ? "Choose another channel" : "Choose a second channel" }}</strong>
+    <small *ngIf="choosing.replace" [title]="choosing.replace.channel.name!">Click one to replace {{ choosing.replace.channel.name }}</small>
+    <small *ngIf="!choosing.replace">Click any channel to watch both</small>
+  </div>
+  <div class="buttons">
+    <button class="btn btn-sm btn-secondary" (click)="player.askYoutube()"><app-icon name="youtube"></app-icon>Use YouTube video</button>
+    <button class="btn btn-sm btn-secondary" (click)="player.setMini(false)">Cancel</button>
+  </div>
 </div>

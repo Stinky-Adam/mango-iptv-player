@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output, ViewChild } from "@angular/core";
 import { MatMenuTrigger } from "@angular/material/menu";
 import { ChannelActionsService } from "../channel-actions.service";
+import { CatchUpService } from "../guide/catch-up.service";
 import { Channel } from "../models/channel";
 import { MediaType } from "../models/mediaType";
 import { ViewMode } from "../models/viewMode";
@@ -17,7 +18,10 @@ export class ChannelMenuComponent {
   channel?: Channel;
   position = { x: 0, y: 0 };
 
-  constructor(public actions: ChannelActionsService) {}
+  constructor(
+    public actions: ChannelActionsService,
+    public catchUp: CatchUpService,
+  ) {}
 
   open(event: MouseEvent, channel: Channel) {
     event.preventDefault();

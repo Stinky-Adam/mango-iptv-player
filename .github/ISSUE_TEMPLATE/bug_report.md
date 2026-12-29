@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Tell what goes wrong in MangoIPTV
+about: Tell what goes wrong in Mango IPTV Player
 title: "[BUG]"
 labels: ''
 assignees: ''
@@ -17,5 +17,5 @@ If they help. Check that no address or login is visible.
 
 **About your PC**
  - Windows version:
- - MangoIPTV version:
+ - Mango IPTV Player version:
  - If a channel doesn't play well: does it play well in mpv or another player?

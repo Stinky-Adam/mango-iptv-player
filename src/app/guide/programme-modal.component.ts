@@ -4,8 +4,10 @@ import { ChannelActionsService } from "../channel-actions.service";
 import { Channel } from "../models/channel";
 import { Programme } from "../models/library";
 import { describeChannel } from "../names";
+import { CatchUpService } from "./catch-up.service";
 import { formatClock, formatDay, formatLength, GuideService } from "./guide.service";
 import { ReminderService } from "./reminder.service";
+import { ScheduleService } from "./schedule.service";
 
 /** Everything the guide knows about one programme. */
 @Component({
@@ -24,6 +26,8 @@ export class ProgrammeModalComponent implements OnInit {
     public activeModal: NgbActiveModal,
     public guide: GuideService,
     public reminders: ReminderService,
+    public schedule: ScheduleService,
+    public catchUp: CatchUpService,
     private actions: ChannelActionsService,
   ) {}
 
@@ -48,6 +52,11 @@ export class ProgrammeModalComponent implements OnInit {
     if (this.isOver) return "Finished";
     if (this.isOn) return `On now, ${formatLength(this.programme.stop - this.guide.time)} left`;
     return `Starts in ${formatLength(this.programme.start - this.guide.time)}`;
+  }
+
+  playFromStart() {
+    this.activeModal.close("play");
+    this.catchUp.play(this.channel, this.programme);
   }
 
   watch() {

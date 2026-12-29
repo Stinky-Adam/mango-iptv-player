@@ -6,9 +6,11 @@ export const LAST_PAGE = 255;
 
 /** On the home page, in this order. Each can be turned off. */
 export const HOME_ROWS = [
+  { id: "greeting", name: "Greeting", about: "Says hello, with what's new and what's coming up" },
+  { id: "sports", name: "Sports Centre", about: "Opens football fixtures, with the channels that show them" },
   { id: "continue", name: "Continue watching", about: "Movies and episodes you haven't finished" },
   { id: "favorites", name: "Your favourite channels", about: "With what's on now" },
-  { id: "recent", name: "Recent channels", about: "The last ones you watched" },
+  { id: "recent", name: "Recently watched channels", about: "The last ones you opened" },
   { id: "popular-movies", name: "Popular movies", about: "What people everywhere are watching right now" },
   { id: "added-movies", name: "Recently added movies", about: "The newest ones from your provider" },
   { id: "popular-series", name: "Popular series", about: "What people everywhere are watching right now" },
@@ -52,9 +54,20 @@ export class Settings {
   download_path: string | null = null;
   /** Offers to skip intros, and the next episode at the credits. */
   skip_buttons = true;
+  /** What plays goes on in a small window when the app is minimised. */
+  pip_on_minimise = true;
   /** The `HomeRow`s that are turned off, with commas in between. */
   home_hidden: string | null = null;
+  /** Which competitions the Sports Centre shows: those turned off, and with a plus those turned on. The others are as they were at first. */
+  sports_hidden: string | null = null;
+  /** The teams of "My teams" there, as JSON. */
+  sports_teams: string | null = null;
+  /** For the greeting on the home page. Null when it was never asked, empty when there is none. */
+  first_name: string | null = null;
 }
+
+/** Long enough for any first name, and short enough for the title. */
+export const MAX_NAME = 24;
 
 export function showsHomeRow(settings: Settings, row: HomeRow): boolean {
   return !settings.home_hidden?.split(",").includes(row);

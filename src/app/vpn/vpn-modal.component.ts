@@ -78,17 +78,17 @@ export class VpnModalComponent implements OnInit {
     switch (this.vpn.state) {
       case "connected":
         if (this.vpn.exposed) return "Websites still see your normal address. Try another VPN file";
-        if (this.checking) return "Checking where MangoIPTV seems to be";
+        if (this.checking) return "Checking where Mango IPTV Player seems to be";
         if (!this.proven) return "Data gets through, but its location couldn't be checked. Press Check again";
         return direct!.country === through!.country
-          ? "Websites see a different address for MangoIPTV than for the rest of your PC"
-          : `Websites think MangoIPTV is in ${withArticle(getCountry(through!.country))}`;
+          ? "Websites see a different address for Mango IPTV Player than for the rest of your PC"
+          : `Websites think Mango IPTV Player is in ${withArticle(getCountry(through!.country))}`;
       case "connecting":
         return "This usually takes a second";
       case "failing":
         return problem!;
       default:
-        return "MangoIPTV uses your normal internet connection";
+        return "Mango IPTV Player uses your normal internet connection";
     }
   }
 
@@ -162,8 +162,8 @@ export class VpnModalComponent implements OnInit {
   }
 
   async remove(file: VpnFile) {
-    const sure = await ask(`Remove "${file.name}" from MangoIPTV? You can add its file again later.`, {
-      title: "MangoIPTV",
+    const sure = await ask(`Remove "${file.name}" from Mango IPTV Player? You can add its file again later.`, {
+      title: "Mango IPTV Player",
       kind: "warning",
       okLabel: "Remove",
       cancelLabel: "Keep",

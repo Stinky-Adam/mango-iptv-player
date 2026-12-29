@@ -6,45 +6,122 @@
   background: var(--page);
 }
 
-/* Next to the mini player */
+/* Around the edge of the mini player. It's in the corner of the window, so only these two sides can move. */
+.mini-grips {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1002;
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+}
+
+.mini-grips i {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.mini-grips .top {
+  inset: -7px 0 auto;
+  height: 9px;
+  cursor: ns-resize;
+}
+
+.mini-grips .left {
+  inset: 0 auto 0 -7px;
+  width: 9px;
+  cursor: ew-resize;
+}
+
+.mini-grips .corner {
+  top: -10px;
+  left: -10px;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+}
+
+/* Shows that it can be dragged */
+.mini-grips .corner::after {
+  position: absolute;
+  inset: 5px;
+  border: solid var(--muted);
+  border-width: 3px 0 0 3px;
+  border-radius: 4px 0 0;
+  content: "";
+}
+
+.mini-grips i:hover ~ .corner::after,
+.mini-grips .corner:hover::after,
+.mini-grips .corner:active::after {
+  border-color: var(--accent);
+}
+
+/* On top of the mini player, as wide as that. There is always room there, unlike next to it. */
 .choosing {
   position: fixed;
-  bottom: 20px;
-  left: 17.25rem;
+  right: 20px;
+  bottom: calc(20px + var(--mini-width) * 9 / 16 + 14px);
   z-index: 1000;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.5rem;
-  /* What the sidebar and the mini player leave */
-  max-width: calc(100% - 17.25rem - clamp(240px, 30vw, 460px) - 40px);
-  padding: 0.7rem 0.75rem 0.7rem 1.1rem;
+  gap: 0.75rem;
+  width: max(var(--mini-width), 18rem);
+  padding: 0.8rem;
+  border: 1px solid var(--line);
   border-radius: 11px;
+  background: var(--raised-hover);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* With Picture in Picture there is no mini player */
+.choosing.alone {
+  bottom: 20px;
+  width: 22rem;
+}
+
+.what {
+  display: flex;
+  padding: 0.55rem;
+  border-radius: 9px;
   color: var(--on-accent);
   background: var(--accent);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: 1.15rem;
+}
+
+.words strong,
+.words small {
+  display: block;
+  overflow: hidden;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.words strong {
   font-weight: 600;
 }
 
-.choosing span {
-  margin-right: 0.5rem;
+.words small {
+  color: var(--muted);
 }
 
-.choosing .btn {
-  --bs-btn-color: var(--on-accent);
-  --bs-btn-bg: rgba(35, 21, 10, 0.16);
-  --bs-btn-hover-color: var(--on-accent);
-  --bs-btn-hover-bg: rgba(35, 21, 10, 0.28);
+.buttons {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+}
+
+.buttons .btn {
   display: inline-flex;
-  flex-shrink: 0;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  gap: 0.45rem;
+  white-space: nowrap;
 }
 
-/* Where the sidebar is narrow */
-@media (max-width: 900px) {
-  .choosing {
-    left: 5rem;
-    flex-wrap: wrap;
-    max-width: calc(100% - 5rem - 300px);
-  }
+.buttons .btn:first-child {
+  flex: 1;
 }

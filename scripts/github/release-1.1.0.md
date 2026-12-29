@@ -1,0 +1,53 @@
+# Mango IPTV Player 1.1.0
+
+MangoIPTV is now called **Mango IPTV Player**, and this is its biggest update so far.
+
+**To install or update:** download `MangoIPTV-setup.exe` below and open it. Windows may say it "protected your PC", because this
+free app has no paid certificate. Click **More info**, then **Run anyway**.
+
+**Updating from 1.0.0?** Close the app first. The installer replaces the old version, and your playlists, favourites and settings
+stay.
+
+## New
+
+- **Sports Centre.** Football fixtures, live scores, tables, top scorers and line-ups of 20 leagues and cups, from the Premier League
+  to La Liga and MLS. It shows which of your own channels has each match, and opens it from an hour before kick-off. Before that,
+  you can set a reminder or a recording. Choose your leagues and favourite teams, or hide the scores.
+- **Catch-up.** Play a programme from the start, or go back a few days in the TV guide. Channels that have it show a small
+  clock. Your provider has to offer this.
+- **Scheduled recordings.** Pick a programme in the guide and it's recorded when it's on. Leave the PC on and the app running.
+- **Picture in Picture.** Your channel in a small window that stays in front of other programs. It can also open by itself when you
+  minimise the app.
+- **Voice search.** Click the microphone and say what you want to watch. Windows does this on your own PC, so nothing you say is
+  sent anywhere.
+- **Other versions of a channel.** If a channel is down or slow, switch to another one with the same name in one click.
+- **Search the TV guide** from the Home page, together with your channels, movies, series and actors.
+- **A Home page that greets you**, with what's new in your playlist and what's coming up.
+- **New version available.** The app now tells you when there is an update. It never installs one by itself.
+
+## Better
+
+- Drag the corner of the mini player to make it the size you like
+- "Recent channels" is now called "Recently watched channels"
+- Refresh and Settings are next to each other in the sidebar
+- Choosing a second channel for Multiview is clearer
+
+## Fixed
+
+- A video could keep running unseen, and keep one of your provider's streams busy, after the page was reloaded
+
+## Good to know
+
+- The Sports Centre gets its information from ESPN, which refuses VPNs. So the fixtures don't go through the app's VPN connection.
+  Your channels do. Turn off "Sports Centre" with "Edit Homepage" and nothing is fetched.
+- Voice search uses the speech recognition of Windows, which isn't there for every language.
+
+**To check your download:** its SHA-256 is
+
+```
+SHA_HERE
+```
+
+Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
+to Fred TV. The programs that come with it are listed in
+[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv/blob/main/src-tauri/installer/THIRD-PARTY.txt).

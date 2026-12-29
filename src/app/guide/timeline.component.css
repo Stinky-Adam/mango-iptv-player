@@ -149,6 +149,28 @@ time {
   background: rgba(245, 161, 61, 0.27) padding-box;
 }
 
+/* On a channel without catch-up it can't be watched anymore */
+.block.over:not(.playable) {
+  opacity: 0.45;
+}
+
+.block.playable small::before {
+  content: "\25B6\FE0E";
+  margin-right: 0.4rem;
+  color: var(--accent);
+  font-size: 0.7em;
+}
+
+.catch-up {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
+.catch-up.refused {
+  color: var(--faint);
+}
+
 .block span,
 .block small {
   /* Not padding of the block, which would make short programmes too wide */

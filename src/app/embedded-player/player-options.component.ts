@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output } from "@angular/core";
 import { MemoryService } from "../memory.service";
 import { DEFAULT_OPTIONS, isAboutSubtitles, PlayerOptions, Shape } from "./player-settings";
-import { PlayerService, PlayerSession } from "./player.service";
+import { ChannelVersion, PlayerService, PlayerSession } from "./player.service";
 import { SleepTimerService } from "./sleep-timer.service";
 
 type Slider = "brightness" | "contrast" | "saturation";
@@ -21,8 +21,13 @@ export class PlayerOptionsComponent {
   @Input() live = true;
   /** A speaker has the sound, which has a timing of its own and only one speed. */
   @Input() casting = false;
+  /** Of the same channel. */
+  @Input() versions: ChannelVersion[] = [];
   @Input() details = false;
   @Output() detailsChange = new EventEmitter<boolean>();
+  @Output() switched = new EventEmitter<void>();
+  /** The list of versions, instead of the settings. */
+  choosingVersion = false;
 
   shapes: { value: Shape; name: string; hint: string }[] = [
     { value: "original", name: "Original", hint: "Show the whole picture in its own shape" },
@@ -72,6 +77,11 @@ export class PlayerOptionsComponent {
 
   onSlider(key: Slider, event: Event) {
     this.change({ [key]: (event.target as HTMLInputElement).valueAsNumber });
+  }
+
+  choose(version: ChannelVersion) {
+    this.switched.emit();
+    this.player.switchTo(this.session, version);
   }
 
   moveSound(direction: number) {

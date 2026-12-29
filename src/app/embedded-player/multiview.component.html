@@ -31,6 +31,11 @@
   <button title="Keep watching in the corner while you browse" aria-label="Mini player" (click)="player.setMini(true)">
     <app-icon name="mini"></app-icon>
   </button>
+  @if (player.canPip) {
+    <button title="Picture in Picture: a small window that stays in front, also when the app is minimised" aria-label="Picture in Picture" (click)="player.setPip(true)">
+      <app-icon name="pip"></app-icon>
+    </button>
+  }
   <button
     [title]="player.fullscreen ? 'Leave full screen (Esc)' : 'Full screen (F)'"
     [attr.aria-label]="player.fullscreen ? 'Leave full screen' : 'Full screen'"

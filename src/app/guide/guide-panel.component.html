@@ -24,8 +24,11 @@
     <strong>{{ programme.title }}</strong>
     <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
     <small>{{ formatClock(programme.start) }} to {{ formatClock(programme.stop) }}</small>
-    @if (programme.description) {
+    @if (programme.description && !showsPast) {
       <p>{{ programme.description }}</p>
+    }
+    @if (catchUp.canPlay(channel, programme)) {
+      <button class="from-start" (click)="catchUp.play(channel, programme)"><app-icon name="history"></app-icon>Play from the start</button>
     }
   </div>
 } @else if (name.event) {
@@ -44,21 +47,58 @@
       <app-icon name="multiview"></app-icon>Multiview
     </button>
   }
-  @if (archive) {
-    <button class="btn btn-secondary" (click)="openArchive()"><app-icon name="history"></app-icon>Earlier</button>
+  @if (catchUp.find(channel)) {
+    <button class="btn btn-secondary" [class.on]="showsPast" [attr.aria-pressed]="showsPast" [title]="catchUp.getHint(channel)" (click)="togglePast()">
+      <app-icon name="history"></app-icon>Catch-up
+    </button>
   }
 </div>
 
-@if (loading) {
+@if (showsPast) {
+  @if (catchUp.isRefused(channel)) {
+    <p class="notice">Your provider lists these programmes, but refused to play one the last time. Ask them to turn on catch-up for your account. You can still try.</p>
+  }
+  @for (day of catchUp.past; track day.name) {
+    <h3>{{ day.name }}</h3>
+    @for (programme of day.programmes; track programme.start) {
+      <div class="programme past" [class.opened]="opened === programme" (click)="toggleOpened(programme)">
+        <time>{{ formatClock(programme.start) }}</time>
+        <div class="text">
+          <span>{{ programme.title }}</span>
+          @if (opened === programme) {
+            <p>{{ programme.description || "Your provider has no description for this one." }}</p>
+            <div class="buttons" (click)="$event.stopPropagation()">
+              <button class="btn btn-primary btn-sm" (click)="catchUp.play(channel, programme)"><app-icon name="play"></app-icon>Play from the start</button>
+              <button class="btn btn-secondary btn-sm" [disabled]="catchUp.getDownload(channel, programme)" (click)="catchUp.download(channel, programme)">
+                <app-icon name="download"></app-icon>{{ catchUp.getDownload(channel, programme) ? "In your downloads" : "Download" }}
+              </button>
+            </div>
+          }
+        </div>
+        @if (opened !== programme) {
+          <button class="round play" title="Play from the start" (click)="$event.stopPropagation(); catchUp.play(channel, programme)">
+            <app-icon name="play"></app-icon>
+          </button>
+        }
+      </div>
+    }
+  } @empty {
+    @if (catchUp.loading) {
+      <app-loading></app-loading>
+    } @else {
+      <p class="nothing">There is nothing from earlier on this channel right now.</p>
+    }
+  }
+} @else if (loading) {
   <app-loading></app-loading>
 } @else if (days.length === 0) {
   <p class="nothing">Your provider has no TV guide for this channel.</p>
 }
 
-@for (day of days; track day.name) {
+@for (day of showsPast ? [] : days; track day.name) {
   <h3>{{ day.name }}</h3>
   @for (programme of day.programmes; track programme.start) {
-    <div class="programme" [class.opened]="opened === programme" (click)="opened = opened === programme ? undefined : programme">
+    <div class="programme" [class.opened]="opened === programme" (click)="toggleOpened(programme)">
       <time>{{ formatClock(programme.start) }}</time>
       <div class="text">
         <span>{{ programme.title }}</span>
@@ -66,15 +106,25 @@
           <p>{{ programme.description }}</p>
         }
       </div>
-      <button
-        class="round bell"
-        [class.on]="reminders.has(channel, programme)"
-        [disabled]="!reminders.possible"
-        [title]="reminders.getHint(channel, programme)"
-        (click)="$event.stopPropagation(); reminders.toggle(channel, programme)"
-      >
-        <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>
-      </button>
+      <div class="actions">
+        <button
+          class="round bell"
+          [class.on]="reminders.has(channel, programme)"
+          [disabled]="!reminders.possible"
+          [title]="reminders.getHint(channel, programme)"
+          (click)="$event.stopPropagation(); reminders.toggle(channel, programme)"
+        >
+          <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>
+        </button>
+        <button
+          class="round bell record"
+          [class.on]="schedule.find(channel, programme)"
+          [title]="schedule.getHint(channel, programme)"
+          (click)="$event.stopPropagation(); schedule.toggle(channel, programme)"
+        >
+          <app-icon name="record"></app-icon>
+        </button>
+      </div>
     </div>
   }
 }

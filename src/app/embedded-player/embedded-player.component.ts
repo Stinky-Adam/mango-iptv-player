@@ -1,10 +1,12 @@
-import { Component, ElementRef, Input, NgZone, OnDestroy, OnInit } from "@angular/core";
+import { Component, DoCheck, ElementRef, Input, NgZone, OnDestroy, OnInit } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
+import { Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
 import { Channel } from "../models/channel";
 import { MediaType } from "../models/mediaType";
-import { PlayerService, PlayerSession } from "./player.service";
+import { ChannelVersion, PipAction, PlayerService, PlayerSession } from "./player.service";
+import { CatchUpService } from "../guide/catch-up.service";
 import { GuideService } from "../guide/guide.service";
 import { ChannelName, describeChannel, getEpisodeTitle, splitYear } from "../names";
 import { followPointer, moveLayout } from "./layout";
@@ -41,6 +43,8 @@ const DRIFT_SECONDS = 3;
 const SETTLE_MS = 2500;
 /** The clock of a stream jumps when the channel restarts it. */
 const CLOCK_JUMP_SECONDS = 60;
+/** Most channels open sooner. */
+const SLOW_MS = 6000;
 /** How long starting over is offered, after going on where it was left. */
 const OFFER_START_MS = 6000;
 /** Right after the next episode has begun, the player can still give the length of the last one. */
@@ -59,7 +63,7 @@ type Menu = "audio" | "sub" | "options" | "speakers";
   templateUrl: "./embedded-player.component.html",
   styleUrl: "./embedded-player.component.css",
 })
-export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
+export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   session!: PlayerSession;
   name!: ChannelName;
   logo?: string;
@@ -70,6 +74,11 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
   subtitleTracks: Track[] = [];
   openMenu?: Menu;
   detailsOpen = false;
+  /** The same channel in other qualities, once that was asked for. */
+  versions: ChannelVersion[] = [];
+  /** It takes long to open. */
+  private slow = false;
+  private slowTimer?: ReturnType<typeof setTimeout>;
   trackLabel = trackLabel;
   formatTime = formatTime;
   skipSeconds = SKIP_SECONDS;
@@ -116,6 +125,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
   private expandedAt = 0;
   private movedInset = false;
   private unlisten?: UnlistenFn;
+  private pipActions?: Subscription;
   private hideTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
@@ -125,6 +135,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
     private guide: GuideService,
     private actions: ChannelActionsService,
     public speakers: SpeakerService,
+    private catchUps: CatchUpService,
   ) {}
 
   /** Set while a speaker has the sound. */
@@ -145,8 +156,22 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
     this.session = session;
     this.opened = session.channel;
     this.showName(session.channel);
+    const { media_type, catchUp, image } = session.channel;
     // Films have a poster instead, which is too tall for here.
-    this.logo = (session.channel.media_type === MediaType.livestream && session.channel.image) || undefined;
+    this.logo = ((media_type === MediaType.livestream || catchUp) && image) || undefined;
+    this.slowTimer = setTimeout(() => {
+      this.slow = true;
+      if (!this.ready) this.findVersions();
+    }, SLOW_MS);
+  }
+
+  /** Something else to try when the channel doesn't come through. */
+  get offersVersion(): boolean {
+    return this.versions.length > 0 && !this.player.mini && (this.ready ? this.reconnecting : this.slow);
+  }
+
+  private async findVersions() {
+    this.versions = await this.player.findVersions(this.session.channel);
   }
 
   async ngOnInit() {
@@ -160,6 +185,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
       document.documentElement.addEventListener("mouseleave", this.onMouseLeave);
     });
     this.showControls();
+    this.pipActions = this.player.pipActions.subscribe((x) => this.usePip(x));
     const unlisten = await listen<PlayerState>("embedded-video-state", ({ payload }) => {
       if (payload.session === this.session.id) this.zone.run(() => this.update(payload));
     });
@@ -167,12 +193,39 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
     else this.unlisten = unlisten;
   }
 
+  ngDoCheck() {
+    if (!this.player.pip) return;
+    const { ready, reconnecting, buffering, casting } = this;
+    const message = !ready ? "Opening" : reconnecting ? "Reconnecting" : buffering && !casting ? "Buffering" : undefined;
+    this.player.tellPip(this.session, {
+      title: this.name.title,
+      ready,
+      paused: this.paused,
+      muted: this.muted,
+      recording: !!this.session.recording,
+      canGoBack: this.canGoBack,
+      canGoForward: !this.live || this.canCatchUp,
+      message,
+    });
+  }
+
+  /** In Multiview this comes to both. */
+  private usePip(action: PipAction) {
+    if (!this.ready) return;
+    if (action === "rewind" || action === "forward") this.skip(action === "rewind" ? -SKIP_SECONDS : SKIP_SECONDS);
+    else if (action === "play" || action === "pause") {
+      if (this.paused !== (action === "pause")) this.togglePause();
+    } else if (this.muted !== (action === "mute")) this.player.setMuted(this.session, action === "mute");
+  }
+
   ngOnDestroy() {
     this.destroyed = true;
+    this.pipActions?.unsubscribe();
     this.unlisten?.();
     clearTimeout(this.hideTimer);
     clearTimeout(this.volumeTimer);
     clearTimeout(this.resumeTimer);
+    clearTimeout(this.slowTimer);
     window.removeEventListener("keydown", this.onKeyDown, true);
     document.documentElement.removeEventListener("mouseleave", this.onMouseLeave);
   }
@@ -185,6 +238,11 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
   async shrink() {
     this.openMenu = undefined;
     await this.player.setMini(true);
+  }
+
+  async popOut() {
+    this.openMenu = undefined;
+    await this.player.setPip(true);
   }
 
   async chooseSecond() {
@@ -350,6 +408,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
 
   toggleMenu(menu: Menu) {
     this.openMenu = this.openMenu === menu ? undefined : menu;
+    if (this.openMenu === "options") this.findVersions();
     this.showControls();
   }
 
@@ -360,6 +419,8 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
 
   async toggleGuide() {
     this.closeMenu();
+    // It begins with what comes next.
+    this.catchUps.shown = undefined;
     await this.player.setGuide(!this.player.guide);
   }
 
@@ -380,7 +441,8 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
 
   /** What is on, or for films nothing. */
   get programme(): string | undefined {
-    return this.guide.get(this.session.channel)?.now?.title ?? this.name.event;
+    const { channel } = this.session;
+    return channel.catchUp?.about ?? this.guide.get(channel)?.now?.title ?? this.name.event;
   }
 
   get canGoBack() {
@@ -440,6 +502,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
     if (state.reconnecting) this.lastAhead = undefined;
     this.live = state.live;
     this.buffering = state.buffering;
+    if (state.reconnecting && !this.reconnecting) this.findVersions();
     this.reconnecting = state.reconnecting;
     if (!this.session.recordingChanged) this.session.recording = state.recording ?? undefined;
     if (state.episode !== this.episode) {
@@ -452,7 +515,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
     this.duration = state.duration;
     this.seekable = state.seekable;
     if (!this.draggingTimeline) this.position = state.position;
-    if (state.ready && !state.live && state.duration > 0 && !this.session.trim) this.findSkips();
+    if (state.ready && !state.live && state.duration > 0 && !this.session.trim && !this.session.channel.catchUp) this.findSkips();
     this.paused = state.paused;
     this.rewindable = state.rewindable;
     this.behind = state.behind;
@@ -467,6 +530,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
   /** Of an episode, such as "Friends - S1 E2 - The One with the Sonogram at the End". */
   private async showName(channel: Channel) {
     this.name = describeChannel(channel.name);
+    if (channel.catchUp) this.name = { title: channel.catchUp.title, idle: false, tags: [] };
     if (!channel.series_id) return;
     const title = getEpisodeTitle(channel.name);
     // Not half of it until the rest is known, which takes a moment.
@@ -530,7 +594,7 @@ export class EmbeddedPlayerComponent implements OnInit, OnDestroy {
 
   private onKeyDown = (event: KeyboardEvent) => {
     // The rest of the app is in use while the player is small. In Multiview, only one responds.
-    if (this.player.mini || this.player.active !== this.session) return;
+    if (this.player.mini || this.player.pip || this.player.active !== this.session) return;
     event.stopPropagation();
     const typing = event.target instanceof HTMLInputElement && event.target.type === "text";
     if (typing && event.key !== "Escape") return;

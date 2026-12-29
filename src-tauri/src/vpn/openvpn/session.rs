@@ -442,7 +442,7 @@ impl<'a> Session<'a> {
                     self.login.iter_mut().for_each(|x| x.password = get(1).to_string());
                 }
                 "key-derivation" | "fragment" => {
-                    return Err(Failure::Impossible("This server uses a kind of OpenVPN that MangoIPTV can't use".into()));
+                    return Err(Failure::Impossible("This server uses a kind of OpenVPN that Mango IPTV Player can't use".into()));
                 }
                 _ => {}
             }
@@ -452,7 +452,7 @@ impl<'a> Session<'a> {
         }
         let Some(cipher) = cipher else {
             return Err(Failure::Impossible(
-                "This server uses an old kind of encryption that MangoIPTV can't use. Try the WireGuard file".into(),
+                "This server uses an old kind of encryption that Mango IPTV Player can't use. Try the WireGuard file".into(),
             ));
         };
         self.cipher = Some(cipher);

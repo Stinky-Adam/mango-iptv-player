@@ -9,6 +9,7 @@ import { MediaType } from "../models/mediaType";
 import { ViewMode } from "../models/viewMode";
 import { ProgressService } from "../progress.service";
 import { SECTIONS } from "../sidebar/sidebar.component";
+import { Showing } from "./guide-results.component";
 import { ActorSearch, MIN_ACTOR_QUERY } from "./actor-results.component";
 
 /** In each row. "See all" shows the rest. */
@@ -20,7 +21,7 @@ interface Found {
   more: boolean;
 }
 
-/** Channels, films, series and actors with this name, each in a row. */
+/** Channels, programmes, films, series and actors with this name, each in a row. */
 @Component({
   selector: "app-search-everywhere",
   template: `
@@ -28,7 +29,17 @@ interface Found {
       <app-loading></app-loading>
     } @else {
       <div [class.outdated]="outdated">
-        @for (row of found; track row.section.type) {
+        <!-- The TV guide comes after the channels. -->
+        @for (row of live; track row.section.type) {
+          <ng-container *ngTemplateOutlet="results; context: { $implicit: row }"></ng-container>
+        }
+        @if (showings.length > 0) {
+          <app-guide-results [showings]="showings"></app-guide-results>
+        }
+        @for (row of others; track row.section.type) {
+          <ng-container *ngTemplateOutlet="results; context: { $implicit: row }"></ng-container>
+        }
+        <ng-template #results let-row>
           <app-scroll-row
             [name]="row.section.name"
             [icon]="row.section.icon"
@@ -45,7 +56,7 @@ interface Found {
               ></app-channel-tile>
             }
           </app-scroll-row>
-        }
+        </ng-template>
       </div>
       @if (searchesActors) {
         <app-actor-results
@@ -55,7 +66,7 @@ interface Found {
           (menu)="menu.emit($event)"
         ></app-actor-results>
       }
-      @if (found.length === 0 && !(searchesActors && actors === "found")) {
+      @if (found.length === 0 && showings.length === 0 && !(searchesActors && actors === "found")) {
         <p>{{ searchesActors && actors === "looking" ? "Looking for actors..." : 'Nothing found for "' + query + '".' }}</p>
       }
     }
@@ -91,6 +102,7 @@ export class SearchEverywhereComponent implements OnInit, OnChanges, OnDestroy {
   @Output() seeAll = new EventEmitter<MediaType>();
   /** Only the rows with something in it. */
   found?: Found[];
+  showings: Showing[] = [];
   outdated = false;
   actors: ActorSearch = "looking";
   private request = 0;
@@ -104,6 +116,14 @@ export class SearchEverywhereComponent implements OnInit, OnChanges, OnDestroy {
 
   get searchesActors(): boolean {
     return this.query.length >= MIN_ACTOR_QUERY;
+  }
+
+  get live(): Found[] {
+    return this.found!.filter((x) => x.section.type === MediaType.livestream);
+  }
+
+  get others(): Found[] {
+    return this.found!.filter((x) => x.section.type !== MediaType.livestream);
   }
 
   ngOnInit() {
@@ -123,13 +143,25 @@ export class SearchEverywhereComponent implements OnInit, OnChanges, OnDestroy {
   private async look() {
     const request = ++this.request;
     this.outdated = true;
-    const rows = await Promise.all(SECTIONS.map((section) => this.find(section)));
+    const [showings, ...rows] = await Promise.all([this.findShowings(), ...SECTIONS.map((section) => this.find(section))]);
     if (request !== this.request) return;
+    this.showings = showings;
     this.found = rows.filter((x) => x.channels.length > 0);
     this.outdated = false;
     const channels = rows.flatMap((x) => x.channels);
     this.guides.show(channels);
     this.progress.load(channels);
+  }
+
+  private async findShowings(): Promise<Showing[]> {
+    // A few letters are in too many titles.
+    if (this.query.length < MIN_ACTOR_QUERY) return [];
+    try {
+      return await invoke<Showing[]>("search_guide", { query: this.query, sourceIds: this.sourceIds });
+    } catch (e) {
+      console.error(e);
+      return [];
+    }
   }
 
   private async find(section: Found["section"]): Promise<Found> {

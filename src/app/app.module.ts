@@ -33,8 +33,6 @@ import { ConfirmDeleteModalComponent } from './confirm-delete-modal/confirm-dele
 import { SavedFilesComponent } from "./saved/saved-files.component";
 import { DownloadModalComponent } from "./saved/download-modal.component";
 import { ProgrammeModalComponent } from "./guide/programme-modal.component";
-import { EpgModalComponent } from './epg-modal/epg-modal.component';
-import { EpgModalItemComponent } from './epg-modal/epg-modal-item/epg-modal-item.component';
 import { RestreamModalComponent } from './restream-modal/restream-modal.component';
 import { SortButtonComponent } from './home/sort-button/sort-button.component';
 import { DownloadManagerComponent } from './download-manager/download-manager.component';
@@ -52,13 +50,24 @@ import { StreamDetailsComponent } from "./embedded-player/stream-details.compone
 import { ChannelMenuComponent } from "./channel-menu/channel-menu.component";
 import { ActorModalComponent } from "./details/actor-modal.component";
 import { CastComponent } from "./details/cast.component";
+import { GuideResultsComponent } from "./home/guide-results.component";
+import { BadgeComponent } from "./sports/badge.component";
+import { EditSportsModalComponent } from "./sports/edit-sports-modal.component";
+import { FormComponent } from "./sports/form.component";
+import { MatchCardComponent } from "./sports/match-card.component";
+import { MatchModalComponent } from "./sports/match-modal.component";
+import { SportsButtonComponent } from "./sports/sports-button.component";
+import { SportsPageComponent } from "./sports/sports-page.component";
 import { ActorResultsComponent } from "./home/actor-results.component";
 import { ContinueRowComponent } from "./home/continue-row.component";
 import { DashboardComponent } from "./home/dashboard.component";
+import { GreetingComponent } from "./home/greeting.component";
+import { VoiceButtonComponent } from "./home/voice-button.component";
 import { EditHomeModalComponent } from "./home/edit-home-modal.component";
 import { SearchEverywhereComponent } from "./home/search-everywhere.component";
 import { PopularRowComponent } from "./home/popular-row.component";
 import { ScrollRowComponent } from "./home/scroll-row.component";
+import { ChannelVersionsComponent } from "./embedded-player/channel-versions.component";
 import { DetailsComponent } from "./details/details.component";
 import { GuidePanelComponent } from "./guide/guide-panel.component";
 import { TimelineComponent } from "./guide/timeline.component";
@@ -94,8 +103,6 @@ import { VpnService } from "./vpn/vpn.service";
     WholeWordsDirective,
     SeenDirective,
     RatingComponent,
-    EpgModalComponent,
-    EpgModalItemComponent,
     RestreamModalComponent,
     SortButtonComponent,
     DownloadManagerComponent,
@@ -105,6 +112,7 @@ import { VpnService } from "./vpn/vpn.service";
     YoutubePlayerComponent,
     TrimBarComponent,
     PlayerOptionsComponent,
+    ChannelVersionsComponent,
     SpeakerMenuComponent,
     SubtitleOptionsComponent,
     StreamDetailsComponent,
@@ -112,9 +120,19 @@ import { VpnService } from "./vpn/vpn.service";
     ActorModalComponent,
     CastComponent,
     ActorResultsComponent,
+    GuideResultsComponent,
+    BadgeComponent,
+    EditSportsModalComponent,
+    FormComponent,
+    MatchCardComponent,
+    MatchModalComponent,
+    SportsButtonComponent,
+    SportsPageComponent,
     ContinueRowComponent,
     PopularRowComponent,
     DashboardComponent,
+    GreetingComponent,
+    VoiceButtonComponent,
     EditHomeModalComponent,
     SearchEverywhereComponent,
     ScrollRowComponent,

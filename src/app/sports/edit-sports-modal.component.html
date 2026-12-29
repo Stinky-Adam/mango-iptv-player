@@ -1,0 +1,54 @@
+<div class="modal-header">
+  <h4 class="modal-title">Edit Sports Centre</h4>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close('close')"><app-icon name="close"></app-icon></button>
+</div>
+<div class="modal-body">
+  <h5>Leagues and cups</h5>
+  @for (area of areas; track area.name) {
+    <h6>{{ area.name }}</h6>
+    <div class="leagues">
+      @for (item of area.competitions; track item.id) {
+        <label>
+          <app-badge [src]="item.logo" [name]="item.name"></app-badge>
+          <span>{{ item.name }}<small>{{ item.country }}</small></span>
+          <span class="form-switch">
+            <input #box class="form-check-input" type="checkbox" [checked]="item.shown" (change)="sports.setCompetition(item, box.checked)" />
+          </span>
+        </label>
+      }
+    </div>
+  }
+
+  <h5 class="second">Your teams</h5>
+  @if (sports.teams.length > 0) {
+    <div class="chosen">
+      @for (team of sports.teams; track team.id) {
+        <button [title]="'Remove ' + team.name" (click)="sports.toggleTeam(team)">
+          <app-badge [src]="team.badge" [name]="team.name"></app-badge>{{ team.name }}<app-icon name="close"></app-icon>
+        </button>
+      }
+    </div>
+  } @else {
+    <p>Click the teams you follow. "My teams" then shows only their matches.</p>
+  }
+  <input #search class="form-control" placeholder="Find a team" aria-label="Find a team" autocomplete="off" spellcheck="false" [value]="query" (input)="query = search.value" />
+  <div class="teams">
+    @for (group of groups; track group.competition.id) {
+      <h6>{{ group.competition.name }}</h6>
+      <div>
+        @for (team of group.teams; track team.id) {
+          <button [class.current]="sports.isMine(team.id)" [attr.aria-pressed]="sports.isMine(team.id)" (click)="sports.toggleTeam(team)">
+            <app-badge [src]="team.badge" [name]="team.name"></app-badge>
+            <span [title]="team.name">{{ team.name }}</span>
+            <app-icon [name]="sports.isMine(team.id) ? 'starred' : 'star'"></app-icon>
+          </button>
+        }
+      </div>
+    } @empty {
+      <p>{{ query ? "No team found in the leagues you show." : "Turn on a league to choose teams." }}</p>
+    }
+  </div>
+</div>
+<div class="modal-footer">
+  <button class="btn btn-primary" (click)="activeModal.close('close')">Done</button>
+</div>

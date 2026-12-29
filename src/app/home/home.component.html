@@ -23,12 +23,16 @@
     <app-saved-files [page]="page" (open)="openFromSaved($event)"></app-saved-files>
   }
 
+  @if (sports.shown) {
+    <app-sports-page [hidden]="saved.page || details"></app-sports-page>
+  }
+
   <!-- A loop, so another film gets a page of its own -->
   @for (channel of details ? [details] : []; track channel.id) {
     <app-details [hidden]="saved.page" [channel]="channel" (open)="open($event)" (back)="closeDetails()" (menu)="channelMenu.open($event.event, $event.channel)"></app-details>
   }
 
-  <div class="list" [hidden]="details || saved.page">
+  <div class="list" [hidden]="details || saved.page || sports.shown">
     <header>
       <div class="heading">
       @if (category || filters?.view_type === viewMode.Categories) {
@@ -53,13 +57,19 @@
             type="text"
             autocomplete="off"
             spellcheck="false"
-            [placeholder]="placeholder"
-            (input)="onSearch(search.value)"
+            [placeholder]="voice.listening ? 'Listening...' : placeholder"
+            (input)="voice.cancel(); onSearch(search.value)"
           />
           @if (filters?.query) {
             <button title="Clear" (click)="endSearch()"><app-icon name="close"></app-icon></button>
           }
         </label>
+        <app-voice-button
+          #voice
+          [mediaTypes]="voiceTypes"
+          [withGuide]="atHome"
+          (words)="search.value = $event; onSearch($event)"
+        ></app-voice-button>
         @if (canShowTimeline) {
           <div class="switch">
             <button [class.current]="!timeline" title="Show channels" (click)="timeline = false">

@@ -62,3 +62,11 @@ dd {
 .none {
   color: var(--muted);
 }
+
+.over {
+  margin-top: 0.9rem;
+}
+
+.dot {
+  color: var(--recording);
+}

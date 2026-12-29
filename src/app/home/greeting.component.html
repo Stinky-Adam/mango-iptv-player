@@ -1,0 +1,18 @@
+<p>
+  @if (suggests) {
+    Carry on with <button class="title" (click)="suggestion!.play()">{{ suggestion!.title }}</button>?
+  } @else {
+    {{ question }}
+  }
+</p>
+<div class="facts">
+  @for (fact of facts; track fact.id) {
+    @if (fact.go) {
+      <button class="fact" [class.urgent]="fact.urgent" [title]="fact.hint ?? ''" (click)="fact.go()">
+        <app-icon [name]="fact.icon"></app-icon><span>{{ fact.text }}</span>
+      </button>
+    } @else {
+      <span class="fact" [class.urgent]="fact.urgent"><app-icon [name]="fact.icon"></app-icon><span>{{ fact.text }}</span></span>
+    }
+  }
+</div>

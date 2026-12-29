@@ -11,6 +11,8 @@ import { PosterService } from "../poster.service";
 import { getPercent, Progress, ProgressService } from "../progress.service";
 import { formatEpisode } from "../saved/saved.service";
 
+import { Suggestion } from "./greeting.component";
+
 /** Matches `Unfinished` in src-tauri/src/progress.rs */
 interface Unfinished {
   /** The film or show. */
@@ -48,8 +50,8 @@ const RELOAD_AFTER_MS = 400;
 export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
   @Input() section?: MediaType;
   @Input({ required: true }) sourceIds: number[] = [];
-  /** Also when there is nothing to show. */
-  @Output() loaded = new EventEmitter<void>();
+  /** With the last one that was watched, if there is any. */
+  @Output() loaded = new EventEmitter<Suggestion | undefined>();
   /** Opens its page. */
   @Output() open = new EventEmitter<Channel>();
   @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
@@ -113,7 +115,8 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
       // The rest of the page works without.
       console.error(e);
     }
-    if (request === this.request) this.loaded.emit();
+    const [last] = this.items;
+    if (request === this.request) this.loaded.emit(last && { title: last.title, play: () => this.play(last) });
   }
 
   private describe(item: Unfinished, known: Map<string, string | undefined>): Item {

@@ -2,6 +2,7 @@
 //! which mpv draws into.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -12,7 +13,7 @@ use tauri::{AppHandle, Manager};
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     BeginDeferWindowPos, CreateWindowExW, DeferWindowPos, DestroyWindow, EndDeferWindowPos,
-    GetClientRect, HWND_BOTTOM, SWP_NOACTIVATE, WS_CHILD, WS_CLIPCHILDREN, WS_DISABLED,
+    GetClientRect, HWND_BOTTOM, SWP_NOACTIVATE, SetParent, WS_CHILD, WS_CLIPCHILDREN, WS_DISABLED,
     WS_EX_NOPARENTNOTIFY, WS_VISIBLE,
 };
 
@@ -21,6 +22,8 @@ const WINDOW: &str = "main";
 const SS_BLACKRECT: u32 = 4;
 const MAIN_THREAD_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// The window the videos are in when that isn't the app's own: Picture in Picture.
+static OTHER_WINDOW: AtomicIsize = AtomicIsize::new(0);
 static AREAS: Mutex<BTreeMap<&'static str, (isize, Area)>> = Mutex::new(BTreeMap::new());
 
 /// Position and size as fractions of the window, so it keeps its place when that is resized.
@@ -70,10 +73,33 @@ fn main_window(app: &AppHandle) -> Result<isize> {
     Ok(window.hwnd()?.0 as isize)
 }
 
+/// The window the videos are in. Only the main thread changes that.
+fn current(main: isize) -> isize {
+    match OTHER_WINDOW.load(Ordering::SeqCst) {
+        0 => main,
+        other => other,
+    }
+}
+
+/// Moves the videos to another window while they play, or back to the app's own.
+pub fn move_to(app: &AppHandle, window: Option<isize>) -> Result<()> {
+    let main = main_window(app)?;
+    on_main_thread(app, move || {
+        OTHER_WINDOW.store(window.unwrap_or(0), Ordering::SeqCst);
+        let parent = current(main);
+        for (handle, _) in areas().values() {
+            // SAFETY: both exist, as only this thread destroys them.
+            unsafe { SetParent(*handle as HWND, parent as HWND) };
+        }
+        arrange(parent);
+    })
+}
+
 /// Returns the native window for mpv to draw into.
 pub fn create(app: &AppHandle, label: &'static str, area: Area) -> Result<i64> {
-    let parent = main_window(app)?;
+    let main = main_window(app)?;
     let handle = on_main_thread(app, move || {
+        let parent = current(main);
         let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
         // No WS_CLIPSIBLINGS: the page lies on top, so Windows would clip all of the video away.
         // SAFETY: the class name is null-terminated and the parent outlives its children.
@@ -106,14 +132,14 @@ pub fn create(app: &AppHandle, label: &'static str, area: Area) -> Result<i64> {
 }
 
 pub fn place(app: &AppHandle, changes: Vec<(&'static str, Area)>) -> Result<()> {
-    let parent = main_window(app)?;
+    let main = main_window(app)?;
     on_main_thread(app, move || {
         for (label, area) in changes {
-            if let Some((_, current)) = areas().get_mut(label) {
-                *current = area;
+            if let Some((_, place)) = areas().get_mut(label) {
+                *place = area;
             }
         }
-        arrange(parent);
+        arrange(current(main));
     })
 }
 
@@ -130,8 +156,10 @@ pub fn destroy(app: &AppHandle, label: &'static str) -> Result<()> {
 
 /// Keeps the videos in place after the window was resized. Runs on the main thread.
 pub fn window_resized(window: &tauri::Window) {
-    if let Ok(handle) = window.hwnd() {
-        arrange(handle.0 as isize);
+    if let Ok(handle) = window.hwnd().map(|x| x.0 as isize)
+        && current(handle) == handle
+    {
+        arrange(handle);
     }
 }
 

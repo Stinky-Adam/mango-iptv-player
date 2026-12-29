@@ -10,7 +10,7 @@
       (sometimes only called UDP)
     </li>
     <li>
-      Press <b>Add VPN file</b> here and pick it. MangoIPTV connects and checks it by itself. OpenVPN asks for your VPN username and
+      Press <b>Add VPN file</b> here and pick it. Mango IPTV Player connects and checks it by itself. OpenVPN asks for your VPN username and
       password first. Your provider's website shows those
     </li>
   </ol>
@@ -19,7 +19,7 @@
   @if (vpn.state === "none") {
     <div class="start">
       <app-icon name="shield"></app-icon>
-      <strong>Use a VPN for MangoIPTV only</strong>
+      <strong>Use a VPN for Mango IPTV Player only</strong>
       <p>The rest of your PC keeps its normal internet connection.</p>
       <ng-container *ngTemplateOutlet="steps"></ng-container>
       <button class="btn btn-primary" [disabled]="vpn.busy" (click)="add()" ngbAutofocus>
@@ -58,7 +58,7 @@
       </div>
       <app-icon name="right"></app-icon>
       <div [class.proven]="proven">
-        <small>MangoIPTV</small>
+        <small>Mango IPTV Player</small>
         @if (vpn.status.on) {
           @if (vpn.status.through; as place) {
             <strong>{{ getCountry(place.country) }}</strong>
@@ -149,7 +149,7 @@
     <details>
       <summary><app-icon name="right"></app-icon>How to set this up</summary>
       <ng-container *ngTemplateOutlet="steps"></ng-container>
-      <p>From then on, only use the switch. The file is your key to the VPN, so don't share it. Some files expire when you don't use them for a while. Only YouTube videos don't use the VPN, as YouTube refuses most of them.</p>
+      <p>From then on, only use the switch. The file is your key to the VPN, so don't share it. Some files expire when you don't use them for a while. Only YouTube videos and the matches in the Sports Centre don't use the VPN, as YouTube and ESPN refuse most of them.</p>
     </details>
   }
 </div>
@@ -158,7 +158,7 @@
     {{
       vpn.state === "none"
         ? "Works with every provider that gives you a WireGuard or OpenVPN file"
-        : "If the VPN drops, streams stop. MangoIPTV never switches to your normal connection by itself"
+        : "If the VPN drops, streams stop. Mango IPTV Player never switches to your normal connection by itself"
     }}
   </p>
   @if (vpn.state !== "none") {
