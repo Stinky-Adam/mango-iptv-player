@@ -2,7 +2,7 @@ import { Injectable, NgZone } from "@angular/core";
 import { Router } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ConfirmService } from "../confirm.service";
 import { PlayerService } from "../embedded-player/player.service";
 import { PlayerSession } from "../embedded-player/player.service";
 import { ErrorService } from "../error.service";
@@ -89,6 +89,7 @@ export class SavedService {
     private error: ErrorService,
     private player: PlayerService,
     private router: Router,
+    private confirm: ConfirmService,
     zone: NgZone,
   ) {
     listen("saved-files", () => zone.run(() => this.load()));
@@ -203,11 +204,11 @@ export class SavedService {
 
   async delete(file: SavedFile) {
     if (!file.missing) {
-      const sure = await ask(forThisComputer(`"${this.getTitle(file)}" goes to your Recycle Bin.`), {
-        title: "Mango IPTV Player",
-        kind: "warning",
-        okLabel: "Delete",
-        cancelLabel: "Keep",
+      const sure = await this.confirm.ask({
+        title: `Delete "${this.getTitle(file)}"?`,
+        text: forThisComputer("It goes to your Recycle Bin."),
+        ok: "Delete",
+        cancel: "Keep",
       });
       if (!sure) return;
     }
@@ -231,11 +232,12 @@ export class SavedService {
     const file = session.trim;
     if (!file || this.trimming !== undefined) return;
     if (replace) {
-      const sure = await ask(forThisComputer(`The original of "${this.getTitle(file)}" goes to your Recycle Bin.`), {
-        title: "Mango IPTV Player",
-        kind: "warning",
-        okLabel: "Replace it",
-        cancelLabel: "Keep it",
+      const sure = await this.confirm.ask({
+        title: "Replace the original?",
+        text: `The original of "${this.getTitle(file)}" goes to ${forThisComputer("your Recycle Bin")}.`,
+        ok: "Replace it",
+        cancel: "Keep it",
+        icon: "scissors",
       });
       if (!sure) return;
     }

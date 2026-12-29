@@ -3,7 +3,8 @@ import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Subject } from "rxjs";
-import { ask, save } from "@tauri-apps/plugin-dialog";
+import { save } from "@tauri-apps/plugin-dialog";
+import { ConfirmService } from "../confirm.service";
 import { ErrorService } from "../error.service";
 import { MemoryService } from "../memory.service";
 import { Channel } from "../models/channel";
@@ -169,6 +170,7 @@ export class PlayerService {
     private zone: NgZone,
     private modal: NgbModal,
     private speakers: SpeakerService,
+    private confirm: ConfirmService,
   ) {
     // Otherwise the sound would carry on without any controls after a reload.
     window.addEventListener("pagehide", () => this.sessions.forEach((x) => this.stop(x)));
@@ -321,9 +323,7 @@ export class PlayerService {
   askYoutube() {
     const modal = this.modal.open(YoutubeModalComponent, { keyboard: false });
     modal.componentInstance.name = "YoutubeModal";
-    this.memory.ModalRef = modal;
-    const forget = () => (this.memory.ModalRef = undefined);
-    modal.result.then(forget, forget);
+    this.memory.addModal(modal);
   }
 
   /** Shows a YouTube video, in Multiview when something else is playing. */
@@ -786,10 +786,13 @@ export class PlayerService {
   }
 
   private async confirmStopRecording(session: PlayerSession): Promise<boolean> {
-    return await ask(
-      `"${session.channel.name}" is being recorded. Playing something else will stop the recording. What has been recorded so far is kept.`,
-      { title: "Mango IPTV Player", kind: "warning", okLabel: "Stop recording", cancelLabel: "Keep recording" },
-    );
+    return await this.confirm.ask({
+      title: "Stop recording?",
+      text: `"${session.channel.name}" is being recorded, and playing something else stops that. What has been recorded so far is kept.`,
+      ok: "Stop recording",
+      cancel: "Keep recording",
+      icon: "record",
+    });
   }
 
   private reportRecording(session: PlayerSession) {

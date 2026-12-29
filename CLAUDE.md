@@ -152,7 +152,7 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
 - [x] The Mac's changes merged into Windows and checked (29 December 2026). They're in a new installer of 1.1.0, as the owner wanted to keep that number:
       who had the first one isn't told about it. M3 (more in the tray's menu) came later that day
-- [x] After 1.1.0 (29 December 2026, not in an installer yet): W1 to W8 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
+- [x] After 1.1.0 (29 December 2026, not in an installer yet): W1 to W9 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
       menu, a clearer EPG next to a channel, Hidden in the settings, History on Home, and the name "Football Centre"
 - [ ] The next installer needs new pictures on GitHub: the menu on the left and the name "Football Centre" changed (`scripts/demo`)
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
@@ -528,6 +528,8 @@ Notes for the Mac:
   channels first, then the clubs' own, from abroad, and commentary. The guide goes about 3 days ahead (`get_end` in `guide.rs`, UK channels only).
 - To check the feed: `cargo test real_feed -- --ignored`.
 - Open every pop-up with `openModal` of `ChannelActionsService`: with `NgbModal` itself, Esc also closes what is behind it.
+- Ask "are you sure" with `ConfirmService` (`confirm.service.ts`), never with Tauri's `ask`: the owner doesn't want Windows boxes. Only `ask_to_quit` in
+  `lib.rs` still does, as the window can be closed then. Tell `memory.addModal` about every pop-up, so Esc closes the one on top.
 - When the page loads again (F5), whatever was playing is stopped (`on_page_load` in `lib.rs`).
 - Window events come from both windows, so look at the label first (`on_window_event` in `lib.rs`).
 - `explorer.rs` opens folders in front of the app, also when the app stays on top.

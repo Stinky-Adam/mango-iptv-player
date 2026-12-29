@@ -28,9 +28,7 @@ export class RefreshService {
     const modal = this.modal.open(RefreshModalComponent, { backdrop: "static", keyboard: false });
     modal.componentInstance.name = "RefreshModal";
     modal.componentInstance.source = source;
-    this.memory.ModalRef = modal;
-    const forget = () => (this.memory.ModalRef = undefined);
-    modal.result.then(forget, forget);
+    this.memory.addModal(modal);
     return modal;
   }
 }

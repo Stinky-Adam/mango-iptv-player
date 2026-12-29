@@ -7,13 +7,14 @@ import { SECTIONS } from "../sidebar/sidebar.component";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { Router } from "@angular/router";
-import { ask, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
 import { Source } from "../models/source";
 import { WhatsNewModalComponent } from "../whats-new-modal/whats-new-modal.component";
 import { ErrorService } from "../error.service";
 import { MemoryService } from "../memory.service";
 import { ViewMode } from "../models/viewMode";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
+import { ConfirmService } from "../confirm.service";
 import { ConfirmDeleteModalComponent } from "../confirm-delete-modal/confirm-delete-modal.component";
 import { RefreshService } from "../refresh/refresh.service";
 import { UpdateService } from "../update.service";
@@ -60,6 +61,7 @@ export class SettingsComponent {
     public backup: BackupService,
     public vpn: VpnService,
     public update: UpdateService,
+    private confirm: ConfirmService,
   ) { }
 
   _getSortTypeText(sortType: SortType) {
@@ -219,10 +221,9 @@ export class SettingsComponent {
 
   showWhatsNew() {
     this.memory.AppVersion = "1.9.2";
-    this.memory.ModalRef = this.modal.open(WhatsNewModalComponent, { size: "lg", keyboard: false });
-    const forget = () => (this.memory.ModalRef = undefined);
-    this.memory.ModalRef.result.then(forget, forget);
-    this.memory.ModalRef.componentInstance.name = "WhatsNewModal";
+    const modal = this.modal.open(WhatsNewModalComponent, { size: "lg", keyboard: false });
+    modal.componentInstance.name = "WhatsNewModal";
+    this.memory.addModal(modal);
   }
 
   async goBack() {
@@ -277,21 +278,21 @@ export class SettingsComponent {
   }
 
   async nuke() {
-    this.memory.ModalRef = this.modal.open(ConfirmDeleteModalComponent, {
+    const modal = this.modal.open(ConfirmDeleteModalComponent, {
       backdrop: "static",
       size: "md",
       keyboard: false,
     });
-    this.memory.ModalRef.result.then((_) => (this.memory.ModalRef = undefined));
-    this.memory.ModalRef.componentInstance.name = "ConfirmDeleteModal";
+    modal.componentInstance.name = "ConfirmDeleteModal";
+    this.memory.addModal(modal);
   }
 
   async clearHistory() {
-    const sure = await ask("This empties your history, and forgets how far you got in movies and episodes. It can't be undone.", {
-      title: "Mango IPTV Player",
-      kind: "warning",
-      okLabel: "Clear history",
-      cancelLabel: "Keep it",
+    const sure = await this.confirm.ask({
+      title: "Clear your history?",
+      text: "It also forgets how far you got in movies and episodes. It can't be undone.",
+      ok: "Clear history",
+      cancel: "Keep it",
     });
     if (!sure) return;
     await this.memory.tryIPC(

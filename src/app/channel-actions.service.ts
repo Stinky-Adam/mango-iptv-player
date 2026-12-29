@@ -233,9 +233,7 @@ export class ChannelActionsService {
   openModal(component: unknown, name: string, options?: NgbModalOptions): NgbModalRef {
     const modal = this.modal.open(component, { backdrop: "static", size: "xl", keyboard: false, ...options });
     modal.componentInstance.name = name;
-    this.memory.ModalRef = modal;
-    const forget = () => (this.memory.ModalRef = undefined);
-    modal.result.then(forget, forget);
+    this.memory.addModal(modal);
     return modal;
   }
 

@@ -158,9 +158,7 @@ export class VpnService {
   open() {
     const modal = this.modal.open(VpnModalComponent, { keyboard: false });
     modal.componentInstance.name = "VpnModal";
-    this.memory.ModalRef = modal;
-    const forget = () => (this.memory.ModalRef = undefined);
-    modal.result.then(forget, forget);
+    this.memory.addModal(modal);
   }
 
   async setOn(on: boolean) {

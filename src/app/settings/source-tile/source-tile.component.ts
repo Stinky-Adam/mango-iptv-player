@@ -10,7 +10,8 @@ import { IconName } from "../../icon/icon.component";
 import { SECTIONS } from "../../sidebar/sidebar.component";
 import { EditGroupModalComponent } from "../../edit-group-modal/edit-group-modal.component";
 import { ImportModalComponent } from "../../import-modal/import-modal.component";
-import { ask, open, save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { ConfirmService } from "../../confirm.service";
 import { CHANNEL_EXTENSION, FAVS_BACKUP, PLAYLIST_EXTENSION } from "../../models/extensions";
 import { sanitizeFileName } from "../../utils";
 
@@ -45,6 +46,7 @@ export class SourceTileComponent implements OnInit {
     public memory: MemoryService,
     private actions: ChannelActionsService,
     public refresher: RefreshService,
+    private confirm: ConfirmService,
   ) { }
 
   async ngOnInit() {
@@ -103,10 +105,12 @@ export class SourceTileComponent implements OnInit {
   }
 
   async delete() {
-    const sure = await ask(
-      `"${this.source?.name}" will be deleted, with its favourites and history. This can't be undone.`,
-      { title: "Mango IPTV Player", kind: "warning", okLabel: "Delete this playlist", cancelLabel: "Keep it" },
-    );
+    const sure = await this.confirm.ask({
+      title: `Delete "${this.source?.name}"?`,
+      text: "Its favourites and history go too. This can't be undone.",
+      ok: "Delete this playlist",
+      cancel: "Keep it",
+    });
     if (!sure) return;
     await this.memory.tryIPC("The playlist is deleted", "The playlist couldn't be deleted", () =>
       invoke("delete_source", { id: this.source?.id }),

@@ -9,7 +9,7 @@ import {
 } from "@angular/core";
 import { Router } from "@angular/router";
 import { invoke } from "@tauri-apps/api/core";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ConfirmService } from "../confirm.service";
 import { AllowIn, KeyboardShortcutsHelpComponent, ShortcutInput } from "ng-keyboard-shortcuts";
 import { ToastrService } from "ngx-toastr";
 import { debounceTime, fromEvent, interval, Subject, Subscription } from "rxjs";
@@ -139,6 +139,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     private progress: ProgressService,
     private catchUp: CatchUpService,
     public sports: SportsService,
+    private confirm: ConfirmService,
   ) {
     this.asked = this.router.getCurrentNavigation()?.extras.state?.["view"];
     this.start();
@@ -744,13 +745,15 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     const place = this.tabs ? `under ${section} in "${this.title}"` : `in "${this.title}"`;
     const all = this.filters?.query ? `everything found for "${this.filters.query}"` : `everything ${place}`;
     const ownFavorites = this.filters?.view_type === ViewMode.Favorites && !this.filters.query;
-    const [question, okLabel] = {
+    const [text, ok] = {
       [BulkActionType.Hide]: [`This hides ${all}${count}. You can find it again in the settings, under "Hidden".`, "Hide all"],
       [BulkActionType.Unhide]: [`This shows ${all}${count} again.`, "Show all"],
       [BulkActionType.Favorite]: [`This adds ${all}${count} to your favourites.`, "Add all"],
       [BulkActionType.Unfavorite]: [ownFavorites ? `This removes all your ${section} favourites.` : `This removes ${all} from your favourites.`, "Remove all"],
     }[action];
-    return await ask(question, { title: "Mango IPTV Player", kind: "warning", okLabel, cancelLabel: "Cancel" });
+    const danger = action === BulkActionType.Hide || action === BulkActionType.Unfavorite;
+    const icon = action === BulkActionType.Hide ? "hidden" : action === BulkActionType.Unhide ? "eye" : "star";
+    return await this.confirm.ask({ title: `${ok}?`, text, ok, icon, danger });
   }
 
   async bulkAction(action: BulkActionType) {

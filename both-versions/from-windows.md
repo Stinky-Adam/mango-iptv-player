@@ -23,6 +23,9 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W7, **merge**: the pop-up about one programme (`programme-modal.component`) has a new look: the logo of the channel, a badge with when it starts, and how
   far it is when it's on now.
 - W8, **merge**: a match in the Football Centre says "Kick off in 5 hr" instead of "In 5 hr" (`match-card.component.ts`).
+- W9, **merge**: questions such as "Delete this recording?" are asked in the app's own style (`confirm.service.ts`, `confirm-modal/`) instead of in a
+  Windows box, with a red button. Only the question when quitting from the tray's menu is still the computer's own, as the window can be closed then.
+  `memory.service.ts` now knows which pop-up is on top (`addModal`), and the player leaves the keys alone while there is one.
 
 ## Done here, from `from-mac.md`
 
