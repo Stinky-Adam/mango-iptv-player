@@ -194,7 +194,8 @@ Stages, with the owner's OK after each:
   - [x] On GitHub, with version 1.1.0 (29 December 2026): `MangoIPTV.dmg` next to the Windows installer, and a download button in the README
   - [ ] It was never tried on another Mac, or on macOS 14 and 15
 - [x] Mac version 1.2.0 (29 December 2026): W1 to W9 of Windows merged and tried, `MangoIPTV.dmg` made
-  - [x] The owner installed it, and it's on GitHub. Its fixes for the rows on Home (M11 and M12) aren't in the Windows 1.2.0 yet
+  - [x] The owner installed it, and it's on GitHub. Its fixes for the rows on Home (M11 and M12) are in the Windows 1.2.0
+    too: its installer was replaced that day, with the same number
 
 Notes for the Mac:
 

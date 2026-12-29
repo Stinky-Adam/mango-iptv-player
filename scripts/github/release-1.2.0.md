@@ -34,13 +34,13 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 - Choosing "Search" from a menu while a channel filled the window didn't put the cursor in the search box
 - In a very low window, some buttons in the menu on the left couldn't be reached
 - With a pop-up in front of a video, the space bar and Esc went to the video instead of the pop-up
-- On a Mac: the channels on the Home page sometimes had an empty strip at the bottom, a row could move on past its last movie, and
-  now and then a row didn't light up under the mouse
+- The channels on the Home page sometimes had an empty strip at the bottom, a row could move on past its last movie, and now and then
+  a row didn't light up under the mouse
 
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
 ```
-8d609ad4639056dafe1df5448631524e5976e67a6e9a5e1d302bc6085737f01f
+3182c975de6cd9e69159ba2363bd48b82646581716db6ed3d3833129843cc5bb
 ```
 
 and of `MangoIPTV.dmg`:

@@ -54,7 +54,8 @@ Merged later that day, up to 813c0b9:
 
 - M3: the owner said yes on 29 December 2026. It's W1 above. Each choice works with the window open, minimised and closed, and while a channel plays.
 
-Merged on 29 December 2026, up to 34c63aa, after version 1.2.0 for Windows was made. Its installer doesn't have M11 and M12 yet:
+Merged on 29 December 2026, up to 34c63aa, after version 1.2.0 for Windows came out. A new installer with M10 to M12 took its place on GitHub that day,
+still as 1.2.0:
 
 - M10: Ctrl + F goes to the search box of the settings, and both folders look the same as before.
 - M11: Windows had it too: 54 pixels below "Recently watched channels" in a small window, right after opening. Now 0, in three widths.
