@@ -19,6 +19,9 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W5, **merge**: the menu on the left: "Hidden" is now in the settings, "History" is a button at the top of Home, and the VPN is above Recordings and
   Downloads. History and Hidden have a Back button. In a low window the small menu can be scrolled.
 - W6, **merge**: "Sports Centre" is now called "Football Centre" everywhere. The release text of 1.1.0 still has the old name, as that version does.
+- W7, **merge**: the pop-up about one programme (`programme-modal.component`) has a new look: the logo of the channel, a badge with when it starts, and a
+  line from start to end.
+- W8, **merge**: a match in the Football Centre says "Kick off in 5 hr" instead of "In 5 hr" (`match-card.component.ts`).
 
 ## Done here, from `from-mac.md`
 
