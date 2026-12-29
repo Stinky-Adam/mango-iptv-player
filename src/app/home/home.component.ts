@@ -50,6 +50,7 @@ const EVERYTHING = [MediaType.livestream, MediaType.movie, MediaType.serie];
 const LOAD_AHEAD = 1.5;
 const SECTION_KEY = "section";
 const HOME_KEY = "at-home";
+const TIMELINE_KEY = "shows-guide";
 /** In the session storage, which is empty again when the app opens. */
 const OPENED_KEY = "opened";
 const CHECK_REFRESH_MS = 5 * 60_000;
@@ -109,8 +110,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   guideChannel?: Channel;
   /** The list that another page asked for. */
   private readonly asked?: ViewMode;
-  /** Shows the channels next to what they show today. */
-  timeline = false;
+  /** Shows the channels next to what they show today. Until something is chosen, it does so when there is a guide. */
+  timeline = localStorage.getItem(TIMELINE_KEY) === "true";
 
   /** Of everything but the favourites, which have their own. */
   private listSort = SortType.provider;
@@ -185,6 +186,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
         this.router.navigateByUrl("setup");
         return;
       }
+      await this.setFirstTimeline();
       const first = this.chooseFirstPage(settings);
       // Going back from it returns to the page from before, so that one isn't forgotten.
       if (this.asked !== undefined) this.atHome = false;
@@ -434,6 +436,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     this.filters.media_types = [this.section];
     this.outdated = true;
     getPage().scrollTo({ top: 0 });
+    await this.setFirstTimeline();
     await this.load();
     if (listed && this.channels.length === 0) await this.showOtherSection();
   }
@@ -600,6 +603,16 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   get showsRows(): boolean {
     const all = !this.atHome && this.filters?.view_type === ViewMode.All && !this.category && !this.filters.query;
     return all && this.section !== MediaType.livestream && !this.organising && !this.failed;
+  }
+
+  chooseTimeline(timeline: boolean) {
+    this.timeline = timeline;
+    localStorage.setItem(TIMELINE_KEY, String(timeline));
+  }
+
+  private async setFirstTimeline() {
+    const isThere = await this.guide.isThere();
+    if (localStorage.getItem(TIMELINE_KEY) === null) this.timeline = isThere;
   }
 
   get canShowTimeline(): boolean {

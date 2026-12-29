@@ -32,6 +32,15 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   the README go to version 1.1.0, with a line that says so. After that: back to `releases/latest/download/MangoIPTV.dmg`, that line out, and the Mac's
   part of `release-1.2.0.md` (how to install it, and its SHA-256), like in `release-1.1.0.md`. Its app won't tell people about 1.2.0 before the
   file is there.
+- W11, **merge**: Live TV, its categories and the favourites open in the EPG view, and the app remembers when someone chooses the boxes or the EPG
+  (`chooseTimeline` in `home.component.ts`). A playlist without any guide starts with the boxes (`has_guide` in `lib.rs`).
+- W12, **merge**: channel names in the EPG view use two lines when they need to, and are no longer cut off (`timeline.component`). The few that
+  still don't fit get slightly smaller letters (`smallest` in `whole-words.directive.ts`).
+- W13, **merge**: someone can add a TV guide of their own to a playlist, by link or file: "Add your own TV guide" in the box of a playlist in the
+  settings (`extra_guide.rs`, `extra-guide-modal.component`, `guide.rs`). It only fills in channels that the provider has nothing for. It also
+  knows the short names of public guides (`loosen_channel` in `titles.rs`). Tried on Windows with epgshare01's UK1 and Freeview-EPG. Check that
+  choosing a file works on the Mac, also a `.xml.gz`. New in `Cargo.toml`: `flate2`, which was already used by others. The database gets a new
+  table, so versions before this one can't open it anymore.
 
 ## Done here, from `from-mac.md`
 

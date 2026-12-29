@@ -1,4 +1,5 @@
-//! The TV guide: what is on now and what comes next. Downloaded twice a day from the provider.
+//! The TV guide: what is on now and what comes next. Downloaded twice a day from the provider, and from a link that someone added
+//! (extra_guide.rs).
 
 use std::{
     collections::{HashMap, HashSet},
@@ -19,8 +20,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex;
 
-use crate::titles::{get_country, simplify_channel};
-use crate::{app_dirs, cache, log, scheduled, sql, types::Channel, xtream};
+use crate::titles::{get_country, loosen_channel, simplify_channel};
+use crate::{app_dirs, cache, extra_guide, log, scheduled, sql, types::Channel, xtream};
 
 /// Sent to the page when there is something new to show.
 const UPDATED_EVENT: &str = "guide-updated";
@@ -75,8 +76,8 @@ pub struct Showing {
 }
 
 /// A live channel, as the provider describes it.
-#[derive(Debug, Deserialize)]
-struct LiveStream {
+#[derive(Debug, Default, Deserialize)]
+pub struct LiveStream {
     #[serde(default)]
     stream_id: serde_json::Value,
     name: Option<String>,
@@ -93,8 +94,8 @@ impl LiveStream {
         xtream::get_serde_json_u64(&self.tv_archive) == Some(1)
     }
 
-    fn get_guide_id(&self) -> Option<String> {
-        Some(self.epg_channel_id.as_ref()?.trim().to_lowercase())
+    pub fn get_guide_id(&self) -> Option<String> {
+        Some(self.epg_channel_id.as_ref()?.trim().to_lowercase()).filter(|x| !x.is_empty())
     }
 }
 
@@ -103,6 +104,44 @@ pub async fn refresh(app: AppHandle, force: bool) -> Result<()> {
     let Ok(_refreshing) = REFRESHING.try_lock() else {
         return Ok(());
     };
+    refresh_own(&app, force).await?;
+    for source in sql::get_sources()?.into_iter().filter(|s| s.enabled) {
+        let source_id = source.id.context("no source id")?;
+        let Some(address) = extra_guide::get_address(source_id)? else { continue };
+        if !force && is_recent(extra_guide::get_key(source_id))? {
+            continue;
+        }
+        match extra_guide::load(&source, &address).await {
+            Ok(()) => tell(&app)?,
+            Err(e) => log::log(format!("Failed to refresh the added TV guide: {e:#}")),
+        }
+    }
+    Ok(())
+}
+
+/// Adds a guide to a playlist, once a refresh that is busy is done.
+pub async fn add_extra(app: AppHandle, source_id: i64, address: &str) -> Result<()> {
+    let _refreshing = REFRESHING.lock().await;
+    extra_guide::add(&sql::get_source_from_id(source_id)?, address).await?;
+    tell(&app)
+}
+
+pub async fn remove_extra(app: AppHandle, source_id: i64) -> Result<()> {
+    let _refreshing = REFRESHING.lock().await;
+    extra_guide::remove(source_id)?;
+    tell(&app)
+}
+
+/// That there is a new guide.
+fn tell(app: &AppHandle) -> Result<()> {
+    app.emit(UPDATED_EVENT, ())?;
+    if let Err(e) = scheduled::follow_guide(app) {
+        log::log(format!("Failed to follow the TV guide: {e:?}"));
+    }
+    Ok(())
+}
+
+async fn refresh_own(app: &AppHandle, force: bool) -> Result<()> {
     for source in sql::get_sources()?.into_iter().filter(|s| s.enabled) {
         let source_id = source.id.context("no source id")?;
         if xtream::with_login(source.clone()).is_none() || (!force && is_recent(source_id)?) {
@@ -120,10 +159,7 @@ pub async fn refresh(app: AppHandle, force: bool) -> Result<()> {
         match result {
             Ok(count) => {
                 log::log(format!("Saved {count} programmes to the TV guide"));
-                app.emit(UPDATED_EVENT, ())?;
-                if let Err(e) = scheduled::follow_guide(&app) {
-                    log::log(format!("Failed to follow the TV guide: {e:?}"));
-                }
+                tell(app)?;
             }
             Err(e) => log::log(format!("Failed to refresh the TV guide: {e:#}")),
         }
@@ -137,21 +173,37 @@ fn is_recent(source_id: i64) -> Result<bool> {
     Ok(query.exists(params![source_id, Utc::now().timestamp() - REFRESH_AFTER])?)
 }
 
-fn guide_path(source_id: i64) -> Result<PathBuf> {
+/// Removes everything that is known of a playlist's guide.
+pub fn forget(source_id: i64) -> Result<()> {
+    let mut conn = cache::get_guide()?;
+    let tx = conn.transaction()?;
+    for table in ["programmes", "guide_channels", "guide_updates", "guide_codes", "catch_up"] {
+        tx.execute(&format!("DELETE FROM {table} WHERE source_id = ?"), [source_id])?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn guide_path(source_id: i64) -> Result<PathBuf> {
     let folder = app_dirs::project_dirs()?.cache_dir().to_owned();
     std::fs::create_dir_all(&folder)?;
     Ok(folder.join(format!("guide-{source_id}.xml")))
 }
 
-/// Straight to a file, as a guide can be hundreds of megabytes.
-async fn download(source: &crate::types::Source, path: &PathBuf) -> Result<()> {
-    let (url, user_agent) = xtream::get_guide_url(source)?;
+pub fn get_client(user_agent: &str) -> Result<reqwest::Client> {
     let client = crate::vpn::client()?
         .user_agent(user_agent)
         .danger_accept_invalid_certs(true)
         .connect_timeout(CONNECT_TIMEOUT)
         .read_timeout(READ_TIMEOUT)
         .build()?;
+    Ok(client)
+}
+
+/// Straight to a file, as a guide can be hundreds of megabytes.
+async fn download(source: &crate::types::Source, path: &PathBuf) -> Result<()> {
+    let (url, user_agent) = xtream::get_guide_url(source)?;
+    let client = get_client(&user_agent)?;
     let mut response = client.get(url).send().await.map_err(|e| e.without_url())?;
     if !response.status().is_success() {
         bail!("The provider answered with {}", response.status());
@@ -196,6 +248,47 @@ fn save(source_id: i64, streams: Vec<LiveStream>, path: PathBuf) -> Result<usize
     )?;
     tx.commit()?;
     Ok(guide.programmes)
+}
+
+/// Saves the channels of an added guide that `guide` says, instead of what there was.
+pub fn replace(key: i64, streams: &[LiveStream], guide: &Guide, now: i64, source: impl BufRead) -> Result<()> {
+    let mut conn = cache::get_guide()?;
+    let tx = conn.transaction()?;
+    tx.execute("DELETE FROM programmes WHERE source_id = ?", [key])?;
+    read_guide(source, now, |id, p| {
+        if p.stop <= now - KEEP_BEFORE || !guide.ids.contains(id) {
+            return Ok(false);
+        }
+        tx.prepare_cached("INSERT OR REPLACE INTO programmes VALUES (?, ?, ?, ?, ?, ?)")?
+            .execute(params![key, id, p.start, p.stop, p.title, p.description])?;
+        Ok(true)
+    })?;
+    link_channels(&tx, key, streams, guide)?;
+    tx.execute("INSERT OR REPLACE INTO guide_updates VALUES (?, ?)", params![key, now])?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// The guide codes in a playlist, with the names of their channels: `tvg-id` in an M3U.
+pub fn save_codes(source_id: i64, codes: &[(String, String)]) -> Result<()> {
+    let mut conn = cache::get_guide()?;
+    let tx = conn.transaction()?;
+    tx.execute("DELETE FROM guide_codes WHERE source_id = ?", [source_id])?;
+    for (name, code) in codes {
+        tx.prepare_cached("INSERT OR IGNORE INTO guide_codes VALUES (?, ?, ?)")?.execute(params![source_id, name, code])?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn get_codes(source_id: i64) -> Result<Vec<LiveStream>> {
+    let codes = cache::get_guide()?
+        .prepare("SELECT name, guide_id FROM guide_codes WHERE source_id = ?")?
+        .query_map([source_id], |row| {
+            Ok(LiveStream { name: row.get(0)?, epg_channel_id: row.get(1)?, ..Default::default() })
+        })?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(codes)
 }
 
 /// Remembers how many days the provider keeps of each channel.
@@ -248,7 +341,7 @@ fn link_channels(
             if !guide.ids.contains(&id) {
                 continue;
             }
-            let name = if exact { exact_name(name) } else { simplify_channel(name) };
+            let name = if exact { exact_name(name) } else { get_simple_name(source_id, name) };
             let stream_id = xtream::get_serde_json_u64(&stream.stream_id).map(|id| id as i64);
             insert.execute(params![source_id, name, stream_id, id, stream.has_catch_up()])?;
         }
@@ -259,22 +352,28 @@ fn link_channels(
     Ok(())
 }
 
+/// The provider writes the names in its guide like those in its playlist. Other guides have their own ways.
+fn get_simple_name(source_id: i64, name: &str) -> String {
+    let name = simplify_channel(name);
+    if source_id < 0 { loosen_channel(&name) } else { name }
+}
+
 /// The sign keeps these apart from the simplified names, which have none.
 fn exact_name(name: &str) -> String {
     format!("={}", name.trim())
 }
 
 #[derive(Debug, Default)]
-struct Guide {
-    programmes: usize,
+pub struct Guide {
+    pub programmes: usize,
     /// Channels that have programmes.
-    ids: HashSet<String>,
+    pub ids: HashSet<String>,
     /// Simplified names of those, which several countries can share.
-    names: Vec<(String, String)>,
+    pub names: Vec<(String, String)>,
 }
 
 /// Reads the XMLTV format bit by bit. `on_programme` gets everything around `now`, and says whether it's worth keeping.
-fn read_guide(
+pub fn read_guide(
     source: impl BufRead,
     now: i64,
     mut on_programme: impl FnMut(&str, &Programme) -> Result<bool>,
@@ -383,10 +482,47 @@ struct Link {
     source_id: i64,
 }
 
+/// The provider's guide first, and the added one when that has nothing for this channel.
 fn find_link(channel: &Channel) -> Result<Option<Link>> {
     let Some(source_id) = channel.source_id else {
         return Ok(None);
     };
+    let own = find_link_in(source_id, channel)?;
+    if let Some(link) = &own
+        && has_programmes(link)?
+    {
+        return Ok(own);
+    }
+    match find_link_in(extra_guide::get_key(source_id), channel)? {
+        Some(added) if has_programmes(&added)? => Ok(Some(added)),
+        _ => Ok(own),
+    }
+}
+
+/// On now or later.
+fn has_programmes(link: &Link) -> Result<bool> {
+    let conn = cache::get_guide()?;
+    let mut query = conn.prepare_cached("SELECT 1 FROM programmes WHERE source_id = ? AND guide_id = ? AND stop > ? LIMIT 1")?;
+    Ok(query.exists(params![link.source_id, link.guide_id, Utc::now().timestamp()])?)
+}
+
+/// How many of these channels have a guide from the provider, and how many from the added one.
+pub fn count_links(channel_ids: &[i64]) -> Result<(usize, usize)> {
+    let (mut own, mut added) = (0, 0);
+    for ids in channel_ids.chunks(500) {
+        for channel in sql::get_channels_by_ids(ids)? {
+            match find_link(&channel)? {
+                Some(link) if !has_programmes(&link)? => {}
+                Some(link) if link.source_id < 0 => added += 1,
+                Some(_) => own += 1,
+                None => {}
+            }
+        }
+    }
+    Ok((own, added))
+}
+
+fn find_link_in(source_id: i64, channel: &Channel) -> Result<Option<Link>> {
     let conn = cache::get_guide()?;
     let mut query = conn.prepare_cached(
         "SELECT guide_id FROM guide_channels
@@ -402,7 +538,7 @@ fn find_link(channel: &Channel) -> Result<Option<Link>> {
     let mut exact = find(exact_name(&channel.name))?;
     let mut similar = Vec::new();
     if exact.is_empty() {
-        similar = find(simplify_channel(&channel.name))?;
+        similar = find(get_simple_name(source_id, &channel.name))?;
     } else if exact.len() == 1 {
         return Ok(exact.pop());
     }
@@ -410,21 +546,24 @@ fn find_link(channel: &Channel) -> Result<Option<Link>> {
         return Ok(None);
     }
     let group = channel.group_id.map(sql::get_group_name).transpose()?.flatten();
-    let country = get_country(&channel.name).or_else(|| get_country(group.as_deref()?));
-    let country = country.as_deref().unwrap_or(HOME_COUNTRY);
+    let known = get_country(&channel.name).or_else(|| get_country(group.as_deref()?));
+    let country = known.as_deref().unwrap_or(HOME_COUNTRY);
     // The provider chose these for this very name, so one of them is right.
     let place = exact.iter().position(|x| is_from(&x.guide_id, country));
     if !exact.is_empty() {
         return Ok(Some(exact.swap_remove(place.unwrap_or(0))));
     }
     // Channels like Boomerang exist in many countries, each with its own programmes.
-    Ok(similar.into_iter().find(|x| is_from(&x.guide_id, country)))
+    let place = similar.iter().position(|x| is_from(&x.guide_id, country));
+    // A guide that was added for this playlist is probably from the right country, also when nothing says which that is.
+    let place = place.or((source_id < 0 && known.is_none()).then_some(0));
+    Ok(place.map(|x| similar.swap_remove(x)))
 }
 
 /// Whether part of a guide, like "bbcone.uk", is for a country. Some are for no country.
 fn is_from(guide_id: &str, country: &str) -> bool {
     match guide_id.rsplit_once('.') {
-        Some((_, end)) if end.len() == 2 => end == country,
+        Some((_, end)) if end.len() == 2 => end == country || (end == "gb" && country == "uk"),
         _ => true,
     }
 }
@@ -539,7 +678,7 @@ fn find_programmes(query: &str, source_ids: &[i64]) -> Result<Vec<(i64, String, 
     if words.is_empty() || source_ids.is_empty() {
         return Ok(Vec::new());
     }
-    let ids = source_ids.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
+    let ids = source_ids.iter().flat_map(|x| [*x, extra_guide::get_key(*x)]).map(|x| x.to_string()).collect::<Vec<_>>().join(", ");
     let filter = vec!["title LIKE ? ESCAPE '\\'"; words.len()].join(" AND ");
     let sql = format!(
         "SELECT source_id, guide_id, title, description, start, stop FROM programmes
@@ -583,6 +722,12 @@ pub fn read_programmes(from: i64, to: i64, mut on_programme: impl FnMut(i64, Str
     Ok(())
 }
 
+/// Whether any channel has something on now or later.
+pub fn is_there() -> Result<bool> {
+    let now = Utc::now().timestamp();
+    Ok(cache::get_guide()?.query_row("SELECT EXISTS (SELECT 1 FROM programmes WHERE stop > ?)", [now], |row| row.get(0))?)
+}
+
 /// Until when most channels have programmes. Those from abroad often have less, so they only count when there are no others.
 pub fn get_end() -> Result<Option<i64>> {
     let all: Vec<(String, i64)> = cache::get_guide()?
@@ -605,12 +750,14 @@ pub fn find_channels(guides: &HashSet<(i64, &str)>) -> Result<HashMap<(i64, Stri
         .query_map([], |row| Ok((row.get(0)?, row.get::<_, String>(1)?, row.get(2)?)))?
         .filter_map(Result::ok)
         .filter(|(source_id, guide_id, _)| guides.contains(&(*source_id, guide_id.as_str())))
-        .map(|(source_id, _, name)| (source_id, name))
+        .map(|(source_id, _, name)| (source_id.abs(), name))
         .collect();
     let ids: Vec<i64> = sql::get_live_names()?
         .into_iter()
         .filter(|(_, source_id, name)| {
-            names.contains(&(*source_id, exact_name(name))) || names.contains(&(*source_id, simplify_channel(name)))
+            let simple = simplify_channel(name);
+            let loose = loosen_channel(&simple);
+            [exact_name(name), simple, loose].into_iter().any(|x| names.contains(&(*source_id, x)))
         })
         .map(|(id, ..)| id)
         .collect();
@@ -666,5 +813,6 @@ mod test_guide {
         assert!(is_from("skykids.uk", "uk"));
         assert!(!is_from("skykids.uk", "nz"));
         assert!(is_from("astonvilla.epl", "nz"));
+        assert!(is_from("bbcone.gb", "uk"));
     }
 }

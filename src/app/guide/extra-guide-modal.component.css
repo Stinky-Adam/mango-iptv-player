@@ -1,0 +1,62 @@
+p {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
+p b {
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.address {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.address input {
+  flex: 1;
+  min-width: 0;
+}
+
+.address .btn {
+  flex-shrink: 0;
+}
+
+small {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--muted);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 9px;
+  background: var(--well);
+}
+
+.note > :first-child {
+  flex-shrink: 0;
+}
+
+.good app-icon {
+  color: #7fd694;
+}
+
+.bad app-icon {
+  color: #ff9d94;
+}
+
+.remove {
+  margin-right: auto;
+}

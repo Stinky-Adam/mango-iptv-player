@@ -30,7 +30,7 @@
           {{ row.initials }}
         }
       </span>
-      <span class="name">{{ row.title }}</span>
+      <span class="name" [appWholeWords]="row.title" [smallest]="0.8"></span>
       @if (catchUp.find(row.channel)) {
         <app-icon class="catch-up" [class.refused]="catchUp.isRefused(row.channel)" name="history" [title]="catchUp.getHint(row.channel)"></app-icon>
       }

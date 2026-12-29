@@ -155,6 +155,10 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [x] Version 1.2.0 for Windows (29 December 2026): W1 to W9 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
       menu, a clearer EPG next to a channel, Hidden in the settings, History on Home, and the name "Football Centre"
 - [x] Version 1.2.0 for the Mac: W10 in `both-versions/from-windows.md`. On GitHub since 29 December 2026
+- [x] After 1.2.0, not on GitHub yet: W11 to W13 in `both-versions/from-windows.md`: the EPG view first, whole channel names in it, and a TV guide of
+      your own. Before installing this: a copy of the database, as it gets a new table
+- [x] The added TV guide tried with two real ones (epgshare01's UK1 and Freeview-EPG), against the provider's own guide: 291 and 172 of 352 UK
+      channel names got one, and of those that could be compared (243 and 158) none was wrong
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 ## Mac version (started 29 December 2026)
@@ -360,6 +364,14 @@ Notes for the Mac:
 - Channels open with about half a minute of stored video. `Opening` (`embedded.rs`) keeps the player
   paused and hidden until all of it is in, and then starts 15 seconds from its end. Not when recording, or turned off.
 - Clicking a programme in the EPG timeline opens a pop-up about only that one (`programme-modal.component`).
+- Which view the channels have (boxes or EPG) is `shows-guide` in the page's storage, shared by Live TV and the favourites. Until something is
+  chosen it's the EPG, if there is a guide. Favourites can only be put in another order in the boxes.
+- A TV guide that someone added (`extra_guide.rs`, its address in the table `extra_guides`) is in `guide.sqlite` with the playlist's number and a minus.
+  `find_link` in `guide.rs` only looks there when the provider has nothing for a channel. Only what belongs to a channel of the playlist is kept. Its
+  address can contain a login: never log it. Addresses at home go around the VPN, as it can't reach them.
+- Channels are matched with it by guide code first (the provider's, or `tvg-id` of an M3U, kept in `guide_codes` at a refresh), and then by name.
+  Other guides shorten names ("SkySp Fball", "BBC One N West"): `loosen_channel` in `titles.rs` knows those, only for an added guide.
+- To check a change of that matching: a made-up playlist with real channel names, a real guide added to it, and compare what is on with the provider's.
 - The EPG timeline is dragged by changing one style, `--view` (`timeline.component`): the programmes are placed by CSS.
 - Always show the window with Tauri's `show()`, never `ShowWindow`: the window otherwise disappears in full screen.
 - Before the switch to a login: a copy of the database in `%APPDATA%\MangoIPTV\data\backup-before-login`.

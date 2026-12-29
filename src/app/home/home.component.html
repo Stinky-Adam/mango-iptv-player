@@ -72,10 +72,10 @@
         ></app-voice-button>
         @if (canShowTimeline) {
           <div class="switch">
-            <button [class.current]="!timeline" title="Show channels" (click)="timeline = false">
+            <button [class.current]="!timeline" title="Show channels" (click)="chooseTimeline(false)">
               <app-icon name="grid"></app-icon>
             </button>
-            <button [class.current]="timeline" title="Show the TV guide" (click)="timeline = true">
+            <button [class.current]="timeline" title="Show the TV guide" (click)="chooseTimeline(true)">
               <app-icon name="guide"></app-icon>
             </button>
           </div>

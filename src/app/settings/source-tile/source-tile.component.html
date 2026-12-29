@@ -59,11 +59,23 @@
           <b>{{ source?.max_streams || 1 }}</b>
           <small>Multiview can always use two</small>
         </div>
+        @if (guide?.total) {
+          <div>
+            <small>Channels with a TV guide</small>
+            <b>{{ guide!.own + guide!.added | number }}</b>
+            <small>{{ guideOrigin }}</small>
+          </div>
+        }
       </div>
       <div class="private">
         <button class="link" [attr.aria-expanded]="showLogin" (click)="showLogin = !showLogin">
           <app-icon [name]="showLogin ? 'hidden' : 'eye'"></app-icon>{{ showLogin ? "Hide" : "Show" }} {{ secret }}
         </button>
+        @if (guide?.total) {
+          <button class="link" data-words="epg xmltv import guide" (click)="changeGuide()">
+            <app-icon name="guide"></app-icon>{{ guide!.address ? "Change your own TV guide" : "Add your own TV guide" }}
+          </button>
+        }
         @if (showLogin) {
           <dl class="selectable">
             <dt>Address</dt>

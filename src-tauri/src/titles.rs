@@ -69,6 +69,61 @@ pub fn simplify_channel(name: &str) -> String {
     simplify(&CHANNEL_QUALITY.replace_all(&name, " ").replace('+', " plus "))
 }
 
+const SKY_FILMS: [&str; 8] = ["action", "animation", "drama", "family", "greats", "hits", "premiere", "thriller"];
+const CHANNEL_4: [&str; 6] = ["midlands", "north", "scotland", "southandeast", "south", "ulster"];
+/// How guides shorten the regions of the BBC.
+const REGIONS: [(&str, &str); 14] = [
+    ("ci", "channelislands"),
+    ("emid", "eastmidlands"),
+    ("lon", "london"),
+    ("neandc", "northeastandcumbria"),
+    ("ni", "northernireland"),
+    ("nwest", "northwest"),
+    ("scot", "scotland"),
+    ("seast", "southeast"),
+    ("sth", "south"),
+    ("swest", "southwest"),
+    ("wal", "wales"),
+    ("wm", "westmidlands"),
+    ("yandl", "eastyorkshireandlincolnshire"),
+    ("yorks", "yorkshire"),
+];
+
+/// A simplified name, also without spaces and the short forms that guides use: "SkySp Fball" is Sky Sports Football.
+pub fn loosen_channel(simple: &str) -> String {
+    let mut name = simple.replace(' ', "");
+    if name.len() > 4 && name.ends_with("hd") {
+        name.truncate(name.len() - 2);
+    }
+    if let Some(rest) = name.strip_prefix("skysp").filter(|x| !x.starts_with("orts")) {
+        let rest = match rest {
+            "fball" => "football",
+            "mainev" => "mainevent",
+            "pl" => "premierleague",
+            other => other,
+        };
+        name = format!("skysports{rest}");
+    }
+    // The film channels are called both "Sky Cinema Action" and "Sky Action". Not Comedy: "Sky Comedy" is another one.
+    if let Some(rest) = name.strip_prefix("skycinema").filter(|x| SKY_FILMS.contains(&x.trim_end_matches("plus1"))) {
+        name = format!("sky{rest}");
+    }
+    let mut later = name.ends_with("plus1");
+    let base = name.trim_end_matches("plus1");
+    let base = match ["bbcone", "bbctwo", "itv1", "channel4"].iter().find_map(|x| Some((*x, base.strip_prefix(x)?))) {
+        Some((channel, region)) => {
+            // Also "Channel 4+1 London"
+            let region = region.strip_prefix("plus1").inspect(|_| later = true).unwrap_or(region);
+            let region = REGIONS.iter().find(|(short, _)| *short == region).map_or(region, |(_, region)| region);
+            // Without a region, it's the one from London. Channel 4 only has other adverts in each.
+            let region = if region == "london" || (channel == "channel4" && CHANNEL_4.contains(&region)) { "" } else { region };
+            format!("{channel}{region}")
+        }
+        None => base.to_string(),
+    };
+    if later { format!("{base}plus1") } else { base }
+}
+
 /// Of names like "NZ: Sky Kids" and categories like "India | TV", as the guide writes it.
 pub fn get_country(name: &str) -> Option<String> {
     let (country, _) = name.split_once([':', '|'])?;
@@ -155,6 +210,19 @@ mod test_titles {
         assert_eq!(simplify("Pokémon: The Movie!"), "pokemon the movie");
         assert_eq!(simplify_channel("UK: BBC One FHD"), simplify_channel("BBC One"));
         assert_ne!(simplify_channel("ITV 1 +1"), simplify_channel("ITV 1"));
+        let loosen = |x| loosen_channel(&simplify_channel(x));
+        assert_eq!(loosen("SkySpMainEvHD"), loosen("UK: Sky Sports Main Event UHD"));
+        assert_eq!(loosen("SkySp Fball HD"), loosen("Sky Sports Football"));
+        assert_eq!(loosen("Sky History2"), loosen("Sky History 2 HD"));
+        assert_eq!(loosen("BBC One Lon HD"), loosen("BBC One"));
+        assert_eq!(loosen("BBC One NE and C HD"), loosen("BBC One HD North East & Cumbria RT"));
+        assert_eq!(loosen("Channel 4+1 London"), loosen("Channel 4 London +1"));
+        assert_eq!(loosen("Channel 4+1"), loosen("Channel 4 South & East +1"));
+        assert_eq!(loosen("SkyPremiere+1"), loosen("Sky Cinema Premiere +1"));
+        assert_ne!(loosen("Sky Comedy"), loosen("Sky Cinema Comedy"));
+        assert_ne!(loosen("BBC One N West HD"), loosen("BBC One HD"));
+        assert_ne!(loosen("ITV1 HD"), loosen("ITV1 HD Wales"));
+        assert_ne!(loosen("SkySp+HD"), loosen("Sky Sports"));
     }
 
     #[test]

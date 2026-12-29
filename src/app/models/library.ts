@@ -69,6 +69,17 @@ export interface Schedule {
   programmes: Programme[];
 }
 
+/** Where the live channels of a playlist get their guide. */
+export interface GuideInfo {
+  /** How many get it from the provider. */
+  own: number;
+  /** And from the guide that was added. */
+  added: number;
+  total: number;
+  address?: string;
+  updated?: number;
+}
+
 export interface TimelineRow {
   channel_id: number;
   programmes: Programme[];

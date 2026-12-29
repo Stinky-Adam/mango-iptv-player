@@ -32,6 +32,10 @@ static GUIDE: LazyLock<Result<Conns>> = LazyLock::new(|| {
            source_id INTEGER, stream_id INTEGER, days INTEGER,
            PRIMARY KEY (source_id, stream_id)
          );
+         CREATE TABLE IF NOT EXISTS guide_codes (
+           source_id INTEGER, name TEXT, guide_id TEXT,
+           PRIMARY KEY (source_id, name, guide_id)
+         ) WITHOUT ROWID;
          CREATE TABLE IF NOT EXISTS guide_updates (source_id INTEGER PRIMARY KEY, updated INTEGER);",
     )
 });

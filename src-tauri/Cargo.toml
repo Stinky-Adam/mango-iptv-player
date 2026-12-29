@@ -49,6 +49,7 @@ if-addrs = "0.16"
 tokio-util = "0.7"
 indexmap = "2.15"
 quick-xml = "0.42"
+flate2 = "1.1"
 # The VPN: WireGuard, and the connections that go through it
 boringtun = { version = "0.7.1", default-features = false }
 smoltcp = { version = "0.14.0", default-features = false, features = [

@@ -1,4 +1,8 @@
-import { Component, Input, OnInit } from "@angular/core";
+import { Component, Input, OnDestroy, OnInit } from "@angular/core";
+import { Subscription } from "rxjs";
+import { ExtraGuideModalComponent } from "../../guide/extra-guide-modal.component";
+import { GuideService } from "../../guide/guide.service";
+import { GuideInfo } from "../../models/library";
 import { Source } from "../../models/source";
 import { SourceType } from "../../models/sourceType";
 import { invoke } from "@tauri-apps/api/core";
@@ -22,13 +26,16 @@ const DAY_MS = 86_400_000;
   templateUrl: "./source-tile.component.html",
   styleUrl: "./source-tile.component.css",
 })
-export class SourceTileComponent implements OnInit {
+export class SourceTileComponent implements OnInit, OnDestroy {
   @Input("source")
   source?: Source;
   @Input("expiry")
   expiry?: number;
   /** How many channels, films and shows it has. */
   counts: { name: string; total: number }[] = [];
+  /** Where its channels get their TV guide. */
+  guide?: GuideInfo;
+  private subscription?: Subscription;
   /** Hidden at first. The address can contain the login too. */
   showLogin = false;
   typeNames: Record<number, string> = {
@@ -47,9 +54,16 @@ export class SourceTileComponent implements OnInit {
     private actions: ChannelActionsService,
     public refresher: RefreshService,
     private confirm: ConfirmService,
+    private guides: GuideService,
   ) { }
 
+  ngOnDestroy() {
+    this.subscription?.unsubscribe();
+  }
+
   async ngOnInit() {
+    this.loadGuide();
+    this.subscription = this.guides.updated.subscribe(() => this.loadGuide());
     try {
       const totals = await invoke<Record<number, number>>("get_totals", { sourceIds: [this.source!.id] });
       this.counts = SECTIONS.filter((x) => totals[x.type]).map((x) => ({ name: x.name, total: totals[x.type] }));
@@ -57,6 +71,32 @@ export class SourceTileComponent implements OnInit {
       // The rest is just as useful without.
       console.error(e);
     }
+  }
+
+  private async loadGuide() {
+    try {
+      this.guide = await invoke<GuideInfo>("get_guide_info", { sourceId: this.source!.id });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  /** Where the guide comes from. */
+  get guideOrigin(): string {
+    const { own, added, address } = this.guide!;
+    if (added) return own ? `${added.toLocaleString("en-GB")} from your own guide` : "From your own guide";
+    if (address) return "Your own guide adds nothing now";
+    return own ? "From your provider" : "Your provider has none";
+  }
+
+  /** Adds one, or changes it. */
+  changeGuide() {
+    const modal = this.actions.openModal(ExtraGuideModalComponent, "ExtraGuideModal", { backdrop: "static", size: "md" });
+    Object.assign(modal.componentInstance, {
+      source: this.source,
+      address: this.guide?.address ?? "",
+      saved: !!this.guide?.address,
+    });
   }
 
   get icon(): IconName {

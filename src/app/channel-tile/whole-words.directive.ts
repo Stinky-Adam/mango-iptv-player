@@ -22,6 +22,9 @@ export class WholeWordsDirective implements OnInit, OnDestroy {
     private zone: NgZone,
   ) {}
 
+  /** How small the letters may get before words are left out: 1 is their normal size. */
+  @Input() smallest = 1;
+
   @Input({ required: true }) set appWholeWords(text: string) {
     this.words = text.split(/\s+/).filter(Boolean);
     this.write(this.words);
@@ -44,6 +47,10 @@ export class WholeWordsDirective implements OnInit, OnDestroy {
     if (box.scrollWidth > box.clientWidth) {
       const size = Math.max(SMALLEST_TEXT, (box.clientWidth - 1) / box.scrollWidth);
       box.style.fontSize = `${size * parseFloat(getComputedStyle(box).fontSize)}px`;
+    }
+    const normal = parseFloat(getComputedStyle(box).fontSize);
+    for (let size = 0.95; size >= this.smallest && box.scrollHeight > box.clientHeight + 1; size -= 0.05) {
+      box.style.fontSize = `${size * normal}px`;
     }
     for (let count = this.words.length - 1; count > 0 && box.scrollHeight > box.clientHeight + 1; count--) {
       const words = this.words.slice(0, count);

@@ -313,6 +313,8 @@ fn apply_migrations() -> Result<()> {
               );
             "#,
         ),
+        // A TV guide that someone added to a playlist, by link or file (extra_guide.rs).
+        M::up("CREATE TABLE extra_guides (source_id INTEGER PRIMARY KEY, address TEXT NOT NULL);"),
     ]);
     let version: i64 = sql.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     migrations.to_latest(&mut sql)?;
@@ -1472,6 +1474,7 @@ pub fn delete_source(id: i64) -> Result<()> {
         wipe(tx, id)?;
         tx.execute("DELETE FROM progress WHERE source_id = ?", [id])?;
         tx.execute("DELETE FROM scheduled WHERE source_id = ?", [id])?;
+        tx.execute("DELETE FROM extra_guides WHERE source_id = ?", [id])?;
         if tx.execute("DELETE FROM sources WHERE id = ?", [id])? != 1 {
             return Err(anyhow!("No sources were deleted"));
         }

@@ -72,6 +72,7 @@ import { ChannelVersionsComponent } from "./embedded-player/channel-versions.com
 import { DetailsComponent } from "./details/details.component";
 import { GuidePanelComponent } from "./guide/guide-panel.component";
 import { TimelineComponent } from "./guide/timeline.component";
+import { ExtraGuideModalComponent } from "./guide/extra-guide-modal.component";
 import { IconComponent } from "./icon/icon.component";
 import { SidebarComponent } from "./sidebar/sidebar.component";
 import { PicturePipe } from "./vpn/picture.pipe";
@@ -142,6 +143,7 @@ import { VpnService } from "./vpn/vpn.service";
     DetailsComponent,
     GuidePanelComponent,
     TimelineComponent,
+    ExtraGuideModalComponent,
     IconComponent,
     SidebarComponent,
     VpnModalComponent,

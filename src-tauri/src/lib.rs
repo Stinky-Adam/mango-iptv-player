@@ -31,6 +31,7 @@ pub mod embedded;
 pub mod epg;
 #[cfg_attr(target_os = "macos", path = "mac/explorer.rs")]
 pub mod explorer;
+pub mod extra_guide;
 pub mod guide;
 pub mod home;
 pub mod versions;
@@ -250,6 +251,10 @@ pub fn run() {
             cancel_scheduled,
             find_update,
             get_now_playing,
+            has_guide,
+            get_guide_info,
+            add_extra_guide,
+            remove_extra_guide,
             get_schedule,
             get_timeline,
             get_vpn,
@@ -929,7 +934,14 @@ fn get_enabled_sources() -> Result<Vec<Source>, String> {
 
 #[tauri::command(async)]
 fn delete_source(id: i64) -> Result<(), String> {
-    sql::delete_source(id).map_err(map_err_frontend)
+    sql::delete_source(id).map_err(map_err_frontend)?;
+    // A new playlist can get the same number.
+    for key in [id, extra_guide::get_key(id)] {
+        if let Err(e) = guide::forget(key) {
+            log::log(format!("Failed to remove the guide of a playlist: {e:?}"));
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -1230,6 +1242,30 @@ fn cancel_scheduled(app: AppHandle, id: i64) -> Result<(), String> {
 #[tauri::command]
 async fn find_update(app: AppHandle) -> Result<Option<String>, String> {
     update::find(&app).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn get_guide_info(source_id: i64) -> Result<extra_guide::Info, String> {
+    extra_guide::get_info(source_id).map_err(map_err_frontend)
+}
+
+/// The errors are shown as they are.
+#[tauri::command]
+async fn add_extra_guide(app: AppHandle, source_id: i64, address: String) -> Result<(), String> {
+    guide::add_extra(app, source_id, &address).await.map_err(|e| {
+        log::log(format!("Failed to add a TV guide: {e:#}"));
+        e.to_string()
+    })
+}
+
+#[tauri::command]
+async fn remove_extra_guide(app: AppHandle, source_id: i64) -> Result<(), String> {
+    guide::remove_extra(app, source_id).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn has_guide() -> Result<bool, String> {
+    guide::is_there().map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

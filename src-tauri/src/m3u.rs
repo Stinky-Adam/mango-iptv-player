@@ -58,6 +58,8 @@ struct M3UProcessing {
     source_id: i64,
     use_tvg_id: Option<bool>,
     line_count: usize,
+    /// The names of live channels with their code in the TV guide.
+    codes: Vec<(String, String)>,
 }
 
 /// The playlist could be read, but there is nothing in it.
@@ -112,6 +114,7 @@ pub fn read_m3u8(
         source_id: source.id.context("no source id")?,
         use_tvg_id: source.use_tvg_id,
         line_count: 0,
+        codes: Vec::new(),
     };
     while let Some((c1, l1)) = lines.next() {
         processing.line_count = c1;
@@ -164,6 +167,10 @@ pub fn read_m3u8(
     }
     sql::analyze(&tx)?;
     tx.commit()?;
+    // The guide also matches by name, so this isn't worth failing for.
+    if let Err(e) = crate::guide::save_codes(processing.source_id, &processing.codes) {
+        log::log(format!("Failed to save the guide codes: {e:?}"));
+    }
     Ok(())
 }
 
@@ -179,6 +186,7 @@ fn try_commit_channel(processing: &mut M3UProcessing, tx: &Transaction) {
             processing.channel_headers.take(),
             processing.source_id,
             processing.use_tvg_id,
+            &mut processing.codes,
             &tx,
         )
         .with_context(|| {
@@ -200,8 +208,10 @@ fn commit_channel(
     headers: Option<ChannelHttpHeaders>,
     source_id: i64,
     use_tvg_id: Option<bool>,
+    codes: &mut Vec<(String, String)>,
     tx: &Transaction,
 ) -> Result<()> {
+    let code = ID_REGEX.captures(&channel_line).and_then(extract_non_empty_capture);
     let mut channel = get_channel_from_lines(
         channel_line,
         last_line.context("missing last line")?,
@@ -214,6 +224,9 @@ fn commit_channel(
             channel.name, e
         ))
     });
+    if let Some(code) = code.filter(|_| channel.media_type == crate::media_type::LIVESTREAM) {
+        codes.push((channel.name.clone(), code));
+    }
     sql::insert_channel(tx, channel)?;
     if let Some(mut headers) = headers {
         headers.channel_id = Some(tx.last_insert_rowid());

@@ -40,6 +40,16 @@ export class GuideService {
     }
   }
 
+  /** Whether there is a guide at all: not every playlist has one. */
+  async isThere(): Promise<boolean> {
+    try {
+      return await invoke<boolean>("has_guide");
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
+  }
+
   /** Call with everything on the screen. Only looks up what is new. */
   async show(channels: Channel[]) {
     this.shown = channels

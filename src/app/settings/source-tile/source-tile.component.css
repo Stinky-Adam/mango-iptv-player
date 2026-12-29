@@ -96,6 +96,10 @@ small {
   font-size: 0.88rem;
 }
 
+.link + .link {
+  margin-left: 1.4rem;
+}
+
 .link:hover {
   color: var(--text);
 }

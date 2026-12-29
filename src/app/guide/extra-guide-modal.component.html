@@ -1,0 +1,52 @@
+<div class="modal-header">
+  <h4 class="modal-title">Your own TV guide</h4>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close()"><app-icon name="close"></app-icon></button>
+</div>
+<div class="modal-body">
+  <p>
+    Fills in the channels of <b>{{ source.name }}</b> that have no guide yet. What your provider gives always comes first.
+  </p>
+  <label for="guide-address">Link or file</label>
+  <div class="address">
+    <input
+      id="guide-address"
+      class="form-control"
+      name="address"
+      placeholder="https://example.com/epg.xml.gz"
+      autocomplete="off"
+      spellcheck="false"
+      [disabled]="busy"
+      [(ngModel)]="address"
+      (ngModelChange)="problem = undefined; added = undefined"
+      (keydown.enter)="add()"
+      ngbAutofocus
+    />
+    <button class="btn btn-secondary" [disabled]="busy" (click)="browse()"><app-icon name="folder"></app-icon>Choose file</button>
+  </div>
+  <small>A guide in the XMLTV format, which usually ends in .xml or .xml.gz. The app gets it again twice a day.</small>
+
+  @if (busy) {
+    <div class="note"><span class="spinner-border spinner-border-sm"></span>Getting the guide. A big one can take a few minutes.</div>
+  } @else if (problem) {
+    <div class="note bad" role="alert"><app-icon name="info"></app-icon>{{ problem }}</div>
+  } @else if (added) {
+    <div class="note good" role="status">
+      <app-icon name="check"></app-icon>
+      @if (added.added) {
+        <span>It works. {{ added.added | number }} {{ added.added === 1 ? "channel gets its" : "channels get their" }} guide from it.</span>
+      } @else {
+        <span>It works, but your provider already has a guide for every channel in it. It's used when that ever stops.</span>
+      }
+    </div>
+  }
+</div>
+<div class="modal-footer">
+  @if (saved) {
+    <button class="btn btn-secondary remove" [disabled]="busy" (click)="remove()">Remove this guide</button>
+  }
+  @if (added) {
+    <button class="btn btn-primary" (click)="activeModal.close()">Done</button>
+  } @else {
+    <button class="btn btn-primary" [disabled]="busy || !address.trim()" (click)="add()">{{ saved ? "Save" : "Add guide" }}</button>
+  }
+</div>
