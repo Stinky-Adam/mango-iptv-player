@@ -3,31 +3,34 @@ const SPEED = 28;
 /** Without touching the mouse or keyboard. */
 const IDLE_MS = 4000;
 const CHECK_MS = 500;
-/** How gently it starts and stops. */
-const EASE_MS = 550;
+/** Drawing the screen this often is enough at this speed, and half the work of what an animation does by itself. */
+const STEP_MS = 33;
 /** How long it waits at either end before it goes back. */
 const REST_MS = 2500;
-/** It slows down over this distance at the ends. */
+/** It gets up to speed, and slows down at the ends, over these distances. */
+const START_WITHIN = 8;
 const SLOW_WITHIN = 40;
-const SLOWEST = 4;
+/** At the end, or start, of these it goes at twice the average speed, so together with the middle part it's one movement. */
+const START = "cubic-bezier(0.333, 0, 0.667, 0.333)";
+const SLOW_DOWN = "cubic-bezier(0.333, 0.667, 0.667, 1)";
 
 /**
- * Moves a row slowly by itself while nobody uses the app, to the end and back. Scrolling only goes by whole pixels, which
- * shows at this speed, so what is inside is moved by the part that is left. Use it outside Angular.
+ * Moves a row slowly by itself while nobody uses the app, to the end and back. What is inside is moved, which only becomes
+ * scrolling when it stops: scrolling makes the browser work out the page again each time. It rests when another app is used, as it
+ * would otherwise keep a laptop busy, and warm, all day. Use it outside Angular.
  */
 export class AutoRoll {
   private stopped = new AbortController();
   private timer: ReturnType<typeof setInterval>;
-  private frame?: number;
+  private animation?: Animation;
+  private frame = 0;
+  private began = 0;
+  private ends = 0;
   private lastUsed = performance.now();
   private mouse = "";
-  private position = 0;
-  private end = 0;
-  private speed = 0;
   private direction = 1;
   private restUntil = 0;
-  private lastTime = 0;
-  private wanted = false;
+  private width = 0;
 
   constructor(
     private strip: HTMLElement,
@@ -36,6 +39,7 @@ export class AutoRoll {
     const options = { signal: this.stopped.signal, passive: true, capture: true };
     window.addEventListener("pointermove", (event) => this.moved(event), options);
     for (const name of ["pointerdown", "wheel", "keydown"]) window.addEventListener(name, () => this.halt(), options);
+    window.addEventListener("blur", () => this.finish(), options);
     this.timer = setInterval(() => this.check(), CHECK_MS);
   }
 
@@ -50,27 +54,28 @@ export class AutoRoll {
     const mouse = `${screenX},${screenY}`;
     if (mouse === this.mouse) return;
     this.mouse = mouse;
-    this.lastUsed = performance.now();
-    this.wanted = false;
+    this.halt();
   }
 
-  /** At once, as the row may be dragged or moved with the buttons now. */
+  /** At once: the row may be dragged or moved with the buttons now, and the computer has to be free for whoever uses it. */
   private halt() {
     this.lastUsed = performance.now();
-    this.wanted = false;
     this.finish();
   }
 
   private check() {
-    this.wanted =
+    const wanted =
       performance.now() - this.lastUsed >= IDLE_MS &&
       !document.hidden &&
+      document.hasFocus() &&
       !document.body.classList.contains("modal-open") &&
       // Not under the mouse, as someone may be about to click, and not behind a video.
       !this.strip.matches(":hover") &&
       this.strip.checkVisibility({ checkVisibilityCSS: true }) &&
       this.isOnScreen();
-    if (this.wanted && this.frame === undefined) this.begin();
+    // Also when the row became longer or shorter, as it then has to go to another place.
+    if (!wanted || (this.animation && this.belt.offsetWidth !== this.width)) this.finish();
+    if (wanted && !this.animation && performance.now() >= this.restUntil) this.begin();
   }
 
   private isOnScreen(): boolean {
@@ -79,49 +84,53 @@ export class AutoRoll {
   }
 
   private begin() {
-    this.end = this.strip.scrollWidth - this.strip.clientWidth;
-    if (this.end < 1) return;
-    this.position = this.strip.scrollLeft;
-    this.speed = 0;
-    this.lastTime = performance.now();
-    this.belt.style.willChange = "transform";
-    this.frame = requestAnimationFrame((time) => this.step(time));
+    const end = this.strip.scrollWidth - this.strip.clientWidth;
+    const position = this.strip.scrollLeft;
+    if (end < 1) return;
+    if (position >= end - 1) this.direction = -1;
+    else if (position < 1) this.direction = 1;
+    const length = this.direction > 0 ? end - position : position;
+    const start = Math.min(START_WITHIN, length / 2);
+    const slow = Math.min(SLOW_WITHIN, length - start);
+    // The first and last part go at half the speed on average.
+    const duration = (start + length + slow) / SPEED;
+    const at = (distance: number) => `translateX(${-this.direction * distance}px)`;
+    this.width = this.belt.offsetWidth;
+    this.animation = this.belt.animate(
+      [
+        { transform: at(0), offset: 0, easing: START },
+        { transform: at(start), offset: (2 * start) / SPEED / duration, easing: "linear" },
+        { transform: at(length - slow), offset: 1 - (2 * slow) / SPEED / duration, easing: SLOW_DOWN },
+        { transform: at(length), offset: 1 },
+      ],
+      { duration: duration * 1000, fill: "forwards" },
+    );
+    this.animation.pause();
+    this.began = performance.now();
+    this.ends = duration * 1000;
+    this.frame = requestAnimationFrame((now) => this.step(now));
   }
 
-  private step(time: number) {
-    // Not further after a hiccup than after a normal picture.
-    const passed = Math.min(Math.max(time - this.lastTime, 0), 50);
-    this.lastTime = time;
-    // It may have become shorter, and would otherwise go on past its last one.
-    this.end = Math.max(this.strip.scrollWidth - this.strip.clientWidth, 0);
-    const left = this.direction > 0 ? this.end - this.position : this.position;
-    const slowed = Math.max(SLOWEST, SPEED * Math.min(1, left / SLOW_WITHIN));
-    const target = this.wanted && time >= this.restUntil ? slowed : 0;
-    this.speed += (target - this.speed) * (1 - Math.exp(-passed / EASE_MS));
-    if (!this.wanted && this.speed < 1) {
-      this.finish();
+  private step(now: number, last = 0) {
+    // By the clock, so rows that move at the same time are drawn together.
+    const step = Math.floor(now / STEP_MS);
+    if (step !== last) this.animation!.currentTime = Math.min(Math.max(now - this.began, 0), this.ends);
+    if (now - this.began < this.ends) {
+      this.frame = requestAnimationFrame((next) => this.step(next, step));
       return;
     }
-    this.position += (this.direction * this.speed * passed) / 1000;
-    // Not at the end it starts from, as it would then wait there first.
-    if (this.direction > 0 ? this.position >= this.end : this.position <= 0) {
-      this.position = Math.min(Math.max(this.position, 0), this.end);
-      if (time >= this.restUntil) {
-        this.direction = this.position <= 0 ? 1 : -1;
-        this.restUntil = time + REST_MS;
-      }
-      this.speed = 0;
-    }
-    this.strip.scrollLeft = Math.floor(this.position);
-    // It may stop at another place than was asked for, when Windows makes everything larger.
-    this.belt.style.transform = `translateX(${this.strip.scrollLeft - this.position}px)`;
-    this.frame = requestAnimationFrame((next) => this.step(next));
+    this.finish();
+    this.direction = -this.direction;
+    this.restUntil = performance.now() + REST_MS;
   }
 
+  /** The row stays where it has come. */
   private finish() {
-    if (this.frame === undefined) return;
+    if (!this.animation) return;
+    const { m41 } = new DOMMatrix(getComputedStyle(this.belt).transform);
     cancelAnimationFrame(this.frame);
-    this.frame = undefined;
-    this.belt.style.transform = this.belt.style.willChange = "";
+    this.animation.cancel();
+    this.animation = undefined;
+    this.strip.scrollLeft = Math.round(this.strip.scrollLeft - m41);
   }
 }
