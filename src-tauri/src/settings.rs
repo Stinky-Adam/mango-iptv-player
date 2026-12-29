@@ -170,6 +170,13 @@ pub fn get_download_folder() -> Result<String> {
 }
 
 /// How many bytes still fit on the disk that a folder is on, or will be.
+#[cfg(target_os = "macos")]
+pub fn get_free_space(folder: &str) -> Option<u64> {
+    crate::mac_system::get_free_space(std::path::Path::new(folder).ancestors().find(|x| x.is_dir())?)
+}
+
+/// How many bytes still fit on the disk that a folder is on, or will be.
+#[cfg(not(target_os = "macos"))]
 pub fn get_free_space(folder: &str) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;

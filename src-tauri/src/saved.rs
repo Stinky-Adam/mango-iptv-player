@@ -136,6 +136,21 @@ pub fn list() -> Result<Vec<SavedFile>> {
     Ok(files)
 }
 
+/// The same recording is in another file now.
+#[cfg(target_os = "macos")]
+pub fn move_recording(from: &Path, to: &Path) -> Result<()> {
+    let paths = [to, from].map(|x| x.to_string_lossy());
+    write(|conn| conn.execute("UPDATE saved_files SET path = ? WHERE recording = 1 AND path = ?", params![paths[0], paths[1]]))?;
+    Ok(())
+}
+
+/// The recordings that are there and complete.
+#[cfg(target_os = "macos")]
+pub fn get_finished_recordings() -> Result<Vec<PathBuf>> {
+    let files = list()?.into_iter().filter(|x| x.recording && !x.recording_now && !x.missing);
+    Ok(files.map(|x| x.path.into()).collect())
+}
+
 fn row_to_file(row: &Row) -> rusqlite::Result<SavedFile> {
     Ok(SavedFile {
         id: row.get("id")?,
@@ -543,6 +558,10 @@ pub fn delete(id: i64) -> Result<()> {
     crate::progress::forget_file(id)
 }
 
+#[cfg(target_os = "macos")]
+use crate::mac_system::recycle;
+
+#[cfg(not(target_os = "macos"))]
 fn recycle(path: &Path) -> Result<()> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell::{

@@ -20,12 +20,18 @@ static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w-]{11}$").expect(
 pub struct Video {
     id: String,
     title: String,
+    /// Where its player is.
+    address: String,
 }
 
 #[derive(Deserialize)]
 struct About {
     #[serde(default)]
     title: String,
+}
+
+pub fn is_id(text: &str) -> bool {
+    ID.is_match(text)
 }
 
 /// The id in the link of a video.
@@ -45,7 +51,7 @@ fn get_id(link: &str) -> Result<String> {
         },
         _ => None,
     };
-    id.filter(|x| ID.is_match(x)).context(NOT_A_LINK)
+    id.filter(|x| is_id(x)).context(NOT_A_LINK)
 }
 
 pub async fn find(link: &str) -> Result<Video> {
@@ -67,7 +73,11 @@ pub async fn find(link: &str) -> Result<Video> {
         Err(_) => None,
     };
     let title = about.map_or_else(|| "YouTube".to_string(), |x| x.title);
-    Ok(Video { id, title })
+    #[cfg(target_os = "macos")]
+    let address = crate::mac_youtube_page::get_address(&id).await?;
+    #[cfg(not(target_os = "macos"))]
+    let address = format!("https://www.youtube.com/embed/{id}");
+    Ok(Video { id, title, address })
 }
 
 #[cfg(test)]

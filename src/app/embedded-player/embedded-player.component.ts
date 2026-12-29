@@ -582,8 +582,11 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     if (this.player.mini || inMenu || event.ctrlKey || !this.ready) return;
     event.preventDefault();
     this.showControls();
-    if (Math.sign(event.deltaY) !== Math.sign(this.wheel)) this.wheel = 0;
-    this.wheel += event.deltaY;
+    // With a Mac's "natural" scrolling, everything goes the other way. Up should still be louder.
+    const inverted = (event as { webkitDirectionInvertedFromDevice?: boolean }).webkitDirectionInvertedFromDevice;
+    const delta = inverted ? -event.deltaY : event.deltaY;
+    if (Math.sign(delta) !== Math.sign(this.wheel)) this.wheel = 0;
+    this.wheel += delta;
     const notches = Math.trunc(this.wheel / WHEEL_NOTCH);
     if (notches === 0) return;
     this.wheel -= notches * WHEEL_NOTCH;

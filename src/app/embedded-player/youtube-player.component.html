@@ -2,12 +2,13 @@
   class="player"
   [class.front]="area.front"
   [class.mini]="player.mini"
+  [class.fills]="fills && !player.mini"
   [class.under-buttons]="player.multiview && !player.mini && area.y < 0.05 && area.x + area.width > 0.95"
   [style.left.%]="area.x * 100"
   [style.top.%]="area.y * 100"
   [style.width.%]="area.width * 100"
   [style.height.%]="area.height * 100"
-  [style.clip-path]="player.getHoleIn(session)"
+  [style.clip-path]="fills ? null : player.getHoleIn(session)"
 >
   @if (!player.mini || !player.multiview) {
     <div class="strip" [class.idle]="!visible && !player.mini" [class.movable]="isInset" (pointerdown)="drag($event)">

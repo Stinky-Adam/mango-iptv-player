@@ -3,6 +3,7 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { formatSize } from "../saved/saved.service";
 import { formatSpeed, getCountry, VpnFile, VpnService } from "./vpn.service";
+import { forThisComputer } from "../platform";
 
 const GRAPH_SECONDS = 60;
 /** So a few bytes don't look like a lot. In bytes per second. */
@@ -81,7 +82,7 @@ export class VpnModalComponent implements OnInit {
         if (this.checking) return "Checking where Mango IPTV Player seems to be";
         if (!this.proven) return "Data gets through, but its location couldn't be checked. Press Check again";
         return direct!.country === through!.country
-          ? "Websites see a different address for Mango IPTV Player than for the rest of your PC"
+          ? forThisComputer("Websites see a different address for Mango IPTV Player than for the rest of your PC")
           : `Websites think Mango IPTV Player is in ${withArticle(getCountry(through!.country))}`;
       case "connecting":
         return "This usually takes a second";

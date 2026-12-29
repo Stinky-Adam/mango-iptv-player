@@ -35,6 +35,6 @@
   <button class="plain" title="Cut off everything after what you see now" (click)="settle('end', position)">End here</button>
   <span class="length">{{ formatTime(start) }} to {{ formatTime(end) }} <span>· keeps {{ formatTime(end - start) }}</span></span>
   <button class="plain" (click)="cancel.emit()">Cancel</button>
-  <button class="plain" [disabled]="!changed" title="The original goes to your Recycle Bin" (click)="save(true)">Replace original</button>
+  <button class="plain" [disabled]="!changed" [title]="'The original goes to your Recycle Bin' | own" (click)="save(true)">Replace original</button>
   <button class="main" [disabled]="!changed" title="The original stays too" (click)="save(false)">Save as new</button>
 </div>

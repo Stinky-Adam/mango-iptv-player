@@ -6,6 +6,11 @@ import { Channel } from "../models/channel";
 import { Programme } from "../models/library";
 import { SavedService } from "../saved/saved.service";
 import { formatClock, formatDay } from "./guide.service";
+import { ON_MAC } from "../platform";
+
+const LEAVE_ON = ON_MAC
+  ? "Leave this Mac on with its lid open, and Mango IPTV Player running"
+  : "Leave this PC on and Mango IPTV Player running";
 
 /** Matches `Scheduled` in src-tauri/src/scheduled.rs */
 export interface Scheduled {
@@ -81,7 +86,7 @@ export class ScheduleService {
       const time = `${day === "Today" || day === "Tomorrow" ? day.toLowerCase() : `on ${day}`} at ${formatClock(programme.start)}`;
       const when = programme.start * 1000 <= Date.now() ? "now" : time;
       this.error.successWithButton(
-        `"${programme.title}" will be recorded ${when}. Leave this PC on and Mango IPTV Player running`,
+        `"${programme.title}" will be recorded ${when}. ${LEAVE_ON}`,
         "Open Recordings",
         () => this.saved.open("recordings"),
       );

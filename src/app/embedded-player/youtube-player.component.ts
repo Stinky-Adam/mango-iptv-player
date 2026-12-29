@@ -16,6 +16,8 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
   @ViewChild("frame") frame?: ElementRef<HTMLIFrameElement>;
   address?: SafeResourceUrl;
   visible = true;
+  /** Fills the window, also in Multiview. Only used on a Mac, see src-tauri/src/mac/youtube_page.rs. */
+  fills = false;
   private wasFullscreen = false;
   private hideTimer?: ReturnType<typeof setTimeout>;
 
@@ -28,15 +30,14 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
   @Input({ required: true, alias: "session" }) set setSession(session: PlayerSession) {
     this.session = session;
     const options = "autoplay=1&playsinline=1&rel=0";
-    this.address = this.sanitizer.bypassSecurityTrustResourceUrl(
-      `https://www.youtube.com/embed/${encodeURIComponent(session.youtube!)}?${options}`,
-    );
+    this.address = this.sanitizer.bypassSecurityTrustResourceUrl(`${session.youtubeAddress}?${options}`);
   }
 
   ngOnInit() {
     window.addEventListener("keydown", this.onKeyDown, true);
     document.addEventListener("fullscreenchange", this.onFullscreenChange);
     this.zone.runOutsideAngular(() => {
+      window.addEventListener("message", this.onMessage);
       window.addEventListener("pointermove", this.show);
     });
     this.show();
@@ -46,6 +47,7 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
     clearTimeout(this.hideTimer);
     window.removeEventListener("keydown", this.onKeyDown, true);
     document.removeEventListener("fullscreenchange", this.onFullscreenChange);
+    window.removeEventListener("message", this.onMessage);
     window.removeEventListener("pointermove", this.show);
   }
 
@@ -78,6 +80,16 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
     }
   };
 
+  private onMessage = (event: MessageEvent) => {
+    const fills = event.data?.youtubeFills;
+    if (event.source !== this.frame?.nativeElement.contentWindow || typeof fills !== "boolean" || fills === this.fills) return;
+    this.zone.run(() => {
+      this.fills = fills;
+      if (fills) this.wasFullscreen = this.player.fullscreen;
+      if (fills || !this.wasFullscreen) this.player.setFullscreen(fills);
+    });
+  };
+
   private show = () => {
     clearTimeout(this.hideTimer);
     if (!this.visible) this.zone.run(() => (this.visible = true));
@@ -88,6 +100,11 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
 
   /** While YouTube's player isn't in use itself, as it then gets the keys. */
   private onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && this.fills) {
+      event.stopPropagation();
+      this.frame?.nativeElement.contentWindow?.postMessage("leave-full-screen", "*");
+      return;
+    }
     if (this.player.mini || this.player.active !== this.session) return;
     event.stopPropagation();
     const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.repeat;

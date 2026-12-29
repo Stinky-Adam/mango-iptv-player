@@ -8,6 +8,7 @@ import { PlayerSession } from "../embedded-player/player.service";
 import { ErrorService } from "../error.service";
 import { Channel } from "../models/channel";
 import { describeChannel } from "../names";
+import { forThisComputer } from "../platform";
 
 /** Matches `SavedFile` in src-tauri/src/saved.rs */
 export interface SavedFile {
@@ -202,7 +203,7 @@ export class SavedService {
 
   async delete(file: SavedFile) {
     if (!file.missing) {
-      const sure = await ask(`"${this.getTitle(file)}" goes to your Recycle Bin.`, {
+      const sure = await ask(forThisComputer(`"${this.getTitle(file)}" goes to your Recycle Bin.`), {
         title: "Mango IPTV Player",
         kind: "warning",
         okLabel: "Delete",
@@ -230,7 +231,7 @@ export class SavedService {
     const file = session.trim;
     if (!file || this.trimming !== undefined) return;
     if (replace) {
-      const sure = await ask(`The original of "${this.getTitle(file)}" goes to your Recycle Bin.`, {
+      const sure = await ask(forThisComputer(`The original of "${this.getTitle(file)}" goes to your Recycle Bin.`), {
         title: "Mango IPTV Player",
         kind: "warning",
         okLabel: "Replace it",

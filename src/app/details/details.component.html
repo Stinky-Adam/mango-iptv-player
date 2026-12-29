@@ -161,7 +161,7 @@
           @if (saved.isUnfinished(file)) {
             <span class="percent">{{ saved.getPercent(file) ? (saved.getPercent(file) | number: "1.0-0") + "%" : "Waiting" }}</span>
           } @else {
-            <button class="round" title="Downloaded. Show it in File Explorer" (click)="$event.stopPropagation(); saved.showInFolder(file.path)">
+            <button class="round" [title]="'Downloaded. Show it in File Explorer' | own" (click)="$event.stopPropagation(); saved.showInFolder(file.path)">
               <app-icon name="check"></app-icon>
             </button>
           }

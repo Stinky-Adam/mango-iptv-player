@@ -165,7 +165,7 @@
   <h2>Homepage</h2>
   <div class="box">
     <label class="setting">
-      <span>Your first name<small>For the greeting. It stays on this PC</small></span>
+      <span>Your first name<small>For the greeting. {{ 'It stays on this PC' | own }}</small></span>
       <input
         #nameBox
         class="form-control first-name"
@@ -206,7 +206,7 @@
   <h2>VPN</h2>
   <div class="box">
     <div class="setting">
-      <span>VPN for Mango IPTV Player only<small>{{ vpn.state === "none" ? "The rest of your PC keeps its normal internet connection" : vpn.summary }}</small></span>
+      <span>VPN for Mango IPTV Player only<small>{{ vpn.state === "none" ? ("The rest of your PC keeps its normal internet connection" | own) : vpn.summary }}</small></span>
       <button (click)="vpn.open()" class="btn btn-secondary">{{ vpn.state === "none" ? "Set up" : "Details" }}</button>
       @if (vpn.state !== "none") {
         <span class="form-switch">
@@ -227,7 +227,7 @@
   <h2>Backup</h2>
   <div class="box">
     <div class="setting">
-      <span>Save everything in one file<small>Handy for a new PC. It contains your login, so don't share it</small></span>
+      <span>Save everything in one file<small>{{ 'Handy for a new PC' | own }}. It contains your login, so don't share it</small></span>
       <span class="buttons">
         <button [disabled]="memory.Loading" (click)="backup.restore()" class="btn btn-secondary">Put back</button>
         <button [disabled]="memory.Loading" (click)="backup.create()" class="btn btn-secondary">Save a backup</button>
@@ -262,7 +262,7 @@
         <output>{{ settings.volume }}</output>
       </span>
     </label>
-    <label class="setting">
+    <label class="setting windows-only">
       <span>Re-stream port<small>Only change this if sharing a channel with "Re-stream" fails</small></span>
       <input class="form-control number" type="number" [(ngModel)]="settings.restream_port" />
     </label>

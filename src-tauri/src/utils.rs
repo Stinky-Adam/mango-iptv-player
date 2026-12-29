@@ -14,12 +14,14 @@ use reqwest::Client;
 use serde::Serialize;
 use std::{
     collections::HashMap,
-    env::{consts::OS, current_exe},
+    env::consts::OS,
     fs::File,
     path::{Path, PathBuf},
     sync::LazyLock,
     time::Duration,
 };
+#[cfg(windows)]
+use std::env::current_exe;
 use tauri::State;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
@@ -226,6 +228,10 @@ pub fn get_memory() -> u64 {
         if unsafe { GlobalMemoryStatusEx(&mut memory) } != 0 {
             return memory.ullTotalPhys;
         }
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(memory) = crate::mac_system::get_memory() {
+        return memory;
     }
     8 << 30
 }

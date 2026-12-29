@@ -42,7 +42,7 @@
       @if (live) {
         <mat-divider></mat-divider>
         <button mat-menu-item (click)="actions.play(channel, { safeMode: true })">Play in safe mode</button>
-        <button mat-menu-item (click)="actions.restream(channel)">Re-stream</button>
+        <button mat-menu-item class="windows-only" (click)="actions.restream(channel)">Re-stream</button>
       }
       @if (live || movie) {
         <button mat-menu-item (click)="actions.copyUrl(channel)">Copy address</button>

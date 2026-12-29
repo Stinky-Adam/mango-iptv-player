@@ -13,6 +13,7 @@ import { Source } from "../models/source";
 import { SourceType } from "../models/sourceType";
 import { findLogin } from "./login";
 import { Explanation, EXPLANATIONS, Failure, Problem } from "./problems";
+import { forThisComputer } from "../platform";
 
 type Step = "welcome" | "name" | "choose" | "details" | "working" | "done";
 
@@ -61,7 +62,7 @@ export class SetupComponent implements OnInit, OnDestroy {
       hint: "A server address, username and password",
     },
     { type: SourceType.M3ULink, icon: "link", name: "M3U link (URL)", hint: "One long web address, often with “m3u” in it" },
-    { type: SourceType.M3U, icon: "file", name: "M3U file", hint: "A playlist saved on this PC, ending in .m3u or .m3u8" },
+    { type: SourceType.M3U, icon: "file", name: "M3U file", hint: forThisComputer("A playlist saved on this PC, ending in .m3u or .m3u8") },
   ];
   texts: Record<number, Text> = {
     [SourceType.Xtream]: {

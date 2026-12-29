@@ -20,6 +20,23 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - Never touch the installed Fred TV or its data.
 - Ask before installing anything; warn about Windows pop-ups and restarts.
 - Keep this file's progress section up to date.
+- Every feature, fix or change has to reach both the Windows and the Mac version: see "Both versions".
+
+## Both versions
+
+The owner wants every change on Windows and on the Mac, without having to remember it. Windows is made on the branch `main`, the Mac on `mac`, each
+with its own chat. They only see each other's work once it's on GitHub.
+
+- At the start of a chat, and before a new task: `git fetch origin`, and read the other's list. On the Mac that is
+  `git show origin/main:both-versions/from-windows.md`, on Windows `git show origin/mac:both-versions/from-mac.md`. Tell the owner in a line or two
+  what is open, and offer to do it.
+- After every change, before saying it's done: add it to your own list (`from-mac.md` on the Mac, `from-windows.md` on Windows), with the next number,
+  what it does for the user, the files, and whether it's a **merge**, **make** or **ask**. Leave out what only concerns one of them, like an installer.
+- Did one from the other's list, and checked it? Note its number under "Done here" in your own list. Never write in the other's list: that way they
+  can always be merged.
+- An open job is a number in the other's list that isn't under "Done here" in yours.
+- Upload the list together with the change, and ask the owner before every upload, as always.
+- Merging `mac` into `main` or the other way round: only with the owner's OK, and then check the app on that computer.
 
 ## Plan
 
@@ -130,16 +147,91 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - [x] Version 1.1.0 checked with real channels and put on GitHub (29 December 2026), with the new name, new pictures and patch notes
       (`scripts/github/release-1.1.0.md`)
 - [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
-- [ ] Mac version: on hold (28 December 2026), the owner will probably come back to it. See "Mac version" below
+- [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
-## Mac version (on hold)
+## Mac version (started 29 December 2026)
 
-- Don't start before the owner asks. It has to be made on the owner's Mac, in a branch called `mac`. The Windows app stays as it is.
+- Made on the owner's Mac, in the branch `mac`. The Windows app stays as it is: Mac code goes behind `cfg(target_os = "macos")` or in files of its own.
 - Goal: a copy of the Windows app without what is awkward on a Mac. The video has to play inside the window.
-- First only test one channel inside the window, and report honestly how smooth it is. `embedded.rs` and `video_area.rs` are made for Windows.
-- Leave out: YouTube in Multiview, re-streaming, and casting (at least at first). Decide about Multiview and 4K/HDR after the video test.
+- Leave out: re-streaming and casting (at least at first). YouTube in Multiview and Picture in Picture were left out too, until the owner wanted them.
 - Keep the rest, also the VPN. Its password then goes in the Keychain (`secret.rs`).
 - No paid Apple account: explain "Open Anyway" on the download page.
+
+Stages, with the owner's OK after each:
+
+- [x] Mac stage 1: tools, clone, and the app opens with its normal pages. No video yet. Built and OK (29 December 2026)
+  - [x] Cloned, branch `mac` made, the Mac checked
+  - [x] Tools installed: Node 20 and Rust
+  - [x] First run, and checked that Fred TV's data stayed the same
+  - [x] Tried with the made-up playlist: setup, Home, Live TV, Movies, Series and Settings
+- [x] Mac stage 2: one real channel inside the window. Report honestly how smooth it is (dropped frames, resizing, full screen, sound)
+  - [x] Works, measured with real channels (29 December 2026). Full HD and 4K HDR at 50 fps: no dropped frames while playing, 1 to 3 when
+        full screen goes on or off, 0 (Full HD) to 5 (4K) in many quick resizes. About 30% of one processor core, 350 to 720 MB of memory
+  - [x] The owner looked and listened: OK (29 December 2026)
+- [x] Mac stage 3: player controls, recording, mini player and the VPN
+  - [x] Built and tried (29 December 2026): controls, menus, shortcuts, recording, trimming, renaming, Trash, mini player and Multiview. With a real
+        channel: no dropped frames. The VPN with pretend servers: nothing gets around it, also when it stops answering
+  - [x] The owner tried it with their own OpenVPN file and login: works. Checked while it played: the VPN was the only connection to the outside
+- [ ] Mac stage 4: Mac menus and shortcuts, voice search, scheduled recordings, "New version available"
+  - [x] Built and tried (29 December 2026), also YouTube in Multiview: a live stream in 1080p next to a real channel, with the VPN on
+  - [ ] The owner still has to try it, also speaking to the microphone (tried with recordings only)
+  - [x] Picture in Picture, and a check of the whole app (29 December 2026): every page, the player, recording, Multiview, and the VPN with a real channel
+- [ ] Mac stage 5: a .dmg that works on another Mac, and later GitHub
+
+Notes for the Mac:
+
+- Fred TV's data there, never to be touched: `dev.fredol.open-tv` in `~/Library/Application Support`, `~/Library/Caches` and `~/Library/WebKit`, and
+  `~/Library/Preferences/dev.fredol.open-tv.plist`.
+- This app uses `MangoIPTV` in `~/Library/Application Support` and `~/Library/Caches`, and `~/Movies/MangoIPTV`. The page's own storage is in
+  `~/Library/WebKit`: `com.mangoiptv.desktop` for the packed app, `open_tv` for `tauri dev`. Checked at the first run.
+- Node 20 is in `~/.mangoiptv-tools/node20/bin` and Rust in `~/.cargo/bin`. Neither is on PATH by itself: put both first. No password was needed.
+- Homebrew on this Mac is too old for its macOS and crashes. mpv 0.39, ffmpeg 7.1 and yt-dlp from it still work.
+- Tests: `cargo test` in `src-tauri`. 121 pass on the Mac; the others belong to parts that are only for Windows. Not while building at the same time.
+- To see it as a real app, also for screenshots: `npm run tauri build -- --debug --bundles app --no-sign`. It comes out in
+  `src-tauri/target/debug/bundle/macos`. With test data: `open --env MANGOIPTV_TEST_DATA=demo "<the app>"`, and `scripts/demo/provider.cjs` for the
+  made-up playlist (works with Node 20).
+- The Mac's own versions of Windows files are in `src-tauri/src/mac/`, chosen in `lib.rs` and `vpn/mod.rs` with `path`. `tauri.macos.conf.json` leaves
+  out the DLLs.
+- Video: `mac/mpv.rs` talks to libmpv directly (without the plugin), and `mac/video.rs` draws what it gives in an OpenGL layer behind the
+  see-through page, placed by `mac/video_area.rs`. mpv can't be put in someone else's window on a Mac in another way.
+- Only the thread "video" may draw. When the main thread did so too during a resize, or an old frame was drawn again while playing, OpenGL got
+  stuck for 0.2 to 0.3 seconds. That thread never waits for mpv, or both hang. mpv has to hear about every frame (`report_swap`).
+- libmpv comes from Homebrew for now (`/opt/homebrew/lib`). Stage 5 has to put it in the app, in `Contents/Frameworks`, where it looks first.
+- Development builds print `[mac video]` lines next to `[embedded stats]`: the time between frames and what drawing took. `drop` is what counts.
+  `MANGOIPTV_MUTED=1` makes a development build silent, with the sound still going the normal way.
+- Channels have 50 frames a second and the MacBook's screen 60, so some frames stay twice as long. That isn't a fault. If it bothers:
+  `video-sync=display-resample`, with the screen's rate given to mpv.
+- Picture in Picture (`mac/pip.rs`): Tauri can't make a window that stays above another program's full screen. So the app makes an `NSPanel` itself, and
+  the page of Tauri's own "pip" window (which stays hidden) and the videos move into it. It never takes the keyboard, and stays when the app is hidden.
+- Dragging it follows the mouse in the app itself (`drag`): the Mac's own way (`performWindowDragWithEvent`) did nothing in the tests.
+- Quitting waits as long as `is_recording` says so, also while a scheduled recording is being made into an mp4 (`may_quit`).
+- `installTapOnBus` gets no format on purpose: the Mac closes the app when that isn't the microphone's own, like with a headset that just connected.
+- What the Mac leaves out is hidden with the classes `windows-only` and `mac-only` (`styles.css`), or `ON_MAC` (`platform.ts`).
+- VPN password: in the Keychain as "Mango IPTV Player VPN" (`mac/secret.rs`), and `vpn.json` only has the name it has there. The app isn't signed, so to
+  the Mac every new build is another program: it may then ask for the Mac's password once. "Always Allow" is right there. If refused, nothing gets out.
+- The page's own connections go through the local proxy of `start_for_page` with `proxy_url` in `open_page` (macOS 14 or newer). Without that proxy, they
+  go nowhere. Only this Mac's own address (127.0.0.1) skips it. YouTube goes around the VPN, as on Windows.
+- Now and then a VPN connection is bad from its start: connected, and websites work, but the provider's last server accepts a channel and then sends
+  nothing, also the second time. Off and on helped every time (seen twice on 29 December 2026, never on purpose in 8 tries). The reason isn't known.
+  So `renew_vpn` (`embedded.rs`) does that by itself after 10 seconds without anything. It says so in the log.
+- To check for leaks: watch the app and its `com.apple.WebKit.Networking` with `lsof -nP -i` while a page script fetches websites, with the pretend
+  servers (`MANGOIPTV_PRETEND_VPN`). A file `silent` in that folder makes the WireGuard one stop answering.
+- The Mac's menus are in `mac/menu.rs`. Ids that start with `mac-` go to the page as `tray` events (`tray.service.ts`). Quitting from the menu, the Dock or
+  when logging out goes through `may_quit`, so a recording is finished first.
+- mpv records HEVC channels with the tag `hev1`, which QuickTime refuses. `mac/quicktime.rs` makes it `hvc1`, 4 letters in the finished file: at the
+  start of the app, when a channel closes, and after recording or trimming. Not in downloads. Scheduled recordings are `.ts`, and become `.mp4` when they're done
+  (`make_mp4`). Parts of one that was interrupted stay `.ts`.
+- The Keychain is read on another thread (`is_asking` in `mac/secret.rs`), so the window comes first. Until the question is answered nothing gets out.
+- YouTube refuses a page from inside a Mac app (error 153), so its player is in a small page at 127.0.0.1:47164 (`mac/youtube_page.rs`). Its full screen
+  would be a white window, so there YouTube only thinks it's full screen (`FULL_SCREEN`), and the app lets it fill the window. Development builds
+  print `[youtube]` lines with the quality.
+- The page's view also goes on behind the title bar. Whatever is placed next to the page has to leave that out (`below_title_bar` in `mac/video_area.rs`).
+- `mac/awake.rs` keeps the screen on while a video plays, and the Mac awake for scheduled recordings. With the lid closed, a Mac still sleeps.
+- Voice search is Apple's own, on this Mac (`mac/recognizer.rs`). The Mac asks for speech recognition and the microphone separately; the texts are in
+  `src-tauri/Info.plist`. It may ask again after a new build.
+- Texts that say Windows, PC, File Explorer or Recycle Bin go through the pipe `own` or `forThisComputer` (`platform.ts`). The fonts are Apple's own.
+- "New version available" on a Mac only looks at versions that have `MangoIPTV.dmg` on GitHub (`is_for_mac` in `update.rs`), so stage 5 needs that name.
+- Buttons over a video appear when the mouse moves. Test clicks don't move it: use a small drag first.
 
 ## Notes
 

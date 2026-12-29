@@ -20,6 +20,9 @@ pub fn unprotect(text: &str) -> Result<String> {
     Ok(String::from_utf8(convert(&BASE64_STANDARD.decode(text)?, false)?)?)
 }
 
+/// Nothing to clean up: Windows keeps nothing itself.
+pub fn forget(_: &str) {}
+
 fn convert(data: &[u8], protect: bool) -> Result<Vec<u8>> {
     let input = CRYPT_INTEGER_BLOB { cbData: data.len().try_into().context("too long")?, pbData: data.as_ptr().cast_mut() };
     let mut output = CRYPT_INTEGER_BLOB { cbData: 0, pbData: null_mut() };

@@ -14,13 +14,16 @@ use anyhow::{Context, Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
+#[cfg(not(target_os = "macos"))]
 use tauri_plugin_libmpv::{MpvConfig, MpvExt};
 use tokio::sync::{Mutex, watch};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(target_os = "macos")]
+use crate::mac_mpv::{MpvConfig, MpvExt};
 use crate::types::{AppState, Channel};
 use crate::video_area::{self, Area};
-use crate::{app_dirs, log, media_type, mpv, progress, speaker, sql, utils, vpn};
+use crate::{app_dirs, log, media_type, mpv, progress, scheduled, speaker, sql, utils, vpn};
 
 const WINDOW: &str = "main";
 /// Matches `ENDED` in player.service.ts
@@ -31,7 +34,13 @@ const POLL: Duration = Duration::from_millis(250);
 const IDLE_POLLS_BEFORE_END: u32 = 4;
 /// What "hwdec=auto" becomes. With mpv 0.42, d3d11va drops half the frames of 4K channels on
 /// some older cards. dxva2 drops none and the colours, also of HDR, are the same.
-const HARDWARE_DECODING: &str = if cfg!(windows) { "dxva2,auto-safe" } else { "auto-safe" };
+const HARDWARE_DECODING: &str = if cfg!(windows) {
+    "dxva2,auto-safe"
+} else if cfg!(target_os = "macos") {
+    "videotoolbox"
+} else {
+    "auto-safe"
+};
 /// How much already watched video stays in memory for rewinding, in MiB.
 const REWIND_BUFFER: u64 = 768;
 const MIN_REWIND_BUFFER: u64 = 128;
@@ -48,6 +57,8 @@ const MIN_START_SKIP_SECS: f64 = 4.0;
 const WAIT_FOR_STORED: Duration = Duration::from_millis(1500);
 /// Live streams retry forever, so a broken one would otherwise never report a problem.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(30);
+/// Normally it takes 1 to 3 seconds before something arrives. After this, the VPN may be the reason.
+const NOTHING_AFTER: Duration = Duration::from_secs(10);
 /// A recording has stalled when this many more seconds played than were in the buffer when its
 /// file last grew. Well above what mpv holds back before writing.
 const STALLED_SECONDS: f64 = 4.0;
@@ -337,6 +348,10 @@ impl Recording {
     }
 }
 
+#[cfg(target_os = "macos")]
+use crate::mac_system::is_open as is_in_use;
+
+#[cfg(not(target_os = "macos"))]
 fn is_in_use(file: &Path) -> bool {
     use std::os::windows::fs::OpenOptionsExt;
     // Asking for the file without sharing it only works once nothing else has it open.
@@ -697,6 +712,8 @@ pub async fn record(
             finished.finish(player)?;
             finished.wait_until_saved()?;
             finished.put_on_list(player, &active.channel);
+            #[cfg(target_os = "macos")]
+            crate::mac_quicktime::fix_recordings();
             _ = player.app.emit(crate::downloads::CHANGED_EVENT, ());
         }
         Ok(None)
@@ -870,6 +887,9 @@ pub async fn play(
         play_in_turn(&app, channel, request, &active, state).await
     };
     lock(&ACTIVE).retain(|a| !Arc::ptr_eq(a, &active));
+    // It may have ended with a recording.
+    #[cfg(target_os = "macos")]
+    tauri::async_runtime::spawn_blocking(crate::mac_quicktime::fix_recordings);
     result
 }
 
@@ -1015,7 +1035,8 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
     let (player_clone, stream_clone) = (player.clone(), stream.clone());
     tauri::async_runtime::spawn_blocking(move || start(&player_clone, &stream_clone)).await??;
 
-    let started = Instant::now();
+    let mut started = Instant::now();
+    let mut checked_vpn = false;
     let mut ready = false;
     let mut idle_polls = 0;
     let mut last_state = None;
@@ -1040,7 +1061,9 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
             _ = route.changed() => {
                 idle_polls = 0;
                 rerouted = Some(Instant::now());
-                opening = stream.start_close_to_live.then(|| Opening::new(false));
+                // One that didn't start yet still has to.
+                let held = opening.is_some_and(|x| x.held);
+                opening = stream.start_close_to_live.then(|| Opening::new(held));
                 let (player, active, stream) = (player.clone(), active.clone(), stream.clone());
                 tauri::async_runtime::spawn_blocking(move || reroute(&player, &active, &stream)).await??;
                 continue;
@@ -1092,6 +1115,14 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
         if last_state.as_ref() != Some(&state) {
             player.app.emit_to(WINDOW, STATE_EVENT, &state)?;
             last_state = Some(state);
+        }
+        if !ready && !checked_vpn && started.elapsed() > NOTHING_AFTER {
+            checked_vpn = true;
+            let player = player.clone();
+            if tauri::async_runtime::spawn_blocking(move || renew_vpn(&player)).await? {
+                // `route` tells that it can go on.
+                started = Instant::now();
+            }
         }
         if !ready && started.elapsed() > OPEN_TIMEOUT {
             bail!("The stream did not start within 30 seconds");
@@ -1244,6 +1275,12 @@ fn load(player: &Player, urls: &[String]) -> Result<()> {
             .map_err(|_| anyhow!("Failed to load the stream"))?;
     }
     Ok(())
+}
+
+/// When nothing at all arrived. Not while something else plays or records, as that would be interrupted.
+fn renew_vpn(player: &Player) -> bool {
+    let alone = lock(&ACTIVE).len() == 1 && !scheduled::is_recording();
+    alone && player.number("demuxer-cache-duration").is_none() && vpn::renew()
 }
 
 /// Goes on over the VPN, or without it.
@@ -1517,6 +1554,10 @@ fn print_stats(player: &Player) {
     })
     .collect();
     eprintln!("[embedded stats] {} {}", player.label, stats.join(" "));
+    #[cfg(target_os = "macos")]
+    if let Some(renderer) = video_area::get_renderer(player.label) {
+        eprintln!("[mac video] {} {}", player.label, renderer.get_figures());
+    }
 }
 
 #[cfg(debug_assertions)]

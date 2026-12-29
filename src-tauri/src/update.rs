@@ -5,6 +5,9 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use tauri::AppHandle;
 
+/// Always called this, so the download button on GitHub's page keeps working.
+#[cfg(target_os = "macos")]
+const MAC_FILE: &str = "MangoIPTV.dmg";
 /// Leads to the page of the newest version.
 const LATEST: &str = "https://github.com/Stinky-Adam/mango-iptv-player/releases/latest";
 const TIME_LIMIT: Duration = Duration::from_secs(20);
@@ -16,13 +19,35 @@ pub async fn find(app: &AppHandle) -> Result<Option<String>> {
     // To try this before there is a newer one.
     #[cfg(debug_assertions)]
     let own = std::env::var("MANGOIPTV_VERSION").unwrap_or(own);
-    Ok(is_newer(&newest, &own)?.then_some(newest))
+    if !is_newer(&newest, &own)? {
+        return Ok(None);
+    }
+    // Some versions may only be for Windows.
+    #[cfg(target_os = "macos")]
+    if !is_for_mac(&newest).await? {
+        return Ok(None);
+    }
+    Ok(Some(newest))
+}
+
+#[cfg(target_os = "macos")]
+async fn is_for_mac(version: &str) -> Result<bool> {
+    let file = format!("{}/download/v{version}/{MAC_FILE}", LATEST.trim_end_matches("/latest"));
+    let response = get_client()?.head(file).send().await?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(false);
+    }
+    response.error_for_status()?;
+    Ok(true)
+}
+
+fn get_client() -> Result<reqwest::Client> {
+    Ok(crate::vpn::client()?.timeout(TIME_LIMIT).user_agent("MangoIPTV").build()?)
 }
 
 /// Follows where GitHub leads, as the project's page can also have moved to another name.
 async fn get_newest() -> Result<String> {
-    let client = crate::vpn::client()?.timeout(TIME_LIMIT).user_agent("MangoIPTV").build()?;
-    let response = client.head(LATEST).send().await?.error_for_status()?;
+    let response = get_client()?.head(LATEST).send().await?.error_for_status()?;
     let (_, version) = response.url().path().split_once("/releases/tag/v").context("GitHub didn't say what the newest version is")?;
     Ok(version.to_string())
 }
@@ -47,6 +72,8 @@ mod test_update {
         let newest = get_newest().await.unwrap();
         println!("newest: {newest}");
         assert!(parse(&newest).is_ok());
+        #[cfg(target_os = "macos")]
+        println!("for the Mac: {}", is_for_mac(&newest).await.unwrap());
     }
 
     #[test]

@@ -40,7 +40,8 @@ pub struct Names(Vec<Name>);
 
 /// Something to listen for again.
 pub struct Phrase {
-    /// Separate words, without capitals.
+    /// Separate words, without capitals. A Mac wants them as they're written.
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub spoken: String,
     pub shown: String,
 }

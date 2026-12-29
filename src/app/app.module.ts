@@ -74,6 +74,7 @@ import { TimelineComponent } from "./guide/timeline.component";
 import { IconComponent } from "./icon/icon.component";
 import { SidebarComponent } from "./sidebar/sidebar.component";
 import { PicturePipe } from "./vpn/picture.pipe";
+import { OwnWordsPipe } from "./platform.pipe";
 import { VpnModalComponent } from "./vpn/vpn-modal.component";
 import { VpnService } from "./vpn/vpn.service";
 
@@ -143,6 +144,7 @@ import { VpnService } from "./vpn/vpn.service";
     SidebarComponent,
     VpnModalComponent,
     PicturePipe,
+    OwnWordsPipe,
   ],
   imports: [
     BrowserModule,

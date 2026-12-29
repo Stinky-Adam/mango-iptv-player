@@ -68,8 +68,13 @@ const MOVED_AT_MOST: i64 = 3 * 60 * 60;
 const FFMPEG: &str = "ffmpeg";
 /// Leaves out what is left of a bit of sound when the channel drops out. ffmpeg would stop there.
 const WHOLE_SOUNDS: &str = r"noise=amount=0:drop=lt(size\,16)";
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const MISSED: &str = "Missed, as the PC was off or Mango IPTV Player was closed";
+const MISSED: &str = if cfg!(target_os = "macos") {
+    "Missed, as the Mac was off or asleep, or Mango IPTV Player was closed"
+} else {
+    "Missed, as the PC was off or Mango IPTV Player was closed"
+};
 
 /// The app is closing. What isn't over yet goes on when it opens again in time.
 static CLOSING: AtomicBool = AtomicBool::new(false);
@@ -307,11 +312,15 @@ fn check(app: &AppHandle) -> Result<Duration> {
 }
 
 /// Starts counting again until Windows puts the PC to sleep. The screen can still go off.
+#[cfg(not(target_os = "macos"))]
 fn stay_awake() {
     use windows_sys::Win32::System::Power::{ES_SYSTEM_REQUIRED, SetThreadExecutionState};
     // SAFETY: only takes a number.
     unsafe { SetThreadExecutionState(ES_SYSTEM_REQUIRED) };
 }
+
+#[cfg(target_os = "macos")]
+use crate::mac_awake::has_to_record as stay_awake;
 
 fn begin(app: &AppHandle, item: Scheduled) {
     let active = Arc::new(Active {
@@ -325,6 +334,15 @@ fn begin(app: &AppHandle, item: Scheduled) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let result = record(&app, &item, &active).await;
+        // It counts as being recorded until this is done too.
+        #[cfg(target_os = "macos")]
+        {
+            let path = lock(&active.path).clone().filter(|_| !CLOSING.load(Relaxed));
+            if let Some(path) = path {
+                let new = crate::mac_quicktime::make_mp4(path, || CLOSING.load(Relaxed)).await;
+                *lock(&active.path) = Some(new);
+            }
+        }
         let path = lock(&active.path).take();
         lock(&ACTIVE).retain(|x| !Arc::ptr_eq(x, &active));
         if !CLOSING.load(Relaxed) || active.is_over() {
@@ -606,10 +624,10 @@ fn start_ffmpeg(path: &Path, seconds: i64, address: Option<(&str, &Source, Optio
         .arg(path)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
-        .context("ffmpeg can't be started")
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    command.spawn().context("ffmpeg can't be started")
 }
 
 /// Sends the channel to ffmpeg until it's over, and opens it again whenever it stops. Nothing when ffmpeg stopped.
