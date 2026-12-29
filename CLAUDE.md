@@ -200,6 +200,9 @@ Stages, with the owner's OK after each:
 - [x] Mac version 1.2.0 (29 December 2026): W1 to W9 of Windows merged and tried, `MangoIPTV.dmg` made
   - [x] The owner installed it, and it's on GitHub. Its fixes for the rows on Home (M11 and M12) are in the Windows 1.2.0
     too: its installer was replaced that day, with the same number
+  - [x] W11 to W13 of Windows merged and tried, and a new `MangoIPTV.dmg` with the same number made (29 December 2026). The database got a new table; a
+        copy from before: `backup-before-own-guide` in the data folder
+  - [x] The owner installed it, and it took the place of the first one on GitHub that day, still as 1.2.0
 
 Notes for the Mac:
 

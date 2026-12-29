@@ -52,3 +52,12 @@ Merged later that day, up to cf98cb3 (version 1.2.0), and tried on the Mac with 
 - W1 to W9: all work. Also in the smallest window (760 x 520), with a question on top of a video, and with one on top of another pop-up: Esc and the
   space bar go to the question. Only Cmd + F in the settings needed work (M10). Settings that only Windows has aren't found there.
 - W10: `MangoIPTV.dmg` with version 1.2.0 is made, and on GitHub.
+
+Merged after that, up to 7bf1394, and tried on the Mac with the made-up playlist and channels that have no guide:
+
+- W11: Live TV opened in the EPG view, and the choice for the boxes was still there after a restart, also for the favourites. Without any guide it
+  starts with the boxes.
+- W12: long names use two lines, also in the smallest window. Nothing was cut off.
+- W13: "Choose file" offers `.xml`, `.xml.gz` (opened one) and `.xmltv`, and a playlist is greyed out. epgshare01's UK1 works by link, with and without the VPN:
+  7 of 8 UK channel names got their guide from it, and with the VPN on the app only spoke to the VPN. When the VPN stopped answering, it said after
+  half a minute that the link can't be reached, and nothing got out. Links to a playlist or a website are explained, and removing the guide works.

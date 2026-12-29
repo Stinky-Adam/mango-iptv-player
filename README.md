@@ -94,7 +94,7 @@ No account and no ads: just your own playlist.
 
 **Finding something**
 - A Home page with your favourites, what you were watching, and what's popular or new in your playlist
-- Add a TV guide of your own, by link or file (XMLTV), for channels that your provider has no guide for (on Windows, and soon on the Mac)
+- Add a TV guide of your own, by link or file (XMLTV), for channels that your provider has no guide for
 - One search for channels, movies, series, actors and what's in the TV guide. Click an actor to see what else they're in
 - Voice search: click the microphone and say what you want to watch
 - A Football Centre with your own leagues and favourite teams, and a button that hides the scores
@@ -163,7 +163,7 @@ No. Like any IPTV player, it plays what you add to it. You need a playlist or lo
 Xtream Codes logins, M3U and M3U8 links, and M3U files. You can use several at once.
 
 **My channels have no TV guide. Can I add one?**
-Yes, on Windows, and soon on the Mac. Go to the settings, then Playlists, and click **Add your own TV guide**. Guides in the XMLTV format work: .xml or
+Yes. Go to the settings, then Playlists, and click **Add your own TV guide**. Guides in the XMLTV format work: .xml or
 .xml.gz.
 
 **Does it work on Windows 11?**
