@@ -1,7 +1,9 @@
 import { Component, ElementRef, HostListener, ViewChild } from "@angular/core";
 import { debounceTime, distinctUntilChanged, fromEvent, map, Subscription } from "rxjs";
-import { completeSettings, HOME_ROWS, HomeRow, MAX_NAME, LAST_PAGE, setHomeRow, Settings, showsHomeRow } from "../models/settings";
+import { completeSettings, getHomeRows, HomeRow, MAX_NAME, LAST_PAGE, setHomeRow, Settings, showsHomeRow } from "../models/settings";
 import { BackupService } from "../backup.service";
+import { ChannelActionsService } from "../channel-actions.service";
+import { EditedModalComponent } from "../edit-info/edited-modal.component";
 import { LANGUAGES } from "../languages";
 import { SECTIONS } from "../sidebar/sidebar.component";
 import { getVersion } from "@tauri-apps/api/app";
@@ -10,6 +12,7 @@ import { Router } from "@angular/router";
 import { open } from "@tauri-apps/plugin-dialog";
 import { Source } from "../models/source";
 import { WhatsNewModalComponent } from "../whats-new-modal/whats-new-modal.component";
+import { PlayerService } from "../embedded-player/player.service";
 import { ErrorService } from "../error.service";
 import { MemoryService } from "../memory.service";
 import { ViewMode } from "../models/viewMode";
@@ -22,6 +25,7 @@ import { VpnService } from "../vpn/vpn.service";
 import { getPage } from "../utils";
 import { applyZoom, ZOOMS } from "../zoom";
 import { SORT_TYPES, SortType, getSortTypeText } from "../models/sortType";
+import { TourService } from "../tour/tour.service";
 import { TrayService } from "../tray.service";
 import { ON_MAC } from "../platform";
 import { searchSettings } from "./search-settings";
@@ -40,7 +44,7 @@ export class SettingsComponent {
   languages = LANGUAGES;
   volumes = [25, 50, 75, 100];
   sections = SECTIONS;
-  homeRows = HOME_ROWS;
+  getHomeRows = getHomeRows;
   readonly maxName = MAX_NAME;
   private saved: Promise<unknown> = Promise.resolve();
   sources: Source[] = [];
@@ -65,6 +69,9 @@ export class SettingsComponent {
     public update: UpdateService,
     private confirm: ConfirmService,
     private tray: TrayService,
+    private tour: TourService,
+    private player: PlayerService,
+    private actions: ChannelActionsService,
   ) { }
 
   _getSortTypeText(sortType: SortType) {
@@ -243,6 +250,17 @@ export class SettingsComponent {
   async showHidden() {
     await this.updateSettings();
     this.router.navigateByUrl("", { state: { view: ViewMode.Hidden } });
+  }
+
+  showEdited() {
+    this.actions.openModal(EditedModalComponent, "EditedModal", { size: "lg", scrollable: true });
+  }
+
+  async replayTour() {
+    await this.updateSettings();
+    // A video that is still playing makes room.
+    if (this.player.sessions.length > 0) await this.player.setMini(true);
+    await this.tour.replay();
   }
 
   async updateSettings() {

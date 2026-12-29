@@ -6,61 +6,77 @@
   </div>
 }
 
-@if (shows("greeting")) {
-  <app-greeting [suggestion]="suggestion" (askName)="askName()"></app-greeting>
-}
-
-@if (shows("sports")) {
-  <app-sports-button></app-sports-button>
-}
-
-@if (shows("continue")) {
-  <app-continue-row
-    [sourceIds]="sourceIds"
-    (loaded)="continueLoaded = true; suggestion = $event"
-    (open)="open.emit($event)"
-    (menu)="menu.emit($event)"
-  ></app-continue-row>
-}
-
-@if (allHidden) {
-  <div class="start">
-    <span>Everything on this page is turned off.</span>
-    <button class="btn btn-sm btn-primary" (click)="edit()">Edit Homepage</button>
-  </div>
-} @else if (loaded && (continueLoaded || !shows("continue"))) {
-  @if (favorites.length > 0) {
-    <app-scroll-row name="Your favourite channels" icon="starred" link="See all" (follow)="seeAll.emit(viewMode.Favorites)">
-      @for (channel of favorites; track channel.id) {
-        <app-channel-tile
-          [channel]="channel"
-          (open)="open.emit(channel)"
-          (guide)="guide.emit(channel)"
-          (menu)="menu.emit({ event: $event, channel })"
-        ></app-channel-tile>
+@for (block of blocks; track block.id) {
+  @switch (block.id) {
+    @case ("greeting") {
+      <app-greeting [suggestion]="suggestion" (askName)="askName()"></app-greeting>
+    }
+    @case ("sports") {
+      <app-sports-button></app-sports-button>
+    }
+    @case ("continue") {
+      <app-continue-row
+        [sourceIds]="sourceIds"
+        (loaded)="continueLoaded = true; suggestion = $event"
+        (open)="open.emit($event)"
+        (menu)="menu.emit($event)"
+      ></app-continue-row>
+    }
+    @case ("favorites") {
+      @if (ready && favorites.length > 0) {
+        <app-scroll-row name="Your favourite channels" icon="starred" link="See all" (follow)="seeAll.emit(viewMode.Favorites)">
+          @for (channel of favorites; track channel.id) {
+            <app-channel-tile
+              [channel]="channel"
+              (open)="open.emit(channel)"
+              (guide)="guide.emit(channel)"
+              (menu)="menu.emit({ event: $event, channel })"
+            ></app-channel-tile>
+          }
+        </app-scroll-row>
       }
-    </app-scroll-row>
-  }
-  @if (recent.length > 0) {
-    <app-scroll-row name="Recently watched channels" icon="history" link="See all" (follow)="seeAll.emit(viewMode.History)">
-      @for (channel of recent; track channel.id) {
-        <app-channel-tile
-          [channel]="channel"
-          (open)="open.emit(channel)"
-          (guide)="guide.emit(channel)"
-          (menu)="menu.emit({ event: $event, channel })"
-        ></app-channel-tile>
+    }
+    @case ("recent") {
+      @if (ready && recent.length > 0) {
+        <app-scroll-row name="Recently watched channels" icon="history" link="See all" (follow)="seeAll.emit(viewMode.History)">
+          @for (channel of recent; track channel.id) {
+            <app-channel-tile
+              [channel]="channel"
+              (open)="open.emit(channel)"
+              (guide)="guide.emit(channel)"
+              (menu)="menu.emit({ event: $event, channel })"
+            ></app-channel-tile>
+          }
+        </app-scroll-row>
       }
-    </app-scroll-row>
+    }
+    @default {
+      @if (ready) {
+        <app-popular-row
+          [atHome]="true"
+          [showsPopular]="block.popular"
+          [showsAdded]="block.added"
+          [section]="block.section"
+          (open)="open.emit($event)"
+          (menu)="menu.emit($event)"
+        ></app-popular-row>
+      }
+    }
   }
-  @if (shows("favorites") && shows("recent") && favorites.length === 0 && recent.length === 0) {
+  @if (ready && block.id === hintAfter) {
     <div class="start">
       <span>Your channels show up here once you've watched them, or pressed their star.</span>
       <button class="btn btn-sm btn-primary" (click)="seeChannels.emit()">Go to Live TV</button>
     </div>
   }
-  <app-popular-row [atHome]="true" [showsPopular]="shows('popular-movies')" [showsAdded]="shows('added-movies')" [section]="mediaType.movie" (open)="open.emit($event)" (menu)="menu.emit($event)"></app-popular-row>
-  <app-popular-row [atHome]="true" [showsPopular]="shows('popular-series')" [showsAdded]="shows('added-series')" [section]="mediaType.serie" (open)="open.emit($event)" (menu)="menu.emit($event)"></app-popular-row>
+}
+
+@if (blocks.length === 0) {
+  <div class="start">
+    <span>Everything on this page is turned off.</span>
+    <button class="btn btn-sm btn-primary" (click)="edit()">Edit Homepage</button>
+  </div>
+} @else if (ready) {
   <div class="edit">
     <button class="btn btn-sm btn-secondary" (click)="edit()"><app-icon name="settings"></app-icon>Edit Homepage</button>
   </div>

@@ -53,7 +53,7 @@ export type SavedPage = "recordings" | "downloads";
 /** Stays the same when the playlist is refreshed. Matches `get_key` in src-tauri/src/saved.rs */
 function getKey(channel: Channel): string {
   const file = (channel.url ?? "").split("?")[0].split("/").pop();
-  return `${channel.source_id ?? 0}|${file}|${channel.name}`;
+  return `${channel.source_id ?? 0}|${file}|${channel.real_name ?? channel.name}`;
 }
 
 /** Such as S01 E02. */

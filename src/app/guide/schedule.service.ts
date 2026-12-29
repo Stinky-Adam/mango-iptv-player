@@ -61,7 +61,7 @@ export class ScheduleService {
   }
 
   find(channel: Channel, programme: Programme): Scheduled | undefined {
-    return this.byKey.get(getKey(channel.source_id, channel.name, programme.start));
+    return this.byKey.get(getKey(channel.source_id, channel.real_name ?? channel.name, programme.start));
   }
 
   getHint(channel: Channel, programme: Programme): string {

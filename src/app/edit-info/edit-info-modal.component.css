@@ -1,0 +1,273 @@
+.modal-body {
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+small,
+p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.top {
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+  margin-bottom: 1.3rem;
+}
+
+.fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fields small {
+  margin-top: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  background: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.picture,
+.logo {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius);
+  color: var(--muted);
+  background: var(--raised-hover);
+  text-align: center;
+}
+
+.picture {
+  width: 9rem;
+  height: 5.2rem;
+  padding: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.picture.cover {
+  width: 4.8rem;
+  height: 7.2rem;
+}
+
+.picture img,
+.logo img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+/* Some logos are nearly black */
+.picture:not(.cover) img,
+.results:not(.covers) img {
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45));
+}
+
+.hint {
+  margin: -0.25rem 0 0.5rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: 0 0 0.6rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  background: none;
+  font-weight: 600;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs .current {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.search {
+  position: relative;
+}
+
+.search app-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.8rem;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search input {
+  padding-left: 2.6rem;
+}
+
+/* Always as high, so the pop-up doesn't jump with every search */
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.9rem 0.8rem;
+  align-content: start;
+  height: 20rem;
+  margin-top: 0.9rem;
+  padding: 2px;
+  overflow-y: auto;
+}
+
+.results.covers {
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+}
+
+.results.lines {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  color: inherit;
+  background: var(--raised-hover);
+  text-align: left;
+}
+
+.line:hover,
+.line:focus-visible,
+.line.chosen {
+  border-color: var(--accent);
+}
+
+.line span {
+  flex: 1;
+  min-width: 0;
+}
+
+.line strong,
+.line small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line strong {
+  font-weight: 600;
+}
+
+.line app-icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.results.busy .line:not(.chosen),
+.results.busy .result {
+  opacity: 0.5;
+}
+
+.results p {
+  grid-column: 1 / -1;
+}
+
+.result {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  text-align: left;
+}
+
+.logo {
+  position: relative;
+  height: 4.6rem;
+  margin-bottom: 0.4rem;
+  padding: 0.6rem;
+  font-size: 0.82rem;
+}
+
+.covers .logo {
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+
+.covers .logo img,
+.cover img {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+
+.cover {
+  position: relative;
+}
+
+.result:hover .logo::after,
+.result:focus-visible .logo::after,
+.chosen .logo::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  content: "";
+}
+
+.chosen .logo::after {
+  border-width: 3px;
+}
+
+.result strong {
+  display: block;
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result small {
+  font-size: 0.8rem;
+}
+
+.chosen strong {
+  color: var(--accent);
+}
+
+.problem {
+  margin-top: 0.8rem;
+}
+
+.original {
+  margin-right: auto;
+}

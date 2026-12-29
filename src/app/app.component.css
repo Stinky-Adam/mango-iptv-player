@@ -87,7 +87,7 @@
   padding: 0.55rem;
   border-radius: 9px;
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
   font-size: 1.15rem;
 }
 

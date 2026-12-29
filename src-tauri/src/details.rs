@@ -12,7 +12,8 @@ use serde_json::Value;
 use url::Url;
 
 use crate::{
-    cache, log, media_type, source_type, sql,
+    age::{self, Age},
+    cache, edits, log, media_type, source_type, sql,
     titles::{parse_title, simplify},
     types::Channel,
     xtream,
@@ -34,6 +35,8 @@ pub struct Details {
     pub rating: Option<String>,
     /// Otherwise the rating is the provider's.
     pub rating_from_imdb: bool,
+    /// Only when the provider says it, see age.rs.
+    pub age: Option<Age>,
     pub minutes: Option<i64>,
     pub genres: Vec<String>,
     pub cast: Vec<String>,
@@ -62,8 +65,8 @@ pub struct EpisodeDetails {
     pub released: Option<String>,
 }
 
-fn get_kind(channel: &Channel) -> Result<&'static str> {
-    match channel.media_type {
+fn get_kind(media_type: u8) -> Result<&'static str> {
+    match media_type {
         media_type::MOVIE => Ok("movie"),
         media_type::SERIE => Ok("series"),
         _ => bail!("Only films and shows have details"),
@@ -72,7 +75,10 @@ fn get_kind(channel: &Channel) -> Result<&'static str> {
 
 /// Only the poster, which takes a single small request.
 pub async fn get_poster(channel: Channel) -> Result<Option<String>> {
-    let kind = get_kind(&channel)?;
+    let kind = get_kind(channel.media_type)?;
+    if let Some(id) = edits::get_imdb_id(&channel) {
+        return Ok(get_chosen(kind, &id).await?.poster);
+    }
     let key = format!("poster:{kind}:{}", channel.name);
     if let Some(saved) = load(&key)? {
         return Ok(saved.poster);
@@ -93,7 +99,10 @@ pub struct Rating {
 /// Only the rating, the same as in `get_details`. The provider is only asked about what isn't on
 /// IMDb, as lists show many films at once.
 pub async fn get_rating(channel: Channel) -> Result<Option<Rating>> {
-    let kind = get_kind(&channel)?;
+    let kind = get_kind(channel.media_type)?;
+    if let Some(id) = edits::get_imdb_id(&channel) {
+        return Ok(get_chosen(kind, &id).await?.rating.map(|rating| Rating { rating, from_imdb: true }));
+    }
     let key = format!("rating:{kind}:{}", channel.name);
     let saved = match load(&format!("{kind}:{}", channel.name))? {
         Some(details) => Some(details),
@@ -126,7 +135,10 @@ pub async fn get_rating(channel: Channel) -> Result<Option<Rating>> {
 }
 
 pub async fn get_details(channel: Channel) -> Result<Details> {
-    let kind = get_kind(&channel)?;
+    let kind = get_kind(channel.media_type)?;
+    if let Some(id) = edits::get_imdb_id(&channel) {
+        return get_chosen(kind, &id).await;
+    }
     let key = format!("{kind}:{}", channel.name);
     if let Some(saved) = load(&key)? {
         return Ok(saved);
@@ -161,6 +173,7 @@ fn merge(provided: Details, found: Details) -> Details {
         // IMDb is the more precise one here, and its artwork has no text on it.
         rating_from_imdb: found.rating.is_some(),
         rating: found.rating.or(provided.rating),
+        age: provided.age,
         year: found.year.or(provided.year),
         background: found.background.or(provided.background),
         genres: either(found.genres, provided.genres),
@@ -178,7 +191,7 @@ fn merge(provided: Details, found: Details) -> Details {
     }
 }
 
-fn load(key: &str) -> Result<Option<Details>> {
+pub(crate) fn load(key: &str) -> Result<Option<Details>> {
     let conn = cache::get_details()?;
     let saved: Option<(String, i64)> = conn
         .prepare_cached("SELECT data, saved FROM details WHERE name = ?")?
@@ -196,7 +209,7 @@ fn load(key: &str) -> Result<Option<Details>> {
 }
 
 /// What was found can be shown even when it can't be kept.
-fn save(key: &str, details: &Details) {
+pub(crate) fn save(key: &str, details: &Details) {
     let save = || -> Result<()> {
         cache::get_details()?.execute(
             "INSERT OR REPLACE INTO details VALUES (?, ?, ?)",
@@ -209,6 +222,66 @@ fn save(key: &str, details: &Details) {
     }
 }
 
+/// Of the title that the user chose. Nothing from the provider then, as that is about the wrong one.
+async fn get_chosen(kind: &str, id: &str) -> Result<Details> {
+    let key = format!("chosen:{kind}:{id}");
+    if let Some(saved) = load(&key)? {
+        return Ok(saved);
+    }
+    let meta = fetch_title(&get_client()?, kind, id).await?;
+    let details = Details { title: text(&meta, "name").unwrap_or_default(), ..read_database(&meta) };
+    save(&key, &details);
+    Ok(details)
+}
+
+async fn fetch_title(client: &Client, kind: &str, id: &str) -> Result<Value> {
+    let url = Url::parse(&format!("{CINEMETA}/meta/{kind}/{id}.json"))?;
+    Ok(fetch(client, url).await?["meta"].take())
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Title {
+    imdb_id: String,
+    title: String,
+    year: Option<String>,
+    poster: Option<String>,
+}
+
+/// By name, or by the number that IMDb gives it.
+pub async fn search_titles(query: &str, media_type: u8) -> Result<Vec<Title>> {
+    let (client, kind) = (get_client()?, get_kind(media_type)?);
+    if let Some(id) = find_imdb_id(query) {
+        return Ok(read_title(&fetch_title(&client, kind, id).await?).into_iter().collect());
+    }
+    // The database finds less with a year next to the title.
+    let (title, year) = parse_title(query.trim());
+    if title.is_empty() {
+        return Ok(Vec::new());
+    }
+    let results = fetch(&client, get_search_address(kind, &title)?).await?;
+    let mut titles: Vec<Title> = results["metas"].as_array().into_iter().flatten().filter_map(read_title).collect();
+    if let Some(year) = year {
+        let year = year.to_string();
+        titles.sort_by_key(|x| x.year.as_deref().is_none_or(|x| !x.starts_with(&year)));
+    }
+    Ok(titles)
+}
+
+/// Also in a link of IMDb.
+fn find_imdb_id(text: &str) -> Option<&str> {
+    let part = text.split(|c: char| !c.is_ascii_alphanumeric()).find(|x| x.len() >= 9 && x.starts_with("tt"))?;
+    part[2..].bytes().all(|x| x.is_ascii_digit()).then_some(part)
+}
+
+fn read_title(meta: &Value) -> Option<Title> {
+    Some(Title {
+        imdb_id: text(meta, "imdb_id")?,
+        title: text(meta, "name")?,
+        year: text(meta, "releaseInfo").map(|year| year.trim_end_matches(['–', '-']).to_string()),
+        poster: text(meta, "poster"),
+    })
+}
+
 /// Only sends the title.
 async fn get_from_database(kind: &str, title: &str, year: Option<i32>) -> Result<Details> {
     let client = get_client()?;
@@ -216,9 +289,7 @@ async fn get_from_database(kind: &str, title: &str, year: Option<i32>) -> Result
     let Some(id) = found.as_ref().and_then(|found| found["imdb_id"].as_str()) else {
         return Ok(Details::default());
     };
-    let url = Url::parse(&format!("{CINEMETA}/meta/{kind}/{id}.json"))?;
-    let meta = &fetch(&client, url).await?["meta"];
-    Ok(read_database(meta))
+    Ok(read_database(&fetch_title(&client, kind, id).await?))
 }
 
 fn get_client() -> Result<Client> {
@@ -251,13 +322,17 @@ async fn search_database(
     title: &str,
     year: Option<i32>,
 ) -> Result<Option<Value>> {
+    let results = fetch(client, get_search_address(kind, title)?).await?;
+    Ok(pick(&results["metas"], title, year).cloned())
+}
+
+fn get_search_address(kind: &str, title: &str) -> Result<Url> {
     let mut url = Url::parse(CINEMETA)?;
     url.path_segments_mut()
         .ok()
         .context("invalid address")?
         .extend(["catalog", kind, "top", &format!("search={title}.json")]);
-    let results = fetch(client, url).await?;
-    Ok(pick(&results["metas"], title, year).cloned())
+    Ok(url)
 }
 
 async fn fetch(client: &Client, url: Url) -> Result<Value> {
@@ -318,6 +393,7 @@ fn read_database(meta: &Value) -> Details {
         description: text(meta, "description"),
         rating: text(meta, "imdbRating"),
         rating_from_imdb: true,
+        age: None,
         minutes: text(meta, "runtime").and_then(|runtime| read_minutes(&runtime)),
         genres: list(meta, "genres"),
         cast: list(meta, "cast"),
@@ -365,6 +441,7 @@ fn read_provider(info: &Value) -> Details {
     Details {
         year: first(&["releasedate", "releaseDate", "release_date"])
             .and_then(|date| date.get(..4).map(str::to_string)),
+        age: ["mpaa_rating", "mpaa", "age"].iter().find_map(|name| age::read_provided(&text(info, name)?)),
         description: first(&["plot", "description"]),
         rating,
         minutes: minutes.filter(|minutes| *minutes > 0),

@@ -93,6 +93,22 @@ h1 {
   background: var(--box-hover);
 }
 
+.to-categories.on {
+  color: var(--on-accent);
+  background: var(--button);
+}
+
+/* As wide with "Done" on it, or everything next to it moves */
+.hide-show {
+  justify-content: center;
+  min-width: 8.25rem;
+}
+
+.hiding {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
 .tools {
   display: flex;
   flex: 1 1 18rem;

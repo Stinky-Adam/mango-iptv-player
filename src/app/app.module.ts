@@ -26,6 +26,7 @@ import { DeleteGroupModalComponent } from './delete-group-modal/delete-group-mod
 import { ImportModalComponent } from './import-modal/import-modal.component';
 import { ReorderDirective } from './home/reorder.directive';
 import { RatingComponent } from "./channel-tile/rating.component";
+import { AgeComponent } from "./details/age.component";
 import { SeenDirective } from "./channel-tile/seen.directive";
 import { WholeWordsDirective } from "./channel-tile/whole-words.directive";
 import { RefreshModalComponent } from './refresh/refresh-modal.component';
@@ -50,6 +51,8 @@ import { SubtitleOptionsComponent } from "./embedded-player/subtitle-options.com
 import { StreamDetailsComponent } from "./embedded-player/stream-details.component";
 import { ChannelMenuComponent } from "./channel-menu/channel-menu.component";
 import { ActorModalComponent } from "./details/actor-modal.component";
+import { EditInfoModalComponent } from "./edit-info/edit-info-modal.component";
+import { EditedModalComponent } from "./edit-info/edited-modal.component";
 import { CastComponent } from "./details/cast.component";
 import { GuideResultsComponent } from "./home/guide-results.component";
 import { BadgeComponent } from "./sports/badge.component";
@@ -74,6 +77,8 @@ import { GuidePanelComponent } from "./guide/guide-panel.component";
 import { TimelineComponent } from "./guide/timeline.component";
 import { ExtraGuideModalComponent } from "./guide/extra-guide-modal.component";
 import { IconComponent } from "./icon/icon.component";
+import { ReminderMenuComponent } from "./guide/reminder-menu.component";
+import { TourComponent } from "./tour/tour.component";
 import { SidebarComponent } from "./sidebar/sidebar.component";
 import { PicturePipe } from "./vpn/picture.pipe";
 import { OwnWordsPipe } from "./platform.pipe";
@@ -107,6 +112,7 @@ import { VpnService } from "./vpn/vpn.service";
     WholeWordsDirective,
     SeenDirective,
     RatingComponent,
+    AgeComponent,
     RestreamModalComponent,
     SortButtonComponent,
     DownloadManagerComponent,
@@ -122,6 +128,8 @@ import { VpnService } from "./vpn/vpn.service";
     StreamDetailsComponent,
     ChannelMenuComponent,
     ActorModalComponent,
+    EditInfoModalComponent,
+    EditedModalComponent,
     CastComponent,
     ActorResultsComponent,
     GuideResultsComponent,
@@ -146,6 +154,8 @@ import { VpnService } from "./vpn/vpn.service";
     ExtraGuideModalComponent,
     IconComponent,
     SidebarComponent,
+    TourComponent,
+    ReminderMenuComponent,
     VpnModalComponent,
     PicturePipe,
     OwnWordsPipe,

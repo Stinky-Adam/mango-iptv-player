@@ -24,6 +24,9 @@
             <app-icon name="starred"></app-icon>{{ rating }}
           </span>
         }
+        @if (age) {
+          <app-age [age]="age"></app-age>
+        }
         @if (year) {
           <span>{{ year }}</span>
         }
@@ -54,6 +57,16 @@
               <app-icon name="play"></app-icon>Play {{ show ? getCode(upNext!) : "" }}
             </button>
           }
+        }
+        @if (canReset) {
+          <button
+            class="btn btn-secondary big"
+            data-tile
+            [title]="show ? 'Forget how far you got in every episode' : 'Forget how far you got'"
+            (click)="actions.resetProgress(channel)"
+          >
+            Reset progress
+          </button>
         }
         @if (details?.trailer) {
           <button class="btn btn-secondary big" data-tile title="Opens YouTube in your browser" (click)="openTrailer()">

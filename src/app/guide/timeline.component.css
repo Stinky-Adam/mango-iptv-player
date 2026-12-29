@@ -164,8 +164,24 @@ time {
   font-size: 0.7em;
 }
 
-.catch-up {
+/* Next to each other, and never under the name */
+.marks {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Only says that something about it was changed */
+.edited {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.catch-up {
   color: var(--accent);
   font-size: 0.85rem;
 }

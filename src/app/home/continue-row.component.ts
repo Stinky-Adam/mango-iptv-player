@@ -54,7 +54,7 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
   @Output() loaded = new EventEmitter<Suggestion | undefined>();
   /** Opens its page. */
   @Output() open = new EventEmitter<Channel>();
-  @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
+  @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel; episode?: Channel }>();
   items: Item[] = [];
   private request = 0;
   private subscription?: Subscription;
@@ -122,7 +122,7 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
   private describe(item: Unfinished, known: Map<string, string | undefined>): Item {
     const { channel, episode, season, number, progress } = item;
     const show = channel.media_type === MediaType.serie;
-    const key = `${channel.source_id}|${channel.media_type}|${channel.name}`;
+    const key = `${channel.source_id}|${channel.media_type}|${channel.real_name ?? channel.name}`;
     return {
       ...item,
       key,
@@ -130,7 +130,7 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
       code: show && (episode || progress) ? formatEpisode(season, number) : "",
       left: progress ? `${formatLength(progress.duration - progress.position)} left` : "Next episode",
       percent: progress ? getPercent(progress) : 0,
-      image: known.get(key) ?? (show ? undefined : smallImage(channel.image || undefined)),
+      image: (channel.edited ? undefined : known.get(key)) ?? (show && !channel.own_image ? undefined : smallImage(channel.image || undefined)),
     };
   }
 

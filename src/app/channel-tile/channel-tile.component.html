@@ -8,7 +8,9 @@
   [class.poster]="!live && !group"
   [class.playing]="playing"
   [class.idle]="idle || channel.hidden"
+  [class.gone]="hiding && channel.hidden"
   [attr.aria-label]="channel.name"
+  [attr.aria-pressed]="hiding ? !channel.hidden : null"
   [title]="channel.name"
   (click)="open.emit(channel)"
   (keydown.enter)="open.emit(channel)"
@@ -18,6 +20,12 @@
     <span class="name">{{ name }}</span>
     @if (count !== undefined) {
       <span class="count">{{ count | number }}</span>
+    }
+    @if (restorable) {
+      <button type="button" class="again" (click)="press($event, showAgain)">Show again</button>
+    }
+    @if (hiding) {
+      <app-icon class="shown" [name]="channel.hidden ? 'hidden' : 'eye'"></app-icon>
     }
   } @else {
     <div class="picture">
@@ -60,6 +68,9 @@
         >
           <app-icon [name]="channel.favorite ? 'starred' : 'star'"></app-icon>
         </button>
+        @if (restorable) {
+          <button type="button" tabindex="-1" title="Show again" (click)="press($event, showAgain)"><app-icon name="eye"></app-icon></button>
+        }
         @if (live) {
           <button type="button" tabindex="-1" title="TV guide" (click)="press($event, showGuide)">
             <app-icon name="guide"></app-icon>
@@ -84,6 +95,9 @@
         }
         @for (tag of tags; track tag) {
           <span class="tag">{{ tag }}</span>
+        }
+        @if (channel.edited) {
+          <app-icon class="edited" name="edit"></app-icon>
         }
       </div>
       @if (live) {

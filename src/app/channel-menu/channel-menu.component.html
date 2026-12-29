@@ -32,10 +32,19 @@
           {{ channel.favorite ? "Remove from favourites" : "Add to favourites" }}
         </button>
       }
+      @if (resettable; as one) {
+        <button mat-menu-item (click)="actions.resetProgress(one)">{{ episode ? "Reset this episode" : "Reset progress" }}</button>
+      }
+      @if (started) {
+        <button mat-menu-item (click)="actions.resetProgress(channel)">Reset the whole show</button>
+      }
+      @if (actions.canEditInfo(channel)) {
+        <button mat-menu-item (click)="actions.editInfo(channel)">Edit info</button>
+      }
       @if (inHistory) {
         <button mat-menu-item (click)="actions.removeFromHistory(channel)">Remove from history</button>
       } @else if (!actions.isCustom(channel)) {
-        <button mat-menu-item (click)="actions.toggleHidden(channel)">
+        <button mat-menu-item (click)="actions.toggleHidden(channel, section)">
           {{ channel.hidden ? "Show again" : "Hide" }}
         </button>
       }

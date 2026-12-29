@@ -9,20 +9,32 @@
   border-radius: var(--radius);
   background: var(--box);
   cursor: pointer;
-  outline: 2px solid transparent;
-  outline-offset: -2px;
-  transition:
-    background-color 0.15s,
-    outline-color 0.15s;
+  outline: none;
+  transition: background-color 0.15s;
 }
 
 .item:hover {
   background: var(--box-hover);
-  outline-color: var(--accent);
 }
 
-.item:focus-visible {
-  outline-color: var(--text);
+/* The border. On top, as the artwork covers an outline */
+.item::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 2px solid transparent;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+  transition: border-color 0.15s;
+}
+
+.item:hover::after {
+  border-color: var(--accent);
+}
+
+.item:focus-visible::after {
+  border-color: var(--text);
 }
 
 .picture {
@@ -49,7 +61,7 @@
   padding: 0.4rem;
   border-radius: 50%;
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
 }
 
@@ -125,5 +137,5 @@ i {
 
 .buttons button:hover {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }

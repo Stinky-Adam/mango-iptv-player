@@ -405,7 +405,7 @@ li {
 .ready .dot {
   border-color: var(--accent);
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 /* Always takes up its room, so the button doesn't jump */

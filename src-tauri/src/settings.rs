@@ -34,6 +34,7 @@ const DOWNLOAD_PATH: &str = "downloadPath";
 const SKIP_BUTTONS: &str = "skipButtons";
 const PIP_ON_MINIMISE: &str = "pipOnMinimise";
 const HOME_HIDDEN: &str = "homeHidden";
+const HOME_ORDER: &str = "homeOrder";
 const SPORTS_HIDDEN: &str = "sportsHidden";
 const SPORTS_TEAMS: &str = "sportsTeams";
 const FIRST_NAME: &str = "firstName";
@@ -73,6 +74,7 @@ pub fn get_settings() -> Result<Settings> {
         skip_buttons: map.get(SKIP_BUTTONS).and_then(|s| s.parse().ok()),
         pip_on_minimise: map.get(PIP_ON_MINIMISE).and_then(|s| s.parse().ok()),
         home_hidden: map.get(HOME_HIDDEN).cloned(),
+        home_order: map.get(HOME_ORDER).cloned(),
         sports_hidden: map.get(SPORTS_HIDDEN).cloned(),
         sports_teams: map.get(SPORTS_TEAMS).cloned(),
         first_name: map.get(FIRST_NAME).cloned(),
@@ -146,6 +148,7 @@ pub fn update_settings(settings: Settings) -> Result<()> {
     set(SKIP_BUTTONS, settings.skip_buttons.map(|x| x.to_string()));
     set(PIP_ON_MINIMISE, settings.pip_on_minimise.map(|x| x.to_string()));
     set(HOME_HIDDEN, settings.home_hidden);
+    set(HOME_ORDER, settings.home_order);
     set(SPORTS_HIDDEN, settings.sports_hidden);
     set(SPORTS_TEAMS, settings.sports_teams);
     set(FIRST_NAME, settings.first_name);

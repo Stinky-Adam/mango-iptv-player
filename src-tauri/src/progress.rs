@@ -282,10 +282,11 @@ fn get_channel(conn: &Connection, id: i64) -> Result<Option<Channel>> {
 
 fn find_film(conn: &Connection, key: &Key) -> Result<Option<i64>> {
     let id = conn
-        .prepare_cached(
+        .prepare_cached(&format!(
             "SELECT id FROM channels
-             WHERE name = ? AND source_id = ? AND media_type = 1 AND series_id IS NULL AND hidden = 0 LIMIT 1",
-        )?
+             WHERE name = ? AND source_id = ? AND media_type = 1 AND series_id IS NULL AND hidden = 0 AND {} LIMIT 1",
+            sql::in_shown_group("")
+        ))?
         .query_row(params![key.title, key.source_id], |row| row.get(0))
         .optional()?;
     Ok(id)
@@ -294,10 +295,11 @@ fn find_film(conn: &Connection, key: &Key) -> Result<Option<i64>> {
 /// The episode itself, or the one after it when it was finished. Nothing after the last one.
 fn find_up_next(conn: &Connection, key: Key, progress: Progress) -> Result<Option<UpNext>> {
     let show: Option<(i64, String, bool)> = conn
-        .prepare_cached(
+        .prepare_cached(&format!(
             "SELECT c.id, c.url, c.episodes_listed OR s.source_type != ? FROM channels c JOIN sources s ON s.id = c.source_id
-             WHERE c.name = ? AND c.source_id = ? AND c.media_type = 2 AND c.hidden = 0 LIMIT 1",
-        )?
+             WHERE c.name = ? AND c.source_id = ? AND c.media_type = 2 AND c.hidden = 0 AND {} LIMIT 1",
+            sql::in_shown_group("c.")
+        ))?
         .query_row(params![source_type::XTREAM, key.title, key.source_id], |row| {
             // Playlists always have all of them, see `has_all_episodes` in sql.rs.
             Ok((row.get(0)?, row.get(1)?, row.get::<_, Option<bool>>(2)?.unwrap_or(false)))
@@ -381,6 +383,31 @@ pub fn forget(channel: &Channel) -> Result<()> {
         )?;
     }
     Ok(())
+}
+
+/// Forgets it for a film or episode, or for every episode of a show. Gives the numbers of what it was forgotten for.
+pub fn reset(channel: &Channel) -> Result<Vec<i64>> {
+    if channel.media_type != media_type::SERIE {
+        forget(channel)?;
+        return Ok(channel.id.into_iter().collect());
+    }
+    let conn = sql::get_conn()?;
+    conn.execute(
+        "DELETE FROM progress WHERE source_id = ? AND kind = ? AND title = ?",
+        params![channel.source_id, EPISODE, channel.name],
+    )?;
+    let episodes = conn
+        .prepare("SELECT id FROM channels WHERE source_id = ? AND series_id = ?")?
+        .query_map(params![channel.source_id, channel.url.as_ref().and_then(|x| x.parse::<i64>().ok())], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(episodes)
+}
+
+/// Whether any episode of a show was watched.
+pub fn is_started(show: &Channel) -> Result<bool> {
+    Ok(sql::get_conn()?
+        .prepare("SELECT 1 FROM progress WHERE source_id = ? AND kind = ? AND title = ? LIMIT 1")?
+        .exists(params![show.source_id, EPISODE, show.name])?)
 }
 
 /// Of a recording that was deleted or trimmed, as another one can get its number.

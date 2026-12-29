@@ -22,6 +22,14 @@ export class PosterService {
     return this.find("get_rating", channel);
   }
 
+  /** After the user chose another title for it. */
+  forget(channel: Channel) {
+    for (const key of this.found.keys()) {
+      const [, kind, ...name] = key.split(" ");
+      if (kind === String(channel.media_type) && [channel.name, channel.real_name].includes(name.join(" "))) this.found.delete(key);
+    }
+  }
+
   private find<T>(command: string, channel: Channel): Promise<T | undefined> {
     const key = `${command} ${channel.media_type} ${channel.name}`;
     let result = this.found.get(key) as Promise<T | undefined> | undefined;

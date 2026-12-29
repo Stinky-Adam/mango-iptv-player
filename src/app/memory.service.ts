@@ -6,6 +6,7 @@ import { ToastrService } from "ngx-toastr";
 import { ErrorService } from "./error.service";
 import { NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { invoke } from "@tauri-apps/api/core";
+import { EPGNotify } from "./models/epgNotify";
 import { Settings } from "./models/settings";
 import { LAST_SEEN_VERSION } from "./models/localStorage";
 
@@ -42,7 +43,8 @@ export class MemoryService {
   public CustomSourceIds: Set<number> = new Set();
   public XtreamSourceIds: Set<number> = new Set();
   private modals: NgbModalRef[] = [];
-  public Watched_epgs: Set<string> = new Set();
+  /** How many minutes before the start, by the id that ReminderService gives them. */
+  public reminders = new Map<string, number>();
   public LoadingNotification: boolean = false;
   public AppVersion?: string;
   public IsContainer?: boolean;
@@ -66,10 +68,9 @@ export class MemoryService {
     return error;
   }
 
-  async get_epg_ids() {
-    let data = await invoke("get_epg_ids");
-    let set = new Set(data as Array<string>);
-    this.Watched_epgs = set;
+  async loadReminders() {
+    const reminders = await invoke<EPGNotify[]>("get_reminders");
+    this.reminders = new Map(reminders.map((x) => [x.epg_id, x.minutes_before]));
   }
 
   updateVersion() {

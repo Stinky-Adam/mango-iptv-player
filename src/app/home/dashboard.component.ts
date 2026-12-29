@@ -7,11 +7,19 @@ import { MemoryService } from "../memory.service";
 import { Channel } from "../models/channel";
 import { Filters } from "../models/filters";
 import { MediaType } from "../models/mediaType";
-import { HOME_ROWS, HomeRow, showsHomeRow } from "../models/settings";
+import { getHomeRows, HomeRow, showsHomeRow } from "../models/settings";
 import { ViewMode } from "../models/viewMode";
 import { VpnService } from "../vpn/vpn.service";
 import { EditHomeModalComponent } from "./edit-home-modal.component";
 import { Suggestion } from "./greeting.component";
+
+/** A row, or two in one box. */
+interface Block {
+  id: HomeRow;
+  section: MediaType;
+  popular: boolean;
+  added: boolean;
+}
 
 const MAX_RECENT = 12;
 /** What was just watched has to be saved first. */
@@ -29,15 +37,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
   @Input({ required: true }) sourceIds: number[] = [];
   @Output() open = new EventEmitter<Channel>();
   @Output() guide = new EventEmitter<Channel>();
-  @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
+  @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel; episode?: Channel }>();
   /** All favourite channels, or all channels in the history. */
   @Output() seeAll = new EventEmitter<ViewMode>();
   @Output() seeChannels = new EventEmitter<void>();
   favorites: Channel[] = [];
-  /** Without the favourites, as those are right above. */
+  /** Without the favourites, as those have a row of their own. */
   recent: Channel[] = [];
   loaded = false;
-  /** The first row knows whether it's there. Until then the rest waits, so nothing jumps down. */
+  /** That row knows whether it's there. Until then the rest waits, so nothing jumps down. */
   continueLoaded = false;
   suggestion?: Suggestion;
   private request = 0;
@@ -54,8 +62,29 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return showsHomeRow(this.memory.Settings, row);
   }
 
-  get allHidden(): boolean {
-    return !HOME_ROWS.some((x) => this.shows(x.id));
+  /** What is turned on, in the chosen order. What is popular and what was added share a box when they follow each other. */
+  get blocks(): Block[] {
+    const blocks: Block[] = [];
+    for (const { id } of getHomeRows(this.memory.Settings)) {
+      if (!this.shows(id)) continue;
+      const section = id.endsWith("series") ? MediaType.serie : MediaType.movie;
+      const [popular, added] = [id.startsWith("popular"), id.startsWith("added")];
+      const before = blocks.at(-1);
+      if (added && before?.popular && before.section === section) before.added = true;
+      else blocks.push({ id, section, popular, added });
+    }
+    return blocks;
+  }
+
+  /** Nothing jumps down once this is true. */
+  get ready(): boolean {
+    return this.loaded && (this.continueLoaded || !this.shows("continue"));
+  }
+
+  /** In the place of the channels, when there are none yet. */
+  get hintAfter(): HomeRow | undefined {
+    if (!this.shows("favorites") || !this.shows("recent") || this.favorites.length > 0 || this.recent.length > 0) return undefined;
+    return getHomeRows(this.memory.Settings).find((x) => x.id === "favorites" || x.id === "recent")?.id;
   }
 
   /** Whatever comes of it, it isn't asked again. */

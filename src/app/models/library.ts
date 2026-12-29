@@ -2,6 +2,8 @@ import { Channel } from "./channel";
 
 /** Matches `Category` in src-tauri/src/library.rs */
 export interface Category {
+  /** Only known when it was opened from the hidden ones. */
+  hidden?: boolean;
   id: number;
   name: string;
   count: number;
@@ -22,12 +24,20 @@ export interface Rating {
   from_imdb: boolean;
 }
 
+/** Matches `Age` in src-tauri/src/age.rs */
+export interface Age {
+  /** Such as "15" or "PG-13". */
+  label: string;
+  country?: "UK" | "US";
+}
+
 export interface Details {
   title: string;
   year?: string;
   description?: string;
   rating?: string;
   rating_from_imdb: boolean;
+  age?: Age;
   minutes?: number;
   genres: string[];
   cast: string[];
@@ -73,11 +83,20 @@ export interface Schedule {
 export interface GuideInfo {
   /** How many get it from the provider. */
   own: number;
-  /** And from the guide that was added. */
+  /** And from the guides that were added. */
   added: number;
   total: number;
-  address?: string;
-  updated?: number;
+  guides: AddedGuide[];
+}
+
+export interface AddedGuide {
+  key: number;
+  name: string;
+  address: string;
+  /** How many channels of the playlist get their guide from it. */
+  used: number;
+  /** How many channels are in it. */
+  channels: number;
 }
 
 export interface TimelineRow {

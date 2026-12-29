@@ -38,3 +38,5 @@
     <button class="btn btn-sm btn-secondary" (click)="player.setMini(false)">Cancel</button>
   </div>
 </div>
+<app-reminder-menu></app-reminder-menu>
+<app-tour *ngIf="tour.step && !tour.paused"></app-tour>

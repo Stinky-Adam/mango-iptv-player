@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { Subject } from "rxjs";
 import { PlayerService } from "./embedded-player/player.service";
 import { SavedService } from "./saved/saved.service";
+import { TourService } from "./tour/tour.service";
 import { UpdateService } from "./update.service";
 
 /** The same names as in `TRAY_MENU` in src-tauri/src/lib.rs, and in src-tauri/src/mac/menu.rs. "open" and "quit" never get here. */
@@ -40,6 +41,7 @@ export class TrayService {
     private router: Router,
     private saved: SavedService,
     private update: UpdateService,
+    private tour: TourService,
     zone: NgZone,
   ) {
     listen<TrayChoice>("tray", ({ payload }) => zone.run(() => this.choose(payload)));
@@ -55,6 +57,7 @@ export class TrayService {
   private async choose(choice: TrayChoice) {
     // Something has to be finished or answered first.
     if (this.router.url.startsWith("/setup") || this.modal.hasOpenModals()) return;
+    this.tour.stop();
     if (choice === "recordings" || choice === "downloads") {
       this.saved.open(choice);
       return;

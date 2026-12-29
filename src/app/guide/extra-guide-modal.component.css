@@ -57,6 +57,42 @@ small {
   color: #ff9d94;
 }
 
-.remove {
-  margin-right: auto;
+.guide {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 9px;
+  background: var(--raised-hover);
+}
+
+.guide > app-icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.guide span {
+  flex: 1;
+  min-width: 0;
+}
+
+.guide strong {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide small {
+  margin-top: 0;
+}
+
+.guide .btn {
+  flex-shrink: 0;
+}
+
+.guide + label {
+  margin-top: 1.1rem;
 }

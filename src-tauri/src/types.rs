@@ -6,10 +6,12 @@ use std::{
 };
 
 use indexmap::IndexMap;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use tokio_util::sync::CancellationToken;
 
-#[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
+/// The page gets the name and picture that the user chose, see edits.rs. In here it always has the playlist's name.
+#[derive(Clone, PartialEq, Debug, Default, Deserialize, Serialize)]
+#[serde(remote = "Self")]
 pub struct Channel {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<i64>,
@@ -34,6 +36,44 @@ pub struct Channel {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub episode_num: Option<i64>,
     pub hidden: Option<bool>,
+}
+
+/// A channel as the page knows it.
+#[derive(Deserialize, Serialize)]
+struct ShownChannel {
+    #[serde(flatten, with = "Channel")]
+    channel: Channel,
+    /// The playlist's, when the user chose another one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    real_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    edited: Option<bool>,
+    /// The picture is the one that the user chose.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    own_image: Option<bool>,
+}
+
+impl Serialize for Channel {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let Some(edit) = crate::edits::get(self) else {
+            return Channel::serialize(self, serializer);
+        };
+        let mut channel = self.clone();
+        let real_name = edit.name.map(|name| std::mem::replace(&mut channel.name, name));
+        let own_image = edit.image.is_some().then_some(true);
+        channel.image = edit.image.or(channel.image);
+        ShownChannel { channel, real_name, edited: Some(true), own_image }.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Channel {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let ShownChannel { mut channel, real_name, .. } = ShownChannel::deserialize(deserializer)?;
+        if let Some(name) = real_name {
+            channel.name = name;
+        }
+        Ok(channel)
+    }
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize, Default)]
@@ -122,6 +162,8 @@ pub struct Settings {
     pub pip_on_minimise: Option<bool>,
     /// The rows that are turned off on the home page, with commas in between.
     pub home_hidden: Option<String>,
+    /// All of its rows in the order that was chosen, with commas in between. Empty is the normal order.
+    pub home_order: Option<String>,
     /// Which competitions the Football Centre shows, see `is_shown` in sports/mod.rs.
     pub sports_hidden: Option<String>,
     /// The owner's own teams, as JSON.
@@ -142,6 +184,9 @@ pub struct Filters {
     pub use_keywords: bool,
     pub sort: u8,
     pub season: Option<i64>,
+    /// Also the hidden ones, for the list of categories.
+    #[serde(default)]
+    pub with_hidden: bool,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize, Default)]
@@ -205,6 +250,9 @@ pub struct EPGNotify {
     pub title: String,
     pub start_timestamp: i64,
     pub channel_name: String,
+    /// When to tell: this many minutes before the start.
+    #[serde(default)]
+    pub minutes_before: i64,
 }
 
 #[derive(Debug, Default)]
@@ -230,6 +278,9 @@ pub struct ChannelPreserve {
     pub favorite: bool,
     pub last_watched: Option<usize>,
     pub hidden: Option<bool>,
+    /// What a category is hidden for, as in `groups.hidden`. Older files don't have it.
+    #[serde(default)]
+    pub hidden_kinds: Option<i64>,
     #[serde(default)]
     pub is_group: bool,
     /// These tell channels with the same name apart. Older files don't have them. Not the address,

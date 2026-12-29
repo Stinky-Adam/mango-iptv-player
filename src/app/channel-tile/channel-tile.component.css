@@ -48,6 +48,17 @@
   gap: 0.5rem;
 }
 
+/* Only says so, and isn't a button */
+.edited {
+  flex-shrink: 0;
+  align-self: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .heading .name {
   flex: 1;
 }
@@ -257,6 +268,43 @@
   font-size: 0.82rem;
 }
 
+.group .name {
+  flex: 1;
+}
+
+.again {
+  flex-shrink: 0;
+  align-self: center;
+  margin: -0.4rem -0.3rem -0.4rem 0;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--box-hover);
+  font-size: 0.85rem;
+}
+
+.again:hover {
+  color: var(--on-accent);
+  background: var(--button);
+}
+
+.shown {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--accent);
+}
+
+.gone .name,
+.gone .shown {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.gone .name {
+  text-decoration: line-through;
+}
+
 /* Over the picture */
 
 .starred {
@@ -288,7 +336,7 @@
 
 .catch-up:hover {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 .catch-up.refused:not(:hover) {
@@ -351,5 +399,5 @@
 
 .actions button:hover {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }

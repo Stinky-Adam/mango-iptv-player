@@ -30,6 +30,8 @@ const WINDOW: &str = "main";
 const ENDED: &str = "Nothing is playing";
 const STATE_EVENT: &str = "embedded-video-state";
 const POLL: Duration = Duration::from_millis(250);
+/// Until there is a picture.
+const POLL_OPENING: Duration = Duration::from_millis(50);
 /// mpv reports "idle" for a moment before it starts opening a stream.
 const IDLE_POLLS_BEFORE_END: u32 = 4;
 /// What "hwdec=auto" becomes. With mpv 0.42, d3d11va drops half the frames of 4K channels on
@@ -51,10 +53,18 @@ const SEEK_MARGIN: f64 = 1.0;
 /// Providers begin with about half a minute of stored video. This much of it is kept when starting
 /// close to live: enough for the 8 to 14 seconds between two bursts.
 const CLOSE_TO_LIVE_SECS: f64 = 15.0;
+/// On a slow line, or with 4K, part of the stored video only arrives while it already plays. It's all in once this long goes by with
+/// hardly more than what was broadcast meanwhile.
+const STORED_IS_IN_AFTER: Duration = Duration::from_secs(2);
+const HARDLY_MORE: f64 = 1.5;
+/// By then, it's too slow for that.
+const WAIT_FOR_REST: Duration = Duration::from_secs(20);
+/// Nothing new for this long while opening means that it's all in.
+const STORED_PAUSE: Duration = Duration::from_millis(200);
 /// Skipping less isn't worth the jump.
 const MIN_START_SKIP_SECS: f64 = 4.0;
-/// How long to wait for the stored video once there is a picture.
-const WAIT_FOR_STORED: Duration = Duration::from_millis(1500);
+/// How long to wait for the stored video at most, once there is a picture. What comes later is skipped then.
+const WAIT_FOR_STORED: Duration = Duration::from_millis(800);
 /// Live streams retry forever, so a broken one would otherwise never report a problem.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(30);
 /// Normally it takes 1 to 3 seconds before something arrives. After this, the VPN may be the reason.
@@ -99,6 +109,13 @@ pub(crate) struct Active {
     pub(crate) channel: Channel,
     /// How often the stream was opened again.
     pub(crate) opened: AtomicU32,
+    /// The viewer skipped since then, so where to play is up to them.
+    skipped: AtomicBool,
+    #[cfg(debug_assertions)]
+    asked: Instant,
+    /// Whether these were printed: what is in it, and that there is a picture.
+    #[cfg(debug_assertions)]
+    told: [AtomicBool; 2],
 }
 
 impl Active {
@@ -248,7 +265,7 @@ impl Recording {
         }
         self.listed = self.part;
         let image = channel.image.as_deref();
-        if let Err(e) = crate::saved::add_recording(&file, &channel.name, false, image) {
+        if let Err(e) = crate::saved::add_recording(&file, &crate::edits::get_name(channel), false, image) {
             log::log(format!("Failed to put a recording on the list: {e:?}"));
         }
         _ = player.app.emit(crate::downloads::CHANGED_EVENT, ());
@@ -725,6 +742,7 @@ pub async fn record(
 /// Movies that the server can jump around in skip freely.
 pub async fn skip(app: AppHandle, session: u32, seconds: f64, live: bool) -> Result<()> {
     let active = find(session)?;
+    active.skipped.store(true, Ordering::Relaxed);
     with_player(app, session, move |player| {
         if !live && is_fully_seekable(player) {
             return seek(player, seconds, "relative+exact");
@@ -748,6 +766,17 @@ struct Opening {
     held: bool,
     since: Option<Instant>,
     received: f64,
+    /// When something last arrived.
+    grew: Instant,
+    /// Set once it plays: since when it does, and how much had arrived at the last look.
+    rest: Option<Rest>,
+}
+
+#[derive(Clone, Copy)]
+struct Rest {
+    since: Instant,
+    looked: Instant,
+    received: f64,
 }
 
 impl Opening {
@@ -756,6 +785,8 @@ impl Opening {
             held,
             since: None,
             received: f64::INFINITY,
+            grew: Instant::now(),
+            rest: None,
         }
     }
 
@@ -765,12 +796,20 @@ impl Opening {
         if lock(&active.recording).is_some() {
             return self.finish(player);
         }
+        if let Some(rest) = self.rest {
+            return self.skip_rest(player, active, rest);
+        }
         let waited = self.since.get_or_insert_with(Instant::now).elapsed();
         let Some((position, range)) = get_buffer(player) else {
-            return if waited > WAIT_FOR_STORED { self.finish(player) } else { Some(self) };
+            return if waited > WAIT_FOR_STORED { self.begin(player, active, None) } else { Some(self) };
         };
-        let still_coming = range.end > self.received + 0.5 || self.received.is_infinite();
-        self.received = range.end;
+        if self.received.is_infinite() || range.end > self.received + 0.1 {
+            self.received = range.end;
+            self.grew = Instant::now();
+        }
+        let still_coming = self.grew.elapsed() < STORED_PAUSE;
+        #[cfg(debug_assertions)]
+        print_timing(active, &format!("has {:.1} s stored, at {position:.1}", range.end - range.start));
         let target = range.end - CLOSE_TO_LIVE_SECS;
         if target - position >= MIN_START_SKIP_SECS {
             // Out of the buffer or not possible: then it starts where it is.
@@ -781,9 +820,47 @@ impl Opening {
         }
         let enough = target >= position - 1.0;
         if waited > WAIT_FOR_STORED || (enough && !still_coming) {
-            return self.finish(player);
+            return self.begin(player, active, Some(range.end));
         }
         Some(self)
+    }
+
+    /// Plays from here. Whatever else is stored is skipped once it's all in.
+    fn begin(mut self, player: &Player, #[cfg_attr(not(debug_assertions), allow(unused))] active: &Active, received: Option<f64>) -> Option<Self> {
+        self.finish(player);
+        #[cfg(debug_assertions)]
+        print_timing(active, "plays");
+        #[cfg(debug_assertions)]
+        println!("[embedded timing] {:.1} s stored ahead", received.unwrap_or(f64::NAN) - player.number("time-pos").unwrap_or(f64::NAN));
+        self.held = false;
+        let now = Instant::now();
+        self.rest = Some(Rest { since: now, looked: now, received: received.unwrap_or(f64::NEG_INFINITY) });
+        Some(self)
+    }
+
+    fn skip_rest(mut self, player: &Player, active: &Active, rest: Rest) -> Option<Self> {
+        if active.skipped.load(Ordering::Relaxed) || speaker::is_casting(active.session) || player.flag("pause") == Some(true) {
+            return None;
+        }
+        let looked = rest.looked.elapsed();
+        if looked < STORED_IS_IN_AFTER {
+            return Some(self);
+        }
+        let Some((position, range)) = get_buffer(player) else {
+            return (rest.since.elapsed() < WAIT_FOR_REST).then_some(self);
+        };
+        if range.end - rest.received > looked.as_secs_f64() * HARDLY_MORE && rest.since.elapsed() < WAIT_FOR_REST {
+            self.rest = Some(Rest { looked: Instant::now(), received: range.end, ..rest });
+            return Some(self);
+        }
+        let target = range.end - CLOSE_TO_LIVE_SECS;
+        if target - position >= MIN_START_SKIP_SECS {
+            #[cfg(debug_assertions)]
+            println!("[embedded timing] skips {:.1} s that came later", target - position);
+            // Not possible: then it goes on from where it is.
+            _ = seek(player, target, "absolute+exact");
+        }
+        None
     }
 
     fn finish(self, player: &Player) -> Option<Self> {
@@ -868,6 +945,11 @@ pub async fn play(
             recording: StdMutex::new(None),
             channel: channel.clone(),
             opened: AtomicU32::new(0),
+            skipped: AtomicBool::new(false),
+            #[cfg(debug_assertions)]
+            asked: Instant::now(),
+            #[cfg(debug_assertions)]
+            told: Default::default(),
         });
         let alone = kept.is_empty();
         all.push(active.clone());
@@ -880,7 +962,7 @@ pub async fn play(
     }
     let _turn = TURNS[active.slot].lock().await;
     #[cfg(debug_assertions)]
-    println!("[embedded timing] {} may start", active.session);
+    print_timing(&active, "may start");
     let result = if active.token.is_cancelled() {
         Ok(())
     } else {
@@ -1034,6 +1116,8 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
     let stream = Arc::new(stream);
     let (player_clone, stream_clone) = (player.clone(), stream.clone());
     tauri::async_runtime::spawn_blocking(move || start(&player_clone, &stream_clone)).await??;
+    #[cfg(debug_assertions)]
+    print_timing(active, "asked for the stream");
 
     let mut started = Instant::now();
     let mut checked_vpn = false;
@@ -1064,17 +1148,29 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
                 // One that didn't start yet still has to.
                 let held = opening.is_some_and(|x| x.held);
                 opening = stream.start_close_to_live.then(|| Opening::new(held));
+                active.skipped.store(false, Ordering::Relaxed);
                 let (player, active, stream) = (player.clone(), active.clone(), stream.clone());
                 tauri::async_runtime::spawn_blocking(move || reroute(&player, &active, &stream)).await??;
                 continue;
             }
-            _ = tokio::time::sleep(POLL) => {}
+            _ = tokio::time::sleep(if ready && last_state.is_some() { POLL } else { POLL_OPENING }) => {}
         }
         let (player_clone, active_clone, live) = (player.clone(), active.clone(), stream.live);
         let snapshot = tauri::async_runtime::spawn_blocking(move || {
             keep_recording(&player_clone, &active_clone);
             let mut snapshot = get_snapshot(&player_clone, &active_clone, live, ready)?;
             let has_picture = snapshot.playing && snapshot.state.ready;
+            #[cfg(debug_assertions)]
+            if !snapshot.state.tracks.is_empty() && !active_clone.told[0].swap(true, Ordering::Relaxed) {
+                print_timing(&active_clone, "knows what is in it");
+            }
+            #[cfg(debug_assertions)]
+            if has_picture && !active_clone.told[1].swap(true, Ordering::Relaxed) {
+                print_timing(&active_clone, "has a picture");
+                if let Some((position, range)) = get_buffer(&player_clone) {
+                    println!("[embedded timing] stored {:.1} s, at {:.1}", range.end - range.start, position - range.start);
+                }
+            }
             let still_opening = match opening {
                 Some(opening) if has_picture => opening.skip(&player_clone, &active_clone),
                 other => other,
@@ -1156,6 +1252,7 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
                 idle_polls = 0;
                 // The viewer may have paused it, so that is left alone here.
                 opening = stream.start_close_to_live.then(|| Opening::new(false));
+                active.skipped.store(false, Ordering::Relaxed);
                 let (player_clone, active_clone) = (player.clone(), active.clone());
                 let stream_clone = stream.clone();
                 tauri::async_runtime::spawn_blocking(move || {
@@ -1173,6 +1270,12 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
             }
         }
     }
+}
+
+/// Since the click.
+#[cfg(debug_assertions)]
+fn print_timing(active: &Active, what: &str) {
+    println!("[embedded timing] {} {what} after {} ms", active.session, active.asked.elapsed().as_millis());
 }
 
 /// How mpv shows subtitles normally.
@@ -1251,6 +1354,11 @@ fn start(player: &Player, stream: &Stream) -> Result<()> {
         if result.is_err() {
             log::log(format!("Embedded player ignored mpv option '{name}'"));
         }
+    }
+    // To try something without building again: "name=value;name=value"
+    #[cfg(debug_assertions)]
+    for (name, value) in std::env::var("MANGOIPTV_MPV").iter().flat_map(|x| x.split(';')).filter_map(|x| x.split_once('=')) {
+        println!("[embedded timing] {name} is {:?}", player.set(name, value).map(|_| value));
     }
     for setting in &stream.initial {
         setting.apply(player)?;

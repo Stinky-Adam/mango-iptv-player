@@ -174,8 +174,16 @@
       </select>
     </label>
     <div class="setting">
-      <span data-words="unhide show again bring back invisible">Hidden<small>The channels, movies and series you've hidden, to show them again</small></span>
+      <span data-words="unhide show again bring back invisible category categories">Hidden<small>The channels, movies, series and categories you've hidden, to show them again</small></span>
       <button class="btn btn-secondary" (click)="showHidden()">Show</button>
+    </div>
+    <div class="setting">
+      <span data-words="edit info rename name logo icon cover title epg guide restore default original reset changed">Edited by you<small>The channels, movies and series you changed with "Edit info", to change them again or restore them</small></span>
+      <button class="btn btn-secondary" (click)="showEdited()">Show</button>
+    </div>
+    <div class="setting">
+      <span data-words="tutorial guide help how introduction explain learn start again">Welcome tour<small>A short look around the app: what is where, in six steps</small></span>
+      <button class="btn btn-secondary" (click)="replayTour()">Replay</button>
     </div>
     <label class="setting">
       <span data-words="tray background minimise quit exit close notification">Keep running when closed<small>The app stays by the clock, so reminders and scheduled recordings still work. Reopen the app after changing this</small></span>
@@ -199,7 +207,7 @@
         (change)="settings.first_name = nameBox.value.trim(); updateSettings()"
       />
     </label>
-    @for (row of homeRows; track row.id) {
+    @for (row of getHomeRows(settings); track row.id) {
       <label class="setting">
         <span [attr.data-words]="row.id">{{ row.name }}<small>{{ row.about }}</small></span>
         <span class="form-switch">

@@ -113,7 +113,8 @@
           [class.on]="reminders.has(channel, programme)"
           [disabled]="!reminders.possible"
           [title]="reminders.getHint(channel, programme)"
-          (click)="$event.stopPropagation(); reminders.toggle(channel, programme)"
+          aria-haspopup="menu"
+          (click)="reminders.ask($event, channel, programme)"
         >
           <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>
         </button>

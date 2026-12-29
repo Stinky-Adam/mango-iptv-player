@@ -59,7 +59,7 @@
 
 .status.on {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 .status.over {

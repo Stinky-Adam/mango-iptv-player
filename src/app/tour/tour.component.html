@@ -1,0 +1,15 @@
+<div class="light" #light></div>
+<div class="card" #card role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+  <small aria-hidden="true">{{ tour.index! + 1 }} of {{ steps.length }}</small>
+  <h4 id="tour-title">{{ tour.step!.title }}</h4>
+  <p id="tour-text">{{ tour.step!.text }}</p>
+  <div class="buttons">
+    @if (!isLast) {
+      <button class="skip" title="Skip the tour (Esc)" (click)="tour.finish()">Skip tour</button>
+    }
+    @if (tour.index) {
+      <button class="btn btn-secondary" (click)="tour.back()">Back</button>
+    }
+    <button class="btn btn-primary" #nextButton (click)="tour.next()">{{ isLast ? "Done" : "Next" }}</button>
+  </div>
+</div>

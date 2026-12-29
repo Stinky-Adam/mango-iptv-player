@@ -66,7 +66,7 @@ const PROBLEMS = ON_MAC ? MAC_PROBLEMS : WINDOWS_PROBLEMS;
     .listening,
     .listening:hover {
       color: var(--on-accent);
-      background: var(--accent);
+      background: var(--button);
       box-shadow: 0 0 0 calc(2px + var(--level) * 5px) color-mix(in srgb, var(--accent) 38%, transparent);
     }
   `,

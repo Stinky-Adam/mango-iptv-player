@@ -36,6 +36,18 @@ export class ProgressService {
     );
   }
 
+  /** So it starts from the beginning. Of a show, that is every episode. */
+  async reset(channel: Channel) {
+    const ids = await invoke<number[]>("reset_progress", { channel });
+    ids.forEach((id) => this.known.delete(id));
+    this.changed.next();
+  }
+
+  /** Whether anything of a show was watched. */
+  async isStarted(show: Channel): Promise<boolean> {
+    return invoke<boolean>("is_show_started", { show }).catch(() => false);
+  }
+
   /** Call with everything that shows it. */
   async load(channels: Channel[]) {
     const wanted = channels.filter((x) => x.media_type === MediaType.movie && x.id !== undefined);

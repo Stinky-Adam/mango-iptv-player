@@ -203,7 +203,7 @@
 
 .channels button:hover {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 .channels img {

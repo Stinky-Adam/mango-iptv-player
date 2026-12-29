@@ -205,7 +205,7 @@ dd {
 .seasons .current,
 .seasons .current:hover {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
   font-weight: 600;
 }
 
