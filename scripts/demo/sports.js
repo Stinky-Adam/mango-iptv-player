@@ -1,5 +1,5 @@
 // Made-up football for the pictures of the Football Centre: run this in the page of a development build, on Home.
-(() => {
+(async () => {
   const shapes = ["M10 8h80v44c0 24-20 36-40 42C30 88 10 76 10 52z", "M50 5l40 14v32c0 22-18 36-40 44C28 87 10 73 10 51V19z", "M50 6a44 44 0 1 0 .1 0z"];
   const badge = (letters, main, second, shape, stripes) =>
     "data:image/svg+xml," +
@@ -18,8 +18,12 @@
     team("8", "Marlow Vale", "Marlow", "MV", "#8c1f52", "#efb0c8", 1, false, "WDWLL"),
     team("9", "Oakhaven", "Oakhaven", "O", "#c9a227", "#5a4510", 2, false, "LLDWD"),
     team("10", "Port Ellery", "Port Ellery", "PE", "#167a86", "#0a3d44", 0, false, "DWWLW"),
+    team("11", "Thornby Wanderers", "Thornby", "TW", "#e8e2da", "#1f7a4d", 2, false, "WDLWW"),
+    team("12", "Windle Harriers", "Windle", "WH", "#5b2333", "#d9772c", 0, true, "LWWDD"),
   ];
   const { sports } = ng.getComponent(document.querySelector("app-sports-button"));
+  // The real fixtures would otherwise come in later, and take the place of these.
+  while (sports.loading) await new Promise((done) => setTimeout(done, 200));
   const channels = [...document.querySelectorAll("app-channel-tile")].map((x) => ng.getComponent(x).channel);
   // Home doesn't show this one.
   const first = channels.find((x) => x.name === "Arena Sport 1");
@@ -44,13 +48,14 @@
     match("eng.1", now - 26 * 60, 5, 6, "Salt Lane", ["Arena 4K"], { state: "playing", status: "26'" }, [0, 0]),
     match("eng.1", soon, 4, 9, "The Keep", ["Arena Sport 1"]),
     match("eng.1", soon, 7, 8, "Vale Stadium", ["Arena Sport 2"]),
+    match("eng.1", soon, 10, 11, "Thornby Park", ["Arena 4K"]),
     match("eng.1", at(1, 15, 0), 3, 5, "Clock Lane", ["Arena Sport 2"]),
     match("eng.1", at(1, 17, 30), 6, 4, "Fenwood Park", ["Arena Sport 1", "Arena 4K"]),
     match("eng.1", at(1, 20, 0), 0, 2, "Harbour Ground", ["Arena 4K"]),
   ];
   const logo = badge("P", "#f59e3c", "#b3202c", 2, false);
   const competitions = [{ id: "eng.1", name: "Premier Division", country: "", area: "", logo, table: true, shown: true }];
-  sports.load = async () => {};
+  sports.load = sports.loadChannels = async () => {};
   Object.assign(sports, { competitions, matches, channels: found, until: now + 5 * 86400, updated: now, outdated: false, failed: false, loading: false, channelsLoaded: true });
   ng.applyChanges(ng.getComponent(document.querySelector("app-sports-button")));
 })();

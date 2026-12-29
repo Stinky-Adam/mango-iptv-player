@@ -49,6 +49,7 @@ No account and no ads: just your own playlist.
 | 🕐 **Catch-up** | Play a programme from the start, on channels where your provider offers that. |
 | ⏺️ **Recording and downloads** | Record live TV now or on a schedule, and download movies or whole seasons. |
 | ⚽ **Football Centre** | Fixtures, live scores and tables, and which of your own channels shows each match. |
+| ✏️ **Make it yours** | Your own channel names, logos and TV guides, and a Home page in the order you like. |
 | 🔲 **Multiview** | Two channels side by side, each with its own volume. |
 | 🎬 **4K and HDR** | Powered by mpv, one of the best video players there is. |
 | 🔒 **VPN only for this app** | Use the WireGuard or OpenVPN file of your own VPN provider. The rest of your computer stays as it is. |
@@ -58,7 +59,7 @@ No account and no ads: just your own playlist.
 
 <table>
   <tr>
-    <td colspan="2"><img src="screenshots/football-centre.jpg" alt="The Football Centre, with live scores and the channels of each match" /><br /><b>Football Centre.</b> Fixtures, live scores, tables and line-ups of 30 leagues and cups, with national teams too. Click a channel to watch the match, or record it.</td>
+    <td colspan="2"><img src="screenshots/football-centre.jpg" alt="The Football Centre, with live scores and the channels of each match" /><br /><b>Football Centre.</b> Fixtures, live scores, tables and line-ups of 30 leagues and cups, with national teams too. See where to watch each game, and click the channel to watch or record it.</td>
   </tr>
   <tr>
     <td width="50%"><img src="screenshots/player.jpg" alt="The player" /><br /><b>The player.</b> Pause, rewind, record and cast. The buttons fade away while you watch.</td>
@@ -69,8 +70,8 @@ No account and no ads: just your own playlist.
     <td><img src="screenshots/live-tv.jpg" alt="Live TV" /><br /><b>Live TV.</b> What's on now, how far along it is, and what's next.</td>
   </tr>
   <tr>
-    <td><img src="screenshots/movie.jpg" alt="The page of a movie" /><br /><b>Movies.</b> Artwork, ratings and cast, in the colours of the movie itself.</td>
-    <td><img src="screenshots/series.jpg" alt="The page of a series" /><br /><b>Series.</b> Continue exactly where you stopped.</td>
+    <td><img src="screenshots/movie.jpg" alt="The page of a movie" /><br /><b>Movies.</b> Artwork, ratings, age rating and cast, in the colours of the movie itself.</td>
+    <td><img src="screenshots/series.jpg" alt="The page of a series" /><br /><b>Series.</b> Continue exactly where you stopped, or reset your progress and start fresh.</td>
   </tr>
   <tr>
     <td><img src="screenshots/multiview.jpg" alt="Two channels next to each other" /><br /><b>Multiview.</b> Two channels at once, in any size you like.</td>
@@ -98,7 +99,15 @@ No account and no ads: just your own playlist.
 - One search for channels, movies, series, actors and what's in the TV guide. Click an actor to see what else they're in
 - Voice search: click the microphone and say what you want to watch
 - A Football Centre with your own leagues and favourite teams, and a button that hides the scores
-- Favourites in your own order, history, categories, reminders, and hiding what you never watch
+- Favourites in your own order, history and categories
+- Reminders when a programme starts, or 5, 15 or 30 minutes before
+- Age ratings on the pages of movies, when they're known
+
+**Making it yours**
+- Edit info: give a channel another name, logo or TV guide, or put the right details with a movie or series. Undo it whenever you like
+- A Home page with only the rows you want, in the order you want
+- Hide channels, movies and series you never watch, or whole categories at once
+- Reset the progress of a movie, an episode, a season or a whole series
 
 **Keeping it**
 - Record live TV while you watch, or choose a programme in the guide and have it recorded when it's on
@@ -110,7 +119,7 @@ No account and no ads: just your own playlist.
 - A built-in VPN connection that only this app uses, with the WireGuard or OpenVPN file of your own VPN provider.
   (YouTube videos and the football fixtures don't go through it.)
 - A backup of everything in one file, and a refresh button that shows what changed
-- A search box in the settings
+- A search box in the settings, and a welcome tour that shows you around
 
 ## Install it
 

@@ -11,7 +11,8 @@ Run these in this folder, with Node 22 or newer:
 4. `node provider.cjs` starts the provider. Add it in the app as Xtream Codes: `http://127.0.0.1:8123`, name and password
    `demo`.
 
-5. Run `sports.js` in the page, on Home, for made-up football. Otherwise the pictures have the badges of real clubs.
+5. Run `sports.js` in the page, on Home, for made-up football. It waits until the real fixtures are in.
+   Otherwise the pictures have the badges of real clubs.
 
 The video is a window of its own behind the page, so it isn't in a screenshot of the page and has to be put in afterwards.
 
