@@ -24,7 +24,7 @@ const rollingChanged = new Subject<string>();
     <div class="heading">
       <h2>
         @if (icon) {
-          <app-icon [name]="icon"></app-icon>
+          <app-icon [name]="icon" [class.gold]="icon === 'starred'"></app-icon>
         }
         {{ name }}
       </h2>

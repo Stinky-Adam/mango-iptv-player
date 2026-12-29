@@ -93,7 +93,7 @@ button {
 /* Always gold, also when another page is open */
 .favourites app-icon,
 .favourites.current app-icon {
-  color: #ffc83d;
+  color: var(--gold);
 }
 
 .categories .current::before {

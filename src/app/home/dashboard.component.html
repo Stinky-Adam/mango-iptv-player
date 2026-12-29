@@ -30,7 +30,7 @@
   </div>
 } @else if (loaded && (continueLoaded || !shows("continue"))) {
   @if (favorites.length > 0) {
-    <app-scroll-row name="Your favourite channels" icon="star" link="See all" (follow)="seeAll.emit(viewMode.Favorites)">
+    <app-scroll-row name="Your favourite channels" icon="starred" link="See all" (follow)="seeAll.emit(viewMode.Favorites)">
       @for (channel of favorites; track channel.id) {
         <app-channel-tile
           [channel]="channel"

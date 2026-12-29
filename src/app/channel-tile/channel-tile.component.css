@@ -263,7 +263,7 @@
   position: absolute;
   top: 0.55rem;
   left: 0.55rem;
-  color: var(--accent);
+  color: var(--gold);
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
 }
 

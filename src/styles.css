@@ -36,6 +36,8 @@
   --accent: #f5a13d;
   --accent-hover: #ffb35a;
   --on-accent: #23150a;
+  /* The star of favourites */
+  --gold: #ffc83d;
   --danger: #d9564b;
   --good: #63c08a;
   --recording: #ff5147;

@@ -23,6 +23,10 @@ h2 app-icon {
   color: var(--accent);
 }
 
+h2 .gold {
+  color: var(--gold);
+}
+
 .arrows {
   display: flex;
   flex-shrink: 0;
