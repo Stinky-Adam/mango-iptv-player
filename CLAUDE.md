@@ -326,6 +326,10 @@ Notes for the Mac:
 - 4K: on some older graphics cards, mpv 0.42's d3d11va drops
   half the frames of 4K channels there, so the player uses dxva2 (`HARDWARE_DECODING`). HDR10 and HLG are
   converted by gpu-next. `profile=fast` makes HDR visibly darker.
+- HDR on a normal screen: mpv takes the screen for a dim one (80 nits), so HDR gets brighter than broadcasters mean it. `target-peak=203` makes the same frame
+  about a quarter darker. Sky Sports UHD 1, UHD 2, TNT and F1 are PQ, Main Event UHD is HLG, and the setting changes both. The owner first found UHD 1 and 2 too
+  bright, but Main Event fine, and then chose to leave it (29 December 2026). If it comes back: only for PQ, and compare with the normal channel.
+- mpv's own `screenshot-to-file` with "window" doesn't show that brightness. Capture the app's window with `PrintWindow` (flag 2) instead.
 - Rewinding uses mpv's in-memory buffer: 768 MiB behind, 1 GiB ahead, and less on PCs with under 18 GB of memory
   (`get_buffers` in `embedded.rs`).
 - Development builds print `[embedded stats]` lines (dropped frames, fps) every 5 seconds.
