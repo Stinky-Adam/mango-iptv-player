@@ -17,7 +17,6 @@
     <div class="team" [class.behind]="!sports.hideScores && isBehind(match.home, match.away)">
       <app-badge [src]="match.home.badge" [name]="match.home.name"></app-badge>
       <strong [title]="match.home.name">{{ match.home.name }}</strong>
-      <app-form [form]="sports.hideScores && hasScore ? '' : match.home.form"></app-form>
     </div>
     <div class="middle">
       @if (hasScore && !sports.hideScores) {
@@ -35,24 +34,8 @@
     <div class="team" [class.behind]="!sports.hideScores && isBehind(match.away, match.home)">
       <app-badge [src]="match.away.badge" [name]="match.away.name"></app-badge>
       <strong [title]="match.away.name">{{ match.away.name }}</strong>
-      <app-form [form]="sports.hideScores && hasScore ? '' : match.away.form"></app-form>
     </div>
   </div>
-
-  @if (hasScore && !sports.hideScores && match.moments.length > 0) {
-    <div class="moments">
-      <div>
-        @for (text of getMoments(true); track text) {
-          <span>{{ text }}</span>
-        }
-      </div>
-      <div>
-        @for (text of getMoments(false); track text) {
-          <span>{{ text }}</span>
-        }
-      </div>
-    </div>
-  }
 
   @if (match.state !== "over") {
     <div class="watch">

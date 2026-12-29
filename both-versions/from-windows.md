@@ -59,6 +59,7 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W21, **merge**: "My teams" in the Football Centre is now "Select favourite teams", which opens a pop-up with only teams (`teams-modal.component`, new). With a
   team chosen it's "Favourite teams", which shows only their matches or all again, with a pencil to change them. "Edit" is now "Leagues", with only those.
 - W22, **merge**: "Where to watch the game" above the channels of a match in the Football Centre, and smaller boxes (`match-card.component`).
+- W23, **merge**: the boxes no longer show the last 5 results and the goalscorers. Those are in the pop-up of the match (`match-card.component`).
 
 ## Done here, from `from-mac.md`
 
