@@ -474,7 +474,8 @@ Notes for the Mac:
 - The first page is `start_section`: empty is Home, 255 (`LAST_PAGE`) is where it was left off. Favourites is `default_view`.
 - In tests, never send a key press to `document` itself: the shortcuts then stop until the page reloads. Use `document.body`, or real keys.
 - Auto-scroll of that row (`auto-roll.ts`) starts after 4 seconds without mouse or keyboard, and rests under the mouse, behind a video and out of view.
-  Scrolling only goes by whole pixels, so `.belt` is moved by the rest. The switch is `auto-scroll` in the page's storage, off at first. Home has
+  It stops at once when the mouse moves, and rests while another app is used: moving it takes about a quarter of a processor core, and
+  took more than a third with scrolling. So `.belt` is moved with a paused animation, 30 times a second, and it only becomes scrolling when it stops. The switch is `auto-scroll` in the page's storage, off at first. Home has
   its own, `auto-scroll-home`, on at first and shared by both rows.
 - Rotten Tomatoes scores: the owner only wants them if free, without a key or limit. Looked for in December 2026: there is no such source.
 - Films without a working cover get one from Cinemeta too (`findPoster` in `channel-tile.component`).

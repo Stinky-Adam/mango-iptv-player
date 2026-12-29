@@ -77,6 +77,9 @@ Each change gets the next number and one of these:
   is `scripts/github/release-1.2.1.md` (put the installer's SHA-256 where it says WINDOWS_SHA256). On GitHub there is a draft `v1.2.1` with
   `MangoIPTV.dmg` in it: add `MangoIPTV-setup.exe` to that one. It can only be published once both files are in it, or the download button for Windows leads
   nowhere.
+- M27, **merge**: the rows on Home that scroll by themselves (`auto-roll.ts`) made the computer work hard, also while another app was used. They now
+  stop at once when the mouse moves, rest while another app is used, and take about a third less while they move. Check on Windows: they start again after
+  4 seconds, turn at both ends, stop without a jump, and get their covers.
 
 ## Done here, from `from-windows.md`
 

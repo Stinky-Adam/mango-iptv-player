@@ -46,7 +46,7 @@ WINDOWS_SHA256
 and of `MangoIPTV.dmg`:
 
 ```
-439ee75387a5f959dc4e0c4cfc2429db9cd306e28eed098c28e2de089feb5716
+d8831a68e69b2aed66dcaf1bb5a277bdf0f3959781f1a8d55fb02e569f3a8947
 ```
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
