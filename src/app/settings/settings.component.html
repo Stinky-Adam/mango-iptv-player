@@ -115,7 +115,7 @@
       </span>
     </div>
     <div class="setting">
-      <span data-words="location path directory download offline">Where downloads are saved<small class="selectable">{{ settings.download_path || recordingFolder + "\\Downloads" }}</small></span>
+      <span data-words="location path directory download offline">Where downloads are saved<small class="selectable">{{ downloadFolder }}</small></span>
       <span class="buttons">
         <button (click)="openFolder(true)" class="btn btn-secondary">Open folder</button>
         <button (click)="selectFolder(true)" class="btn btn-secondary">Change</button>

@@ -193,6 +193,8 @@ Stages, with the owner's OK after each:
         VPN as its connection to the outside
   - [x] On GitHub, with version 1.1.0 (29 December 2026): `MangoIPTV.dmg` next to the Windows installer, and a download button in the README
   - [ ] It was never tried on another Mac, or on macOS 14 and 15
+- [ ] Mac version 1.2.0 (29 December 2026): W1 to W9 of Windows merged and tried, `MangoIPTV.dmg` made
+  - [ ] The owner still has to install it, and it isn't on GitHub yet
 
 Notes for the Mac:
 
@@ -206,6 +208,8 @@ Notes for the Mac:
 - To see it as a real app, also for screenshots: `npm run tauri build -- --debug --bundles app --no-sign`. It comes out in
   `src-tauri/target/debug/bundle/macos`. With test data: `open --env MANGOIPTV_TEST_DATA=demo "<the app>"`, and `scripts/demo/provider.cjs` for the
   made-up playlist (works with Node 20).
+- Only one copy of the app can be open, also with test data. To test while the owner's own is open, give the test build another name:
+  `--config '{"identifier":"com.mangoiptv.test","productName":"Mango Test"}'`. Its data still depends on `MANGOIPTV_TEST_DATA`.
 - The Mac's own versions of Windows files are in `src-tauri/src/mac/`, chosen in `lib.rs` and `vpn/mod.rs` with `path`. `tauri.macos.conf.json` leaves
   out the DLLs.
 - Video: `mac/mpv.rs` talks to libmpv directly (without the plugin), and `mac/video.rs` draws what it gives in an OpenGL layer behind the
@@ -326,6 +330,8 @@ Notes for the Mac:
   lists it is a column of its own, so it never covers channels. Never in Multiview.
 - Channel names keep "UHD" and "4K", which also give a label in the top right of the box (`names.ts`). They
   come from the name, not from the stream. The buttons on a box are in the top left.
+- `content-visibility` gives a box that is out of sight a guessed height. In a row that stretches the others, so there it's off
+  (`scroll-row.component.css`).
 - Boxes get their orange hover border inside the edge: outside it, `content-visibility` cuts it off.
 - The finished program is `MangoIPTV.exe` (`mainBinaryName`), so an installer never mistakes the installed Fred
   TV's `open_tv.exe` for this app. Development builds are still called `open_tv.exe`.

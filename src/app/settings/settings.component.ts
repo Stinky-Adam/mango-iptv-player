@@ -22,6 +22,8 @@ import { VpnService } from "../vpn/vpn.service";
 import { getPage } from "../utils";
 import { applyZoom, ZOOMS } from "../zoom";
 import { SORT_TYPES, SortType, getSortTypeText } from "../models/sortType";
+import { TrayService } from "../tray.service";
+import { ON_MAC } from "../platform";
 import { searchSettings } from "./search-settings";
 
 type StartPage = number | "home" | "last" | "favourites";
@@ -62,6 +64,7 @@ export class SettingsComponent {
     public vpn: VpnService,
     public update: UpdateService,
     private confirm: ConfirmService,
+    private tray: TrayService,
   ) { }
 
   _getSortTypeText(sortType: SortType) {
@@ -81,8 +84,7 @@ export class SettingsComponent {
   onKeyDown(event: KeyboardEvent) {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && !this.memory.ModalRef) {
       event.preventDefault();
-      this.searchBox.nativeElement.focus();
-      this.searchBox.nativeElement.select();
+      this.focusSearch();
       return;
     }
     if (
@@ -106,6 +108,13 @@ export class SettingsComponent {
     this.getSettings();
     this.getSources();
     this.getExpiries();
+    // A video that filled the window has to make room first.
+    this.subscriptions.push(this.tray.findAsked.subscribe(() => setTimeout(() => this.focusSearch())));
+  }
+
+  private focusSearch() {
+    this.searchBox.nativeElement.focus();
+    this.searchBox.nativeElement.select();
   }
 
   search(query: string) {
@@ -253,7 +262,11 @@ export class SettingsComponent {
   }
 
   get recordingFolder(): string {
-    return this.settings.recording_path || "Videos\\MangoIPTV";
+    return this.settings.recording_path || (ON_MAC ? "Movies/MangoIPTV" : "Videos\\MangoIPTV");
+  }
+
+  get downloadFolder(): string {
+    return this.settings.download_path || `${this.recordingFolder}${ON_MAC ? "/" : "\\"}Downloads`;
   }
 
   async openFolder(downloads: boolean) {

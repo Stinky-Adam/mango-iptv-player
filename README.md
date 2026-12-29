@@ -13,12 +13,11 @@
 
 <p align="center">
   <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
-  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.1.0/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
+  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
 </p>
 
 <p align="center">Free and open source · No ads, no account<br />
-  Windows 10 and 11 (64-bit) · Macs with an Apple chip (M1 or newer), macOS 14 or newer<br />
-  The Mac still has version 1.1. Version 1.2 is on its way</p>
+  Windows 10 and 11 (64-bit) · Macs with an Apple chip (M1 or newer), macOS 14 or newer</p>
 
 <p align="center">
   <img src="screenshots/home.jpg" alt="The Home page, with today's football, what you were watching and your favourite channels" />
@@ -106,7 +105,7 @@
 
 It needs a Mac with an Apple chip (M1 or newer: the Apple menu > **About This Mac** shows it after "Chip") and macOS 14 or newer.
 
-1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.1.0/MangoIPTV.dmg)
+1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg)
    and open the file.
 2. Drag **Mango IPTV Player** to **Applications**, and open it from there.
 3. Your Mac stops it, because this free app has no paid Apple certificate. Only do the next step if you downloaded it from this

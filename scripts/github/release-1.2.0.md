@@ -6,13 +6,16 @@ A tidier app: a calmer menu, a clearer TV guide, and settings you can search.
 settings stay. Windows may say it "protected your PC", because this free app has no paid certificate. Click **More info**, then
 **Run anyway**.
 
-**On a Mac:** version 1.2 for the Mac is still being made. Until it's here, use
-[version 1.1.0](https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.1.0/MangoIPTV.dmg).
+**On a Mac, to install or update:** quit the app, download `MangoIPTV.dmg` below, open it, and drag the app to Applications. If it asks,
+choose **Replace**: your playlists, favourites and settings stay. It needs an Apple chip (M1 or newer) and macOS 14 or newer. Each new
+version is stopped once, because this free app has no paid certificate. Click **Done**, then go to **System Settings** > **Privacy &
+Security**, scroll down, and click **Open Anyway**. If nothing happens after that, your Mac's question for your password is probably
+behind another window. With a VPN, your Mac may also ask twice whether the app can use its saved password.
 
 ## New
 
-- **Search your settings.** Type what you're looking for at the top of the settings, or press Ctrl + F. It also understands other words,
-  such as "language" or "storage".
+- **Search your settings.** Type what you're looking for at the top of the settings, or press Ctrl + F (Cmd + F on a Mac). It also
+  understands other words, such as "language" or "storage".
 - **More in the menu of the mango icon** next to the clock: Search, Shortcuts and Check for Updates.
 
 ## Better
@@ -24,13 +27,14 @@ settings stay. Windows may say it "protected your PC", because this free app has
 - **A tidier menu on the left.** The categories have their own box, Favourites is right under Series with a gold star, and the VPN is above
   Recordings and Downloads.
 - **History** is now a button at the top of Home, and what you've hidden is in the settings, under "Hidden".
-- **Questions such as "Delete this recording?"** are now part of the app, instead of a separate Windows box.
+- **Questions such as "Delete this recording?"** are now part of the app, instead of a separate box from your computer.
 
 ## Fixed
 
 - Choosing "Search" from a menu while a channel filled the window didn't put the cursor in the search box
 - In a very low window, some buttons in the menu on the left couldn't be reached
 - With a pop-up in front of a video, the space bar and Esc went to the video instead of the pop-up
+- On a Mac: the channels on the Home page sometimes had an empty strip at the bottom
 
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
@@ -38,6 +42,13 @@ settings stay. Windows may say it "protected your PC", because this free app has
 8d609ad4639056dafe1df5448631524e5976e67a6e9a5e1d302bc6085737f01f
 ```
 
+and of `MangoIPTV.dmg`:
+
+```
+e4252fc84d00eef725305806708d36fd70cbfbdde86a24b07ab644c27d0e542f
+```
+
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
 to Fred TV. The programs that come with it are listed in
-[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt).
+[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt) and, for the Mac,
+[THIRD-PARTY-MAC.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY-MAC.txt).

@@ -94,6 +94,11 @@ label input {
   min-width: 100%;
 }
 
+/* Otherwise the ones out of sight count with a guessed height (channel-tile.component.css), and stretch the whole row */
+.belt ::ng-deep app-channel-tile {
+  content-visibility: visible;
+}
+
 /* Nothing lights up under the mouse meanwhile */
 .dragging {
   cursor: grabbing;

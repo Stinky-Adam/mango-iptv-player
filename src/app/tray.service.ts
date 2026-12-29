@@ -20,6 +20,8 @@ export type TrayChoice =
   | "refresh"
   | "settings"
   | "search"
+  // Only in the menu at the top of a Mac's screen, which catches Cmd + F before the page does.
+  | "find"
   | "shortcuts"
   | "update";
 
@@ -28,6 +30,8 @@ export type TrayChoice =
 export class TrayService {
   /** There is something for the main page to do. */
   readonly asked = new Subject<void>();
+  /** Cmd + F on a Mac, in the settings: they have a search box of their own. */
+  readonly findAsked = new Subject<void>();
   private waiting?: TrayChoice;
 
   constructor(
@@ -56,6 +60,13 @@ export class TrayService {
       return;
     }
     if (choice !== "last" && this.player.sessions.length > 0) this.player.setMini(true);
+    if (choice === "find") {
+      if (this.router.url.startsWith("/settings")) {
+        this.findAsked.next();
+        return;
+      }
+      choice = "search";
+    }
     if (choice === "update") this.update.check();
     if (choice === "settings" || choice === "update") {
       this.router.navigateByUrl("settings");

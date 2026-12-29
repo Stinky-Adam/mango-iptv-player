@@ -19,8 +19,8 @@ Each change gets the next number and one of these:
   (`renew_vpn` in `embedded.rs`, `renew` in `vpn/mod.rs`). Not while something else plays or records.
 - M5, **merge**: switching the VPN while a channel was still opening left it paused (`held` in `run`, `embedded.rs`). Check on Windows: open a channel,
   switch the VPN on or off within a second or two, and it should start by itself.
-- M3, **make** (the owner said yes on 29 December 2026): "Search", "Keyboard shortcuts" and "Check for updates" in the menu of the icon next to the
-  clock, as in the Mac's menus. Add `search`, `shortcuts` and `update` to `TRAY_MENU` in `lib.rs`; the page already handles them (`tray.service.ts`).
+- M3, **make**: "Search", "Shortcuts" and "Check for Updates" in the menu of the icon next to the clock. The owner said yes on 29 December 2026, and
+  it's done: W1 in the list of Windows.
 - M6, **merge**: Picture in Picture on the Mac has code of its own. Of what both use, only `pip.html` (a font and round corners, for the Mac) and
   `canPip` in `player.service.ts` changed. Check on Windows: open it, move it, go back, and minimise the app.
 - M7, **merge**: the finished Mac app finds its own mpv, ffmpeg and yt-dlp (`get_bin`, `get_bundled_folder` and `use_bundled_programs` in `utils.rs`).
@@ -30,7 +30,19 @@ Each change gets the next number and one of these:
   the Mac's download button leads nowhere.
 - M9, **merge**: in the player's settings menu, the last choice of the sleep timer was cut off when the menu had a scroll bar
   (`player-options.component`). Check on Windows, in a window low enough for that scroll bar: the settings, subtitles and speaker menus.
+- M10, **merge**: Cmd + F in the settings goes to their own search box. The Mac's menu now sends "find" for it (`tray.service.ts`, `findAsked`),
+  which Windows never does. The folders in the settings come from `recordingFolder` and `downloadFolder` (`settings.component.ts`). Check on Windows:
+  Ctrl + F in the settings, and that both folders still look the same there.
+- M11, **merge**: the boxes in the rows of Home and its search were sometimes too high, with an empty strip below "Up Next", when there were more
+  channels than fit next to each other. Boxes out of sight counted with a guessed height (`scroll-row.component.css`). The owner saw it on the Mac, but
+  Windows has it too: its 1.2.0 doesn't have this fix yet.
 
 ## Done here, from `from-windows.md`
 
 Merged on 29 December 2026, up to add8f97. There was nothing to build for the Mac in it.
+
+Merged later that day, up to cf98cb3 (version 1.2.0), and tried on the Mac with the made-up playlist:
+
+- W1 to W9: all work. Also in the smallest window (760 x 520), with a question on top of a video, and with one on top of another pop-up: Esc and the
+  space bar go to the question. Only Cmd + F in the settings needed work (M10). Settings that only Windows has aren't found there.
+- W10: `MangoIPTV.dmg` with version 1.2.0 is made.

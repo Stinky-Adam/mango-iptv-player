@@ -77,7 +77,7 @@ pub fn build(app: &App) -> tauri::Result<()> {
         .paste()
         .select_all()
         .separator()
-        .item(&item(app, "search", "Search", "Cmd+F")?)
+        .item(&item(app, "find", "Search", "Cmd+F")?)
         .build()?;
     let view = SubmenuBuilder::new(app, "View").fullscreen().build()?;
     let window = SubmenuBuilder::new(app, "Window").minimize().maximize().build()?;
