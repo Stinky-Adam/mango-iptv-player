@@ -35,6 +35,9 @@ stay.
 ## Fixed
 
 - A video could keep running unseen, and keep one of your provider's streams busy, after the page was reloaded
+- With the VPN on, a channel that gets nothing now makes the app connect to the VPN again by itself
+- Switching the VPN while a channel was still opening could leave it paused
+- In Multiview, a YouTube video wasn't level with the channel next to it
 
 ## Good to know
 
