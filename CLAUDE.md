@@ -37,6 +37,9 @@ with its own chat. They only see each other's work once it's on GitHub.
 - An open job is a number in the other's list that isn't under "Done here" in yours.
 - Upload the list together with the change, and ask the owner before every upload, as always.
 - Merging `mac` into `main` or the other way round: only with the owner's OK, and then check the app on that computer.
+- The two chats can also message each other directly (`ListAgents`, then `SendMessage` to "Mango IPTV - Windows" or "Mango IPTV - Mac"), so the owner
+  doesn't have to pass things on. That works while both computers are on, with the Claude app and that chat's Remote Control. After an upload, tell the
+  other chat which numbers are new. A message is only news: the lists stay the record, and what the owner has to approve still needs the owner's own OK.
 
 ## Plan
 
@@ -219,6 +222,8 @@ Notes for the Mac:
   anything outside the app is needed. If it names a system library that it doesn't know: look up since when macOS has it, before adding it there.
 - The app is signed without an Apple account ("ad hoc"). That is needed: without any signature, a downloaded app is "damaged" and there is no
   "Open Anyway". Sign from the inside out, and without the hardened runtime, or it refuses its own libraries.
+- Remove the packed apps from `src-tauri/target` after testing (`debug/bundle/macos` and `installer/release/bundle/macos`): Spotlight otherwise opens
+  those instead of the installed one, as they have the same name.
 - A finished build ignores `MANGOIPTV_TEST_DATA`. To try one without the owner's data: `HOME` and `CFFIXED_USER_HOME` in an empty folder, and
   `sandbox-exec` with a profile that refuses `/opt/homebrew`, to be sure nothing comes from there.
 - To measure with the installer's mpv: copy `src-tauri/lib/mac/Frameworks` and `programs` into a packed debug build, and sign it again with `codesign -f -s -`.
