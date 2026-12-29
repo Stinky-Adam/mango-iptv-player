@@ -163,6 +163,9 @@ with its own chat. They only see each other's work once it's on GitHub.
       channel names got one, and of those that could be compared (243 and 158) none was wrong
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
+- [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
+      EPG view, and a faster Football Centre with national teams and favourite teams. A copy from before: `data\backup-before-1.2.1-again`
+
 ## Mac version (started 29 December 2026)
 
 - Made on the owner's Mac, in the branch `mac`. The Windows app stays as it is: Mac code goes behind `cfg(target_os = "macos")` or in files of its own.

@@ -63,6 +63,8 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W24, **merge**: national teams in the Football Centre: World Cup, Euros, Nations League, both European qualifiers and friendlies, and four more that are off at
   first. Their matches are shown 135 days ahead (`sports/mod.rs`), country names of TV guides are known (`sports/channels.rs`), and "National teams" are
   together in the pop-up with favourite teams. 136 tests pass.
+- W25, **make**: W18 to W24 are in the Windows installer of 1.2.1, which was replaced with the same number (29 December 2026). The Mac needs a new
+  `MangoIPTV.dmg` with them, also as 1.2.1. Then change its checksum in `scripts/github/release-1.2.1.md`, and take out there that they are only on Windows.
 
 ## Done here, from `from-mac.md`
 
