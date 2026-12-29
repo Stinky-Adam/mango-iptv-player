@@ -279,6 +279,9 @@ button {
 @media (max-width: 900px) {
   :host {
     padding-inline: 0.6rem;
+    /* In a low window not every button fits */
+    overflow-y: auto;
+    scrollbar-width: none;
   }
 
   .brand {

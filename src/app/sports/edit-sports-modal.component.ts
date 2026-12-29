@@ -12,7 +12,7 @@ interface TeamGroup {
   teams: FavoriteTeam[];
 }
 
-/** Which competitions the Sports Centre shows, and which teams are yours. It changes right behind it. */
+/** Which competitions the Football Centre shows, and which teams are yours. It changes right behind it. */
 @Component({
   selector: "app-edit-sports-modal",
   templateUrl: "./edit-sports-modal.component.html",

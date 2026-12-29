@@ -1,25 +1,44 @@
-<div class="page">
+<div class="page" #page>
   <header>
     <button class="round" title="Back (Esc)" (click)="goBack()"><app-icon name="back"></app-icon></button>
     <h1>Settings</h1>
+    <label class="search">
+      <app-icon name="search"></app-icon>
+      <input
+        #searchBox
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Search settings"
+        aria-label="Search settings"
+        (input)="search(searchBox.value)"
+      />
+      @if (query) {
+        <button title="Clear (Esc)" (click)="endSearch()"><app-icon name="close"></app-icon></button>
+      }
+    </label>
   </header>
+
+  @if (foundNothing) {
+    <p class="nothing">There is no setting for "{{ query }}". Try another word, such as sound, folder or playlist.</p>
+  }
 
   <h2>Watching</h2>
   <div class="box">
     <label class="setting">
-      <span>Play inside the app<small>Turn off to watch in a separate window instead</small></span>
+      <span data-words="external separate window mpv">Play inside the app<small>Turn off to watch in a separate window instead</small></span>
       <span class="form-switch">
         <input id="embedded-player" [(ngModel)]="settings.embedded_player" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Start in full screen<small>Videos fill your whole screen as soon as they open</small></span>
+      <span data-words="fullscreen">Start in full screen<small>Videos fill your whole screen as soon as they open</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.open_fullscreen" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Picture shape<small>What to do when the video doesn't fit your window exactly</small></span>
+      <span data-words="aspect ratio zoom crop black bars size">Picture shape<small>What to do when the video doesn't fit your window exactly</small></span>
       <select [(ngModel)]="settings.picture_shape" (ngModelChange)="updateSettings()" class="form-control">
         <option [ngValue]="'original'">Show all of it</option>
         <option [ngValue]="'fill'">Fill, but cut the edges</option>
@@ -27,7 +46,7 @@
       </select>
     </label>
     <label class="setting">
-      <span>Starting volume<small>How loud videos are when they open</small></span>
+      <span data-words="sound audio loud mute">Starting volume<small>How loud videos are when they open</small></span>
       <select [(ngModel)]="settings.start_volume" (ngModelChange)="updateSettings()" class="form-control">
         <option [ngValue]="null">Same as last time</option>
         @for (volume of volumes; track volume) {
@@ -36,7 +55,7 @@
       </select>
     </label>
     <label class="setting">
-      <span>Sound language<small>The language you'd like to hear, if there's a choice</small></span>
+      <span data-words="audio track dub">Sound language<small>The language you'd like to hear, if there's a choice</small></span>
       <select [(ngModel)]="settings.audio_language" (ngModelChange)="updateSettings()" class="form-control">
         <option [ngValue]="null">Automatic</option>
         @for (language of languages; track language.code) {
@@ -45,7 +64,7 @@
       </select>
     </label>
     <label class="setting">
-      <span>Subtitles<small>The language to show, if there's a choice</small></span>
+      <span data-words="captions cc">Subtitles<small>The language to show, if there's a choice</small></span>
       <select [(ngModel)]="settings.subtitle_language" (ngModelChange)="updateSettings()" class="form-control">
         <option [ngValue]="null">Automatic</option>
         <option [ngValue]="'no'">Off</option>
@@ -55,31 +74,31 @@
       </select>
     </label>
     <label class="setting">
-      <span>Skip intro and next episode<small>Shows a button during intros and credits. The times come from introdb.app, so not every show has them</small></span>
+      <span data-words="credits binge">Skip intro and next episode<small>Shows a button during intros and credits. The times come from introdb.app, so not every show has them</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.skip_buttons" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Picture in Picture when minimised<small>What you watch carries on in the corner of your screen, in front of other programs</small></span>
+      <span data-words="pip mini small window corner">Picture in Picture when minimised<small>What you watch carries on in the corner of your screen, in front of other programs</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.pip_on_minimise" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Use the graphics card<small>Makes video play smoother. Only turn off if the picture looks wrong</small></span>
+      <span data-words="gpu hardware decoding hwdec video stutter">Use the graphics card<small>Makes video play smoother. Only turn off if the picture looks wrong</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.enable_hwdec" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Start close to live<small>Channels open with less delay. Turn off if they keep freezing</small></span>
+      <span data-words="delay latency behind buffer">Start close to live<small>Channels open with less delay. Turn off if they keep freezing</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.start_close_to_live" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Load video ahead<small>Stops short internet problems from freezing the picture. Best left on</small></span>
+      <span data-words="buffer buffering cache freeze stutter">Load video ahead<small>Stops short internet problems from freezing the picture. Best left on</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.use_stream_caching" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
@@ -89,21 +108,21 @@
   <h2>Recordings and downloads</h2>
   <div class="box">
     <div class="setting">
-      <span>Where recordings are saved<small class="selectable">{{ recordingFolder }}</small></span>
+      <span data-words="location path directory record">Where recordings are saved<small class="selectable">{{ recordingFolder }}</small></span>
       <span class="buttons">
         <button (click)="openFolder(false)" class="btn btn-secondary">Open folder</button>
         <button (click)="selectFolder(false)" class="btn btn-secondary">Change</button>
       </span>
     </div>
     <div class="setting">
-      <span>Where downloads are saved<small class="selectable">{{ settings.download_path || recordingFolder + "\\Downloads" }}</small></span>
+      <span data-words="location path directory download offline">Where downloads are saved<small class="selectable">{{ settings.download_path || recordingFolder + "\\Downloads" }}</small></span>
       <span class="buttons">
         <button (click)="openFolder(true)" class="btn btn-secondary">Open folder</button>
         <button (click)="selectFolder(true)" class="btn btn-secondary">Change</button>
       </span>
     </div>
     <label class="setting">
-      <span>Always ask where to save recordings<small>Choose a folder each time, instead of using the one above</small></span>
+      <span data-words="location folder record">Always ask where to save recordings<small>Choose a folder each time, instead of using the one above</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.always_ask_save" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
@@ -113,7 +132,7 @@
   <h2>The app</h2>
   <div class="box">
     <label class="setting">
-      <span>First page<small>What you see when the app opens</small></span>
+      <span data-words="start startup home open launch">First page<small>What you see when the app opens</small></span>
       <select [(ngModel)]="startPage" class="form-control">
         <option [ngValue]="'home'">Home</option>
         @for (section of sections; track section.type) {
@@ -124,13 +143,13 @@
       </select>
     </label>
     <label class="setting">
-      <span>Carry on watching<small>Plays your last channel as soon as the app opens</small></span>
+      <span data-words="resume last channel autoplay startup continue">Carry on watching<small>Plays your last channel as soon as the app opens</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.resume_channel" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Refresh playlists<small>How often to look for new channels, movies and series</small></span>
+      <span data-words="update automatic reload new">Refresh playlists<small>How often to look for new channels, movies and series</small></span>
       <select [(ngModel)]="settings.refresh_hours" (ngModelChange)="updateSettings()" class="form-control">
         <option [ngValue]="null">Only when I ask</option>
         <option [ngValue]="0">When the app opens</option>
@@ -139,7 +158,7 @@
       </select>
     </label>
     <label class="setting">
-      <span>Sort by<small>The order of channels, movies and series</small></span>
+      <span data-words="alphabetical name newest">Sort by<small>The order of channels, movies and series</small></span>
       <select [(ngModel)]="settings.default_sort" (ngModelChange)="updateSettings()" class="form-control">
         @for (sort of sortTypes; track sort) {
           <option [ngValue]="sort">{{ _getSortTypeText(sort) }}</option>
@@ -147,15 +166,19 @@
       </select>
     </label>
     <label class="setting" #size>
-      <span>Size of everything<small>Makes text, buttons and pictures bigger or smaller</small></span>
+      <span data-words="zoom font text scale interface">Size of everything<small>Makes text, buttons and pictures bigger or smaller</small></span>
       <select [(ngModel)]="settings.zoom" (ngModelChange)="changeZoom(size)" class="form-control">
         @for (zoom of zooms; track zoom) {
           <option [ngValue]="zoom">{{ zoom }}%</option>
         }
       </select>
     </label>
+    <div class="setting">
+      <span data-words="unhide show again bring back invisible">Hidden<small>The channels, movies and series you've hidden, to show them again</small></span>
+      <button class="btn btn-secondary" (click)="showHidden()">Show</button>
+    </div>
     <label class="setting">
-      <span>Keep running when closed<small>The app stays by the clock, so reminders and scheduled recordings still work. Reopen the app after changing this</small></span>
+      <span data-words="tray background minimise quit exit close notification">Keep running when closed<small>The app stays by the clock, so reminders and scheduled recordings still work. Reopen the app after changing this</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.enable_tray_icon" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
@@ -165,7 +188,7 @@
   <h2>Homepage</h2>
   <div class="box">
     <label class="setting">
-      <span>Your first name<small>For the greeting. {{ 'It stays on this PC' | own }}</small></span>
+      <span data-words="greeting call me">Your first name<small>For the greeting. {{ 'It stays on this PC' | own }}</small></span>
       <input
         #nameBox
         class="form-control first-name"
@@ -178,7 +201,7 @@
     </label>
     @for (row of homeRows; track row.id) {
       <label class="setting">
-        <span>{{ row.name }}<small>{{ row.about }}</small></span>
+        <span [attr.data-words]="row.id">{{ row.name }}<small>{{ row.about }}</small></span>
         <span class="form-switch">
           <input
             #rowBox
@@ -192,7 +215,7 @@
     }
   </div>
 
-  <div class="heading">
+  <div class="heading" data-words="source login account provider iptv m3u xtream add edit remove delete">
     <h2>Playlists</h2>
     <button [disabled]="memory.Loading" (click)="refresher.ask()" class="btn btn-sm btn-secondary">
       <app-icon name="refresh"></app-icon>Refresh all
@@ -206,7 +229,7 @@
   <h2>VPN</h2>
   <div class="box">
     <div class="setting">
-      <span>VPN for Mango IPTV Player only<small>{{ vpn.state === "none" ? ("The rest of your PC keeps its normal internet connection" | own) : vpn.summary }}</small></span>
+      <span data-words="wireguard openvpn private ip address hide location">VPN for Mango IPTV Player only<small>{{ vpn.state === "none" ? ("The rest of your PC keeps its normal internet connection" | own) : vpn.summary }}</small></span>
       <button (click)="vpn.open()" class="btn btn-secondary">{{ vpn.state === "none" ? "Set up" : "Details" }}</button>
       @if (vpn.state !== "none") {
         <span class="form-switch">
@@ -227,7 +250,7 @@
   <h2>Backup</h2>
   <div class="box">
     <div class="setting">
-      <span>Save everything in one file<small>{{ 'Handy for a new PC' | own }}. It contains your login, so don't share it</small></span>
+      <span data-words="export import restore copy move">Save everything in one file<small>{{ 'Handy for a new PC' | own }}. It contains your login, so don't share it</small></span>
       <span class="buttons">
         <button [disabled]="memory.Loading" (click)="backup.restore()" class="btn btn-secondary">Put back</button>
         <button [disabled]="memory.Loading" (click)="backup.create()" class="btn btn-secondary">Save a backup</button>
@@ -238,17 +261,17 @@
   <h2>Advanced</h2>
   <div class="box">
     <label class="setting tall">
-      <span>Extra player options<small>For experts: options for mpv, the video player. Leave empty if you're not sure</small></span>
+      <span data-words="mpv arguments parameters command">Extra player options<small>For experts: options for mpv, the video player. Leave empty if you're not sure</small></span>
       <textarea #mpvParams id="mpvParams" rows="2" spellcheck="false" [(ngModel)]="settings.mpv_params" placeholder="--example=value" class="form-control"></textarea>
     </label>
     <label class="setting">
-      <span>Sharper picture<small>Needs a good graphics card. Turn off if videos stutter</small></span>
+      <span data-words="quality gpu video upscale">Sharper picture<small>Needs a good graphics card. Turn off if videos stutter</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.enable_gpu" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
     <label class="setting">
-      <span>Volume in the separate window<small>Only used if "Play inside the app" is off</small></span>
+      <span data-words="sound audio loud external">Volume in the separate window<small>Only used if "Play inside the app" is off</small></span>
       <span class="volume">
         <input
           type="range"
@@ -263,20 +286,20 @@
       </span>
     </label>
     <label class="setting windows-only">
-      <span>Re-stream port<small>Only change this if sharing a channel with "Re-stream" fails</small></span>
+      <span data-words="share network">Re-stream port<small>Only change this if sharing a channel with "Re-stream" fails</small></span>
       <input class="form-control number" type="number" [(ngModel)]="settings.restream_port" />
     </label>
     <div class="setting">
-      <span>Clear history<small>Forgets everything you've watched</small></span>
+      <span data-words="delete remove forget recently watched progress">Clear history<small>Forgets everything you've watched</small></span>
       <button [disabled]="memory.Loading" (click)="clearHistory()" class="btn btn-secondary">Clear</button>
     </div>
     <div class="setting">
-      <span>Delete everything<small>Removes your playlists, favourites and settings, to start again from nothing</small></span>
+      <span data-words="reset erase wipe remove start over factory">Delete everything<small>Removes your playlists, favourites and settings, to start again from nothing</small></span>
       <button class="btn btn-danger" [disabled]="memory.Loading" (click)="nuke()">Delete</button>
     </div>
   </div>
 
-  <footer>
+  <footer data-words="update upgrade about credits licence">
     @if (update.version) {
       <button class="link" (click)="update.download()">Download the new version, {{ update.version }}</button><br />
     } @else {

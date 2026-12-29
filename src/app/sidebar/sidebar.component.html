@@ -88,34 +88,6 @@
       <button class="hide" title="Hide this until the next version" (click)="update.hide()"><app-icon name="close"></app-icon></button>
     </div>
   }
-  <div class="pair">
-    @for (item of pages; track item.page) {
-      <button
-        class="item main"
-        [class.current]="saved.page === item.page"
-        [attr.aria-current]="saved.page === item.page ? 'page' : null"
-        [title]="item.name"
-        (click)="saved.open(item.page)"
-      >
-        <app-icon [name]="item.icon"></app-icon>
-        <span class="label">{{ item.name }}</span>
-      </button>
-    }
-  </div>
-  <div class="pair">
-    @for (item of views; track item.view) {
-      <button
-        class="item main"
-        [class.current]="isView(item.view)"
-        [attr.aria-current]="isView(item.view) ? 'page' : null"
-        [title]="item.name"
-        (click)="chooseView.emit(item.view)"
-      >
-        <app-icon [name]="item.icon"></app-icon>
-        <span class="label">{{ item.name }}</span>
-      </button>
-    }
-  </div>
   <div class="vpn {{ vpn.exposed ? 'failing' : vpn.state }}">
     <button class="item main" [title]="vpn.state === 'none' ? 'Set up a VPN for Mango IPTV Player only' : 'See how the VPN is doing'" (click)="vpn.open()">
       <app-icon name="shield"></app-icon>
@@ -133,6 +105,20 @@
           (change)="toggleVpn(vpnBox)"
         />
       </label>
+    }
+  </div>
+  <div class="pair">
+    @for (item of pages; track item.page) {
+      <button
+        class="item main"
+        [class.current]="saved.page === item.page"
+        [attr.aria-current]="saved.page === item.page ? 'page' : null"
+        [title]="item.name"
+        (click)="saved.open(item.page)"
+      >
+        <app-icon [name]="item.icon"></app-icon>
+        <span class="label">{{ item.name }}</span>
+      </button>
     }
   </div>
   <div class="pair">

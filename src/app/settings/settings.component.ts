@@ -21,6 +21,7 @@ import { VpnService } from "../vpn/vpn.service";
 import { getPage } from "../utils";
 import { applyZoom, ZOOMS } from "../zoom";
 import { SORT_TYPES, SortType, getSortTypeText } from "../models/sortType";
+import { searchSettings } from "./search-settings";
 
 type StartPage = number | "home" | "last" | "favourites";
 
@@ -42,7 +43,12 @@ export class SettingsComponent {
   sources: Source[] = [];
   expiries: Record<number, number> = {};
   sortTypes = SORT_TYPES;
+  /** What is typed in the search box. */
+  query = "";
+  foundNothing = false;
   @ViewChild("mpvParams") mpvParams!: ElementRef;
+  @ViewChild("page") page!: ElementRef<HTMLElement>;
+  @ViewChild("searchBox") searchBox!: ElementRef<HTMLInputElement>;
 
   constructor(
     private router: Router,
@@ -71,6 +77,12 @@ export class SettingsComponent {
 
   @HostListener("document:keydown", ["$event"])
   onKeyDown(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && !this.memory.ModalRef) {
+      event.preventDefault();
+      this.searchBox.nativeElement.focus();
+      this.searchBox.nativeElement.select();
+      return;
+    }
     if (
       event.key == "Escape" ||
       event.key == "BrowserBack" ||
@@ -78,6 +90,8 @@ export class SettingsComponent {
     ) {
       if (this.memory.ModalRef) {
         if (!this.memory.ModalRef.componentInstance.busy) this.memory.ModalRef.close("close");
+      } else if (event.key === "Escape" && this.query) {
+        this.endSearch();
       } else {
         this.goBack();
       }
@@ -90,6 +104,18 @@ export class SettingsComponent {
     this.getSettings();
     this.getSources();
     this.getExpiries();
+  }
+
+  search(query: string) {
+    this.query = query.trim();
+    this.foundNothing = !searchSettings(this.page.nativeElement, this.query);
+    getPage().scrollTop = 0;
+  }
+
+  endSearch() {
+    this.searchBox.nativeElement.value = "";
+    this.search("");
+    this.searchBox.nativeElement.focus();
   }
 
   private loaded = false;
@@ -128,6 +154,8 @@ export class SettingsComponent {
   getSources() {
     invoke("get_sources").then((x) => {
       this.sources = x as Source[];
+      // The new ones don't know yet that something is being searched.
+      if (this.query) setTimeout(() => (this.foundNothing = !searchSettings(this.page.nativeElement, this.query)));
       if (this.sources.length == 0) {
         this.memory.AddingAdditionalSource = false;
         this.nav.navigateByUrl("setup");
@@ -200,6 +228,11 @@ export class SettingsComponent {
   async goBack() {
     await this.updateSettings();
     this.router.navigateByUrl("");
+  }
+
+  async showHidden() {
+    await this.updateSettings();
+    this.router.navigateByUrl("", { state: { view: ViewMode.Hidden } });
   }
 
   async updateSettings() {

@@ -35,7 +35,7 @@
   <div class="list" [hidden]="details || saved.page || sports.shown">
     <header>
       <div class="heading">
-      @if (category || filters?.view_type === viewMode.Categories) {
+      @if (category || filters?.view_type === viewMode.Categories || isApart) {
         <button class="round" title="Back (Esc)" (click)="goBack()"><app-icon name="back"></app-icon></button>
       }
       <h1 [class.whole]="!category">{{ title }}</h1>
@@ -80,7 +80,11 @@
             </button>
           </div>
         }
-        @if (!atHome) {
+        @if (atHome) {
+          <button class="to-categories to-history" title="What you've watched (Ctrl + D)" (click)="show(viewMode.History)">
+            <app-icon name="history"></app-icon>History
+          </button>
+        } @else {
         <app-sort-button [sortTypes]="sortTypes" [current]="sort" (choose)="chooseSort($event)"></app-sort-button>
         <button class="round" title="More" [matMenuTriggerFor]="moreMenu"><app-icon name="more"></app-icon></button>
         <mat-menu #moreMenu="matMenu" xPosition="before">

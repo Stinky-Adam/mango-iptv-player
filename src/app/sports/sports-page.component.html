@@ -1,6 +1,6 @@
 <header>
   <button class="round" title="Back (Esc)" (click)="sports.close()"><app-icon name="back"></app-icon></button>
-  <h1>Sports Centre</h1>
+  <h1>Football Centre</h1>
   <div class="switch" role="tablist">
     @for (item of tabs; track item.id) {
       <button role="tab" [class.current]="tab === item.id" [attr.aria-selected]="tab === item.id" (click)="open(item.id)">{{ item.name }}</button>

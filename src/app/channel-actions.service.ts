@@ -114,7 +114,7 @@ export class ChannelActionsService {
       await invoke(group ? "hide_group" : "hide_channel", { id: channel.id, hidden });
       channel.hidden = hidden;
       this.toastr.success(
-        hidden ? `"${channel.name}" is now in Hidden` : `"${channel.name}" is back in the list`,
+        hidden ? `"${channel.name}" is hidden. You can find it in the settings, under "Hidden"` : `"${channel.name}" is back in the list`,
       );
       if (group) this.memory.Refresh.next(false);
     } catch (e) {

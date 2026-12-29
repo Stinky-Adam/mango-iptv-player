@@ -1,4 +1,4 @@
-//! The Sports Centre: football fixtures, scores, tables and line-ups from ESPN's website, and which of the user's channels show a match.
+//! The Football Centre: football fixtures, scores, tables and line-ups from ESPN's website, and which of the user's channels show a match.
 //! ESPN gives these without a key, but doesn't promise that it always will. So what was fetched is kept, and shown when it can't be
 //! reached. Nothing about the user is sent there.
 

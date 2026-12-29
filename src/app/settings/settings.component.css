@@ -16,6 +16,62 @@ header {
   background: var(--page) 0 0 / 100% 100vh no-repeat;
 }
 
+/* Like the one on the other pages (home.component.css) */
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: clamp(9rem, 40%, 18rem);
+  height: 2.5rem;
+  margin-left: auto;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--box);
+  cursor: text;
+}
+
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  background: none;
+  text-overflow: ellipsis;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.search button {
+  display: flex;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+}
+
+.search button:hover {
+  color: var(--text);
+}
+
+.nothing {
+  margin: 2rem 0;
+  color: var(--muted);
+}
+
+/* Set by search-settings.ts */
+.unmatched {
+  display: none !important;
+}
+
 h1 {
   margin: 0;
   font: 600 1.6rem/1.3 var(--heading);
@@ -46,6 +102,10 @@ header + h2 {
 
 .setting + .setting {
   border-top: 1px solid var(--line);
+}
+
+.box .setting.first-match {
+  border-top: 0;
 }
 
 .setting > span:first-child {

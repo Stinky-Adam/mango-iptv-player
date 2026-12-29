@@ -8,14 +8,14 @@ const LOAD_AFTER_MS = 1200;
 /** Without the Championship and the like, unless there is nothing else. */
 const BIGGEST = new Set(["eng.1", "uefa.champions", "uefa.europa", "eng.fa", "eng.league_cup"]);
 
-/** On the home page: opens the Sports Centre, and shows what is on first. */
+/** On the home page: opens the Football Centre, and shows what is on first. */
 @Component({
   selector: "app-sports-button",
   template: `
     <button (click)="sports.open()">
       <span class="ball"><app-icon name="football"></app-icon></span>
       <span class="words">
-        <strong>Sports Centre</strong>
+        <strong>Football Centre</strong>
         <small>{{ about }}</small>
       </span>
       @for (match of next; track match.id) {

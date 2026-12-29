@@ -1,4 +1,4 @@
-// Made-up football for the pictures of the Sports Centre: run this in the page of a development build, on Home.
+// Made-up football for the pictures of the Football Centre: run this in the page of a development build, on Home.
 (() => {
   const shapes = ["M10 8h80v44c0 24-20 36-40 42C30 88 10 76 10 52z", "M50 5l40 14v32c0 22-18 36-40 44C28 87 10 73 10 51V19z", "M50 6a44 44 0 1 0 .1 0z"];
   const badge = (letters, main, second, shape, stripes) =>

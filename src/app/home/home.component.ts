@@ -107,6 +107,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   actorSearch: ActorSearch = "none";
   /** The channel whose guide is open. */
   guideChannel?: Channel;
+  /** The list that another page asked for. */
+  private readonly asked?: ViewMode;
   /** Shows the channels next to what they show today. */
   timeline = false;
 
@@ -138,6 +140,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     private catchUp: CatchUpService,
     public sports: SportsService,
   ) {
+    this.asked = this.router.getCurrentNavigation()?.extras.state?.["view"];
     this.start();
   }
 
@@ -181,7 +184,10 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
         this.router.navigateByUrl("setup");
         return;
       }
-      const view_type = this.chooseFirstPage(settings);
+      const first = this.chooseFirstPage(settings);
+      // Going back from it returns to the page from before, so that one isn't forgotten.
+      if (this.asked !== undefined) this.atHome = false;
+      const view_type = this.asked ?? first;
       this.filters = {
         source_ids: Array.from(this.memory.Sources.keys()),
         view_type,
@@ -193,7 +199,9 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       await this.organise();
       this.loadTotals();
       this.loadCategories();
-      this.load();
+      this.load().then(() => {
+        if (this.tabs && this.asked !== undefined && this.channels.length === 0) this.showOtherSection();
+      });
       this.runOnce("epgCheckedOnStart", () => invoke("on_start_check_epg"));
       if (settings.resume_channel) this.runOnce("resumed", () => this.playLastChannel());
       this.refreshIfDue();
@@ -226,7 +234,9 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
         case "refresh":
           return await this.refresher.ask();
         case "search":
-          return this.focusSearch();
+          // A video that was open has to make room first: the page can only be typed in once it is visible.
+          setTimeout(() => this.searchFocused || this.focusSearch());
+          return;
         case "shortcuts":
           this.help?.toggle();
       }
@@ -521,6 +531,12 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     return view === ViewMode.Favorites || view === ViewMode.History || view === ViewMode.Hidden;
   }
 
+  /** Lists that aren't in the menu on the left, so they have a button to go back. */
+  get isApart(): boolean {
+    const view = this.filters?.view_type;
+    return !this.atHome && (view === ViewMode.History || view === ViewMode.Hidden);
+  }
+
   /** Such as Movie Categories. */
   get heading(): string {
     return SECTIONS.find((x) => x.type === this.section)!.heading;
@@ -729,7 +745,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     const all = this.filters?.query ? `everything found for "${this.filters.query}"` : `everything ${place}`;
     const ownFavorites = this.filters?.view_type === ViewMode.Favorites && !this.filters.query;
     const [question, okLabel] = {
-      [BulkActionType.Hide]: [`This hides ${all}${count}. You can find it again under Hidden.`, "Hide all"],
+      [BulkActionType.Hide]: [`This hides ${all}${count}. You can find it again in the settings, under "Hidden".`, "Hide all"],
       [BulkActionType.Unhide]: [`This shows ${all}${count} again.`, "Show all"],
       [BulkActionType.Favorite]: [`This adds ${all}${count} to your favourites.`, "Add all"],
       [BulkActionType.Unfavorite]: [ownFavorites ? `This removes all your ${section} favourites.` : `This removes ${all} from your favourites.`, "Remove all"],
@@ -866,6 +882,10 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     else if (this.category) {
       await this.show(this.filters?.view_type === ViewMode.Categories ? ViewMode.Categories : ViewMode.All);
     } else if (this.filters?.view_type === ViewMode.Categories) await this.show(ViewMode.All);
+    else if (this.isApart) {
+      if (this.filters?.view_type === ViewMode.Hidden) this.router.navigateByUrl("settings");
+      else await this.goHome();
+    }
   }
 
   private getShortcuts(): ShortcutInput[] {

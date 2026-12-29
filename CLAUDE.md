@@ -144,14 +144,17 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [x] Version 1.1: renamed to "Mango IPTV Player" in the app, installer, README and pictures
 - [x] Version 1.1: voice search, with a microphone next to the search box
 - [x] Version 1.1: mini player can be resized by its corner, and Picture in Picture
-- [x] Version 1.1: Sports Centre, opened with a button on Home: football fixtures with their channels, scores, tables and details of each match, of 20 leagues and cups
-- [ ] Sports Centre: check the channels of FA Cup, Champions League and Europa League matches once they're in the guide (FA Cup from 8 January 2027),
+- [x] Version 1.1: Football Centre, opened with a button on Home: football fixtures with their channels, scores, tables and details of each match, of 20 leagues and cups
+- [ ] Football Centre: check the channels of FA Cup, Champions League and Europa League matches once they're in the guide (FA Cup from 8 January 2027),
       and the live scores during a match
 - [x] Version 1.1.0 checked with real channels and put on GitHub (29 December 2026), with the new name, new pictures and patch notes
       (`scripts/github/release-1.1.0.md`)
 - [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
 - [x] The Mac's changes merged into Windows and checked (29 December 2026). They're in a new installer of 1.1.0, as the owner wanted to keep that number:
-      who had the first one isn't told about it. M3 (more in the tray's menu) is for the owner to decide
+      who had the first one isn't told about it. M3 (more in the tray's menu) came later that day
+- [x] After 1.1.0 (29 December 2026, not in an installer yet): W1 to W6 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
+      menu, a clearer EPG next to a channel, Hidden in the settings, History on Home, and the name "Football Centre"
+- [ ] The next installer needs new pictures on GitHub: the menu on the left and the name "Football Centre" changed (`scripts/demo`)
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 ## Mac version (started 29 December 2026)
@@ -405,6 +408,8 @@ Notes for the Mac:
   looks 0.13 seconds early, hence `MARGIN`. A replaced original goes to the Recycle Bin.
 - A recording's title is tidied like a channel's name, unless `named` is set (renamed or trimmed). Renaming changes the file too.
 - `npm run tauri dev -- --no-watch` doesn't restart the app with every change of the Rust code.
+- Searching the settings (`search-settings.ts`) hides what doesn't match instead of removing it. Give a new setting `data-words`: other words for it.
+- Another page can open a list on the main page with `navigateByUrl("", { state: { view } })` (`asked` in `home.component.ts`), as the settings do for Hidden.
 - The Categories button next to the title is always there, and the title is never cut off: the search moves down instead.
 - The logo is `src-tauri/app-icon.png`. After changing it, run `npx tauri icon src-tauri/app-icon.png`,
   and copy `icon.ico` to `src/favicon.ico` and a small PNG to `src/assets/logo.png`. The system tray has its own icon,
@@ -505,7 +510,7 @@ Notes for the Mac:
 - Its page only has buttons: the app's own page does what they ask (`pip-action`) and tells what to show (`tellPip`). It never takes the focus.
 - It also opens by itself when the app is minimised (setting `pip_on_minimise`), and then goes back when the app returns. Opened with its button,
   it stays. Not with YouTube, whose player is part of the page.
-- Sports Centre (`src-tauri/src/sports/`, `src/app/sports/`): not in the sidebar, as the owner asked "for now". Its button on Home is a row of
+- Football Centre (`src-tauri/src/sports/`, `src/app/sports/`): not in the sidebar, as the owner asked "for now". Its button on Home is a row of
   `HOME_ROWS` ("sports"). The page is open while `SportsService.shown` is set.
 - Its leagues are in `COMPETITIONS` (`sports/mod.rs`): add a line for a new one, with ESPN's id and the number of its logo. Which ones are shown, and
   "My teams", is chosen with its Edit button (`edit-sports-modal.component`), saved as `sports_hidden` (see `is_shown`: also what was turned on, with a

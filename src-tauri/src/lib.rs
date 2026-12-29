@@ -438,6 +438,7 @@ const TRAY_MENU: &[(&str, &str)] = &[
     ("movies", "Movies"),
     ("series", "Series"),
     ("favourites", "Favourites"),
+    ("search", "Search"),
     ("", ""),
     ("last", "Last Channel"),
     ("recordings", "Recordings"),
@@ -445,6 +446,9 @@ const TRAY_MENU: &[(&str, &str)] = &[
     ("", ""),
     ("refresh", "Refresh Playlist"),
     ("settings", "Settings"),
+    ("", ""),
+    ("shortcuts", "Shortcuts"),
+    ("update", "Check for Updates"),
     ("", ""),
     ("quit", "Quit"),
 ];
