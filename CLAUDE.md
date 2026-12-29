@@ -148,7 +148,10 @@ Stages, with the owner's OK after each:
   - [x] Tools installed: Node 20 and Rust
   - [x] First run, and checked that Fred TV's data stayed the same
   - [x] Tried with the made-up playlist: setup, Home, Live TV, Movies, Series and Settings
-- [ ] Mac stage 2: one real channel inside the window. Report honestly how smooth it is (dropped frames, resizing, full screen, sound)
+- [x] Mac stage 2: one real channel inside the window. Report honestly how smooth it is (dropped frames, resizing, full screen, sound)
+  - [x] Works, measured with real channels (29 December 2026). Full HD and 4K HDR at 50 fps: no dropped frames while playing, 1 to 3 when
+        full screen goes on or off, 0 (Full HD) to 5 (4K) in many quick resizes. About 30% of one processor core, 350 to 720 MB of memory
+  - [x] The owner looked and listened: OK (29 December 2026)
 - [ ] Mac stage 3: player controls, recording, mini player and the VPN
 - [ ] Mac stage 4: Mac menus and shortcuts, voice search, scheduled recordings, "New version available"
 - [ ] Mac stage 5: a .dmg that works on another Mac, and later GitHub
@@ -167,7 +170,16 @@ Notes for the Mac:
   made-up playlist (works with Node 20).
 - The Mac's own versions of Windows files are in `src-tauri/src/mac/`, chosen in `lib.rs` and `vpn/mod.rs` with `path`. `tauri.macos.conf.json` leaves
   out the DLLs.
-- Still empty, and to be made in their stage: `mac/video_area.rs` (2), `mac/pip.rs` (after 2), `mac/secret.rs` (3: refuses passwords until then),
+- Video: `mac/mpv.rs` talks to libmpv directly (without the plugin), and `mac/video.rs` draws what it gives in an OpenGL layer behind the
+  see-through page, placed by `mac/video_area.rs`. mpv can't be put in someone else's window on a Mac in another way.
+- Only the thread "video" may draw. When the main thread did so too during a resize, or an old frame was drawn again while playing, OpenGL got
+  stuck for 0.2 to 0.3 seconds. That thread never waits for mpv, or both hang. mpv has to hear about every frame (`report_swap`).
+- libmpv comes from Homebrew for now (`/opt/homebrew/lib`). Stage 5 has to put it in the app, in `Contents/Frameworks`, where it looks first.
+- Development builds print `[mac video]` lines next to `[embedded stats]`: the time between frames and what drawing took. `drop` is what counts.
+  `MANGOIPTV_MUTED=1` makes a development build silent, with the sound still going the normal way.
+- Channels have 50 frames a second and the MacBook's screen 60, so some frames stay twice as long. That isn't a fault. If it bothers:
+  `video-sync=display-resample`, with the screen's rate given to mpv.
+- Still empty, and to be made in their stage: `mac/pip.rs` (after 2), `mac/secret.rs` (3: refuses passwords until then),
   `stay_awake` in `scheduled.rs` (4: the Mac can still fall asleep during a scheduled recording).
 - Made but not tried yet: opening the Finder, moving a file to the Trash.
 - VPN, stage 3: the page's own connections don't go through it on a Mac. `start_for_page` only works for WebView2. Solve that before calling the VPN safe.

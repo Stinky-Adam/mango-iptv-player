@@ -14,10 +14,13 @@ use anyhow::{Context, Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, State};
+#[cfg(not(target_os = "macos"))]
 use tauri_plugin_libmpv::{MpvConfig, MpvExt};
 use tokio::sync::{Mutex, watch};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(target_os = "macos")]
+use crate::mac_mpv::{MpvConfig, MpvExt};
 use crate::types::{AppState, Channel};
 use crate::video_area::{self, Area};
 use crate::{app_dirs, log, media_type, mpv, progress, speaker, sql, utils, vpn};
@@ -31,7 +34,13 @@ const POLL: Duration = Duration::from_millis(250);
 const IDLE_POLLS_BEFORE_END: u32 = 4;
 /// What "hwdec=auto" becomes. With mpv 0.42, d3d11va drops half the frames of 4K channels on
 /// some older cards. dxva2 drops none and the colours, also of HDR, are the same.
-const HARDWARE_DECODING: &str = if cfg!(windows) { "dxva2,auto-safe" } else { "auto-safe" };
+const HARDWARE_DECODING: &str = if cfg!(windows) {
+    "dxva2,auto-safe"
+} else if cfg!(target_os = "macos") {
+    "videotoolbox"
+} else {
+    "auto-safe"
+};
 /// How much already watched video stays in memory for rewinding, in MiB.
 const REWIND_BUFFER: u64 = 768;
 const MIN_REWIND_BUFFER: u64 = 128;
@@ -1521,6 +1530,10 @@ fn print_stats(player: &Player) {
     })
     .collect();
     eprintln!("[embedded stats] {} {}", player.label, stats.join(" "));
+    #[cfg(target_os = "macos")]
+    if let Some(renderer) = video_area::get_renderer(player.label) {
+        eprintln!("[mac video] {} {}", player.label, renderer.get_figures());
+    }
 }
 
 #[cfg(debug_assertions)]

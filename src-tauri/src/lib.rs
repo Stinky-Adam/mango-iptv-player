@@ -38,8 +38,14 @@ pub mod catch_up;
 pub mod library;
 pub mod log;
 #[cfg(target_os = "macos")]
+#[path = "mac/mpv.rs"]
+mod mac_mpv;
+#[cfg(target_os = "macos")]
 #[path = "mac/system.rs"]
 mod mac_system;
+#[cfg(target_os = "macos")]
+#[path = "mac/video.rs"]
+mod mac_video;
 pub mod m3u;
 pub mod media_type;
 pub mod mpv;
