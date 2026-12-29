@@ -216,7 +216,10 @@ Stages, with the owner's OK after each:
   - [x] Merged into Windows and tried there with real channels (29 December 2026): see the end of `both-versions/from-windows.md`
   - [x] Age ratings with the VPN on: the app now gives Wikidata the address of the GitHub page, with the owner's OK (29 December 2026)
   - [x] Installed on the owner's PC over 1.2.0 (a copy of the database from before: `data\backup-before-1.2.1`), and on GitHub for both that day (M26)
-  - [ ] The owner still has to try it with real channels
+  - [x] The final `MangoIPTV.dmg` made from the same commit as Windows (85fd275). Both public downloads checked: they're the tested files
+  - [ ] The owner still has to try it with real channels. On the Mac also: an age badge in the app with the VPN on
+  - [x] W18 to W24 of Windows (the new Football Centre, favourites in the EPG view) merged into the Mac and tried (29 December 2026)
+  - [ ] They still need a new `MangoIPTV.dmg` (W25). That waits for what Windows finds out about HDR channels being too bright
 
 Notes for the Mac:
 
@@ -226,7 +229,7 @@ Notes for the Mac:
   `~/Library/WebKit`: `com.mangoiptv.desktop` for the packed app, `open_tv` for `tauri dev`. Checked at the first run.
 - Node 20 is in `~/.mangoiptv-tools/node20/bin` and Rust in `~/.cargo/bin`. Neither is on PATH by itself: put both first. No password was needed.
 - Homebrew on this Mac is too old for its macOS and crashes. mpv 0.39, ffmpeg 7.1 and yt-dlp from it still work.
-- Tests: `cargo test` in `src-tauri`. 121 pass on the Mac; the others belong to parts that are only for Windows. Not while building at the same time.
+- Tests: `cargo test` in `src-tauri`. 140 pass on the Mac; the others belong to parts that are only for Windows. Not while building at the same time.
 - To see it as a real app, also for screenshots: `npm run tauri build -- --debug --bundles app --no-sign`. It comes out in
   `src-tauri/target/debug/bundle/macos`. With test data: `open --env MANGOIPTV_TEST_DATA=demo "<the app>"`, and `scripts/demo/provider.cjs` for the
   made-up playlist (works with Node 20).
@@ -271,7 +274,7 @@ Notes for the Mac:
   A new build is asked about twice in a row, and "Always Allow" is needed both times, or it asks again at the next start.
 - The page's own connections go through the local proxy of `start_for_page` with `proxy_url` in `open_page` (macOS 14 or newer). Without that proxy, they
   go nowhere. Only this Mac's own address (127.0.0.1) skips it. YouTube goes around the VPN, as on Windows.
-- While the Mac is locked, the app's window stays white in screenshots: macOS then doesn't draw pages. That isn't a fault.
+- While the Mac is locked, or another window covers the app, its window stays white in screenshots: macOS then doesn't draw pages. That isn't a fault.
 - Now and then a VPN connection is bad from its start: connected, and websites work, but the provider's last server accepts a channel and then sends
   nothing, also the second time. Off and on helped every time (seen twice on 29 December 2026, never on purpose in 8 tries). The reason isn't known.
   So `renew_vpn` (`embedded.rs`) does that by itself after 10 seconds without anything. It says so in the log.
@@ -293,6 +296,7 @@ Notes for the Mac:
 - Texts that say Windows, PC, File Explorer or Recycle Bin go through the pipe `own` or `forThisComputer` (`platform.ts`). The fonts are Apple's own.
 - "New version available" on a Mac only looks at versions that have `MangoIPTV.dmg` on GitHub (`is_for_mac` in `update.rs`).
 - Uploading from the Mac: GitHub CLI is in `~/.mangoiptv-tools/gh/bin`.
+- Dragging can only be tested with the real mouse: with clicks sent in the background, the page is told that no button is held (`event.buttons`).
 - Buttons over a video appear when the mouse moves. Test clicks don't move it: use a small drag first.
 
 ## Notes
