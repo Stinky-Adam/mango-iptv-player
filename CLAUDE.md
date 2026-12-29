@@ -152,7 +152,10 @@ Stages, with the owner's OK after each:
   - [x] Works, measured with real channels (29 December 2026). Full HD and 4K HDR at 50 fps: no dropped frames while playing, 1 to 3 when
         full screen goes on or off, 0 (Full HD) to 5 (4K) in many quick resizes. About 30% of one processor core, 350 to 720 MB of memory
   - [x] The owner looked and listened: OK (29 December 2026)
-- [ ] Mac stage 3: player controls, recording, mini player and the VPN
+- [x] Mac stage 3: player controls, recording, mini player and the VPN
+  - [x] Built and tried (29 December 2026): controls, menus, shortcuts, recording, trimming, renaming, Trash, mini player and Multiview. With a real
+        channel: no dropped frames. The VPN with pretend servers: nothing gets around it, also when it stops answering
+  - [x] The owner tried it with their own OpenVPN file and login: works. Checked while it played: the VPN was the only connection to the outside
 - [ ] Mac stage 4: Mac menus and shortcuts, voice search, scheduled recordings, "New version available"
 - [ ] Mac stage 5: a .dmg that works on another Mac, and later GitHub
 
@@ -179,10 +182,17 @@ Notes for the Mac:
   `MANGOIPTV_MUTED=1` makes a development build silent, with the sound still going the normal way.
 - Channels have 50 frames a second and the MacBook's screen 60, so some frames stay twice as long. That isn't a fault. If it bothers:
   `video-sync=display-resample`, with the screen's rate given to mpv.
-- Still empty, and to be made in their stage: `mac/pip.rs` (after 2), `mac/secret.rs` (3: refuses passwords until then),
-  `stay_awake` in `scheduled.rs` (4: the Mac can still fall asleep during a scheduled recording).
-- Made but not tried yet: opening the Finder, moving a file to the Trash.
-- VPN, stage 3: the page's own connections don't go through it on a Mac. `start_for_page` only works for WebView2. Solve that before calling the VPN safe.
+- Still empty, and to be made in their stage: `mac/pip.rs` (its buttons are hidden), `stay_awake` in `scheduled.rs` (4: the Mac can still fall asleep during a scheduled recording).
+- What the Mac leaves out is hidden with the classes `windows-only` and `mac-only` (`styles.css`), or `ON_MAC` (`platform.ts`).
+- VPN password: in the Keychain as "Mango IPTV Player VPN" (`mac/secret.rs`), and `vpn.json` only has the name it has there. The app isn't signed, so to
+  the Mac every new build is another program: it may then ask for the Mac's password once. "Always Allow" is right there. If refused, nothing gets out.
+- The page's own connections go through the local proxy of `start_for_page` with `proxy_url` in `open_page` (macOS 14 or newer). Without that proxy, they
+  go nowhere. Only this Mac's own address (127.0.0.1) skips it. YouTube gets no exception here, as the Mac version doesn't play it.
+- To check for leaks: watch the app and its `com.apple.WebKit.Networking` with `lsof -nP -i` while a page script fetches websites, with the pretend
+  servers (`MANGOIPTV_PRETEND_VPN`). A file `silent` in that folder makes the WireGuard one stop answering.
+- Quit in the Mac's menu is the app's own (`mac/menu.rs`), so a recording is finished first.
+- Recordings of HEVC channels have the tag `hev1`, which QuickTime refuses. They play in the app. Changing those 4 letters to `hvc1` in
+  the finished file (in `stsd`) is enough: tried on a copy, and Apple's own player then showed all of it. Not built yet.
 - Texts in the pages still say Windows, PC, File Explorer and Recycle Bin, and the fonts are Windows' own (stage 4).
 - WebKit shows a "?" for a picture that fails, where Windows shows nothing.
 

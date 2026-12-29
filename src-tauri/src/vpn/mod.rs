@@ -157,7 +157,26 @@ fn get_path() -> Result<PathBuf> {
     Ok(app_dirs::project_dirs()?.data_dir().join(FILE_NAME))
 }
 
+/// Where the page's own connections go on a Mac. If the way through the VPN can't be made, this leads nowhere.
+#[cfg(target_os = "macos")]
+static PAGE_PORT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(9);
+
+#[cfg(target_os = "macos")]
+pub fn get_page_proxy() -> Result<url::Url> {
+    Ok(format!("http://127.0.0.1:{}", PAGE_PORT.load(Relaxed)).parse()?)
+}
+
+/// Call before there is a window. The page uses `get_page_proxy`.
+#[cfg(target_os = "macos")]
+pub fn start_for_page() {
+    match proxy::start_for_page() {
+        Ok(port) => PAGE_PORT.store(port, Relaxed),
+        Err(e) => log(format!("The page can't use the internet: {e}")),
+    }
+}
+
 /// Call before there is a window. Makes the browser part of the app use the VPN too, all but YouTube's player.
+#[cfg(not(target_os = "macos"))]
 pub fn start_for_page() {
     // Added to what is there already. Addresses on this PC never go through a proxy.
     const OPTIONS: &str = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
@@ -469,13 +488,21 @@ pub async fn set_login(app: &AppHandle, id: u32, username: &str, password: &str)
     }
     let login = Login { username: username.to_string(), password: password.to_string() };
     let login = secret::protect(&serde_json::to_string(&login)?)?;
-    change(|saved| {
+    let mut old = None;
+    let result = change(|saved| {
         let file = saved.files.iter_mut().find(|x| x.id == id).context("This VPN file was removed")?;
-        file.login = Some(login);
+        old = file.login.replace(login.clone());
         saved.chosen = Some(id);
         saved.on = true;
         Ok(())
-    })?;
+    });
+    if result.is_err() {
+        old = Some(login);
+    }
+    if let Some(old) = old {
+        secret::forget(&old);
+    }
+    result?;
     switch(app).await;
     Ok(())
 }
@@ -514,7 +541,9 @@ pub fn rename(id: u32, name: &str) -> Result<()> {
 
 pub async fn remove(app: &AppHandle, id: u32) -> Result<()> {
     let mut used = false;
+    let mut login = None;
     change(|saved| {
+        login = saved.files.iter_mut().find(|x| x.id == id).and_then(|x| x.login.take());
         saved.files.retain(|x| x.id != id);
         if saved.chosen == Some(id) {
             used = saved.on;
@@ -524,6 +553,9 @@ pub async fn remove(app: &AppHandle, id: u32) -> Result<()> {
         }
         Ok(())
     })?;
+    if let Some(login) = login {
+        secret::forget(&login);
+    }
     if used {
         switch(app).await;
     }

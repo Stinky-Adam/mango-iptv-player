@@ -521,3 +521,9 @@ body:has(.choosing) #page.with-mini-player main {
     transition: none !important;
   }
 }
+
+/* What only one of the two versions has. See platform.ts. */
+.on-mac .windows-only,
+html:not(.on-mac) .mac-only {
+  display: none !important;
+}

@@ -60,7 +60,7 @@
         <input [(ngModel)]="settings.skip_buttons" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
-    <label class="setting">
+    <label class="setting windows-only">
       <span>Picture in Picture when minimised<small>What you watch carries on in the corner of your screen, in front of other programs</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.pip_on_minimise" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
@@ -262,7 +262,7 @@
         <output>{{ settings.volume }}</output>
       </span>
     </label>
-    <label class="setting">
+    <label class="setting windows-only">
       <span>Re-stream port<small>Only change this if sharing a channel with "Re-stream" fails</small></span>
       <input class="form-control number" type="number" [(ngModel)]="settings.restream_port" />
     </label>

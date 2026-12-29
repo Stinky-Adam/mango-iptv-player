@@ -135,7 +135,7 @@
               <input class="form-control" name="vpn-username" type="text" aria-label="VPN username" placeholder="VPN username" autocomplete="off" spellcheck="false" maxlength="128" [(ngModel)]="username" />
               <input class="form-control" name="vpn-password" type="password" aria-label="VPN password" placeholder="VPN password" autocomplete="new-password" maxlength="128" [(ngModel)]="password" />
             </div>
-            <p>Your provider's website shows these, often with your subscription. They can differ from the login of the website itself. Only your Windows account can read them here.</p>
+            <p>Your provider's website shows these, often with your subscription. They can differ from the login of the website itself. <span class="windows-only">Only your Windows account can read them here.</span><span class="mac-only">They're kept in your Mac's Keychain.</span></p>
             <div class="buttons">
               @if (loggingIn === file.id) {
                 <button class="btn btn-secondary btn-sm" type="button" (click)="loggingIn = undefined">Cancel</button>
@@ -149,7 +149,7 @@
     <details>
       <summary><app-icon name="right"></app-icon>How to set this up</summary>
       <ng-container *ngTemplateOutlet="steps"></ng-container>
-      <p>From then on, only use the switch. The file is your key to the VPN, so don't share it. Some files expire when you don't use them for a while. Only YouTube videos and the matches in the Sports Centre don't use the VPN, as YouTube and ESPN refuse most of them.</p>
+      <p>From then on, only use the switch. The file is your key to the VPN, so don't share it. Some files expire when you don't use them for a while. <span class="windows-only">Only YouTube videos and the matches in the Sports Centre don't use the VPN, as YouTube and ESPN refuse most of them.</span><span class="mac-only">Only the matches in the Sports Centre don't use the VPN, as ESPN refuses most of them. Your password is kept in your Mac's Keychain.</span></p>
     </details>
   }
 </div>

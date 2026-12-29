@@ -3187,6 +3187,7 @@ dependencies = [
  "rusqlite",
  "rusqlite_migration",
  "rustls",
+ "security-framework",
  "serde",
  "serde_json",
  "shell-words",

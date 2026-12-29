@@ -38,6 +38,9 @@ pub mod catch_up;
 pub mod library;
 pub mod log;
 #[cfg(target_os = "macos")]
+#[path = "mac/menu.rs"]
+mod mac_menu;
+#[cfg(target_os = "macos")]
 #[path = "mac/mpv.rs"]
 mod mac_mpv;
 #[cfg(target_os = "macos")]
@@ -265,6 +268,8 @@ pub fn run() {
             downloads::start(app.handle().clone());
             scheduled::start(app.handle().clone());
             open_page(app)?;
+            #[cfg(target_os = "macos")]
+            mac_menu::build(app)?;
             #[cfg(windows)]
             set_window_icons(app)?;
             window_place::restore(app.handle())?;
@@ -392,7 +397,10 @@ if (location.hostname === "www.youtube.com") {
 /// Makes the window. Links that want one of their own, such as those in YouTube's player, go to the user's browser.
 fn open_page(app: &tauri::App) -> tauri::Result<()> {
     let config = &app.config().app.windows[0];
-    tauri::WebviewWindowBuilder::from_config(app, config)?
+    let builder = tauri::WebviewWindowBuilder::from_config(app, config)?;
+    #[cfg(target_os = "macos")]
+    let builder = builder.proxy_url(vpn::get_page_proxy()?);
+    builder
         .initialization_script_for_all_frames(YOUTUBE_QUALITY)
         .on_new_window(|url, _| {
             if ["http", "https"].contains(&url.scheme()) {

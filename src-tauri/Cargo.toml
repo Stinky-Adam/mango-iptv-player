@@ -84,6 +84,10 @@ objc2-core-video = "0.3"
 objc2-foundation = "0.3"
 objc2-open-gl = "0.3"
 objc2-quartz-core = { version = "0.3", features = ["objc2-core-video", "objc2-open-gl"] }
+# The Keychain, for the VPN's password
+security-framework = "3.7"
+# Sends the page's own connections through the VPN
+tauri = { version = "2.13", features = ["macos-proxy"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 winsplit = "0.1"
 # Voice search: Windows' own speech recognition
