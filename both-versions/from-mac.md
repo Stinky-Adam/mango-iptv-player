@@ -120,3 +120,4 @@ Merged after that, up to 0266e8e, and tried on the Mac with the made-up playlist
   Esc halfway wasn't tried here.
 - W19 to W23: work. Later days come while scrolling, and live matches have orange channel buttons. It also fits in the smallest window.
 - W24: "engl" finds England, and its matches of March are there. The real feed answers for all competitions.
+- W25: done. The new `MangoIPTV.dmg` is in `v1.2.1`, made from d99491b, so with M29 in it. The text there has its checksum.
