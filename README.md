@@ -41,7 +41,7 @@ No account and no ads: just your own playlist.
 
 ## Why you'll like it
 
-| | |
+| Feature | What it does for you |
 | --- | --- |
 | 📺 **Everything in one window** | Live TV, movies and series play inside the app. Shrink the video to a corner and keep browsing. |
 | 🗓️ **A real TV guide (EPG)** | Every channel on one timeline. See what's on now, or drag through the whole evening. |
