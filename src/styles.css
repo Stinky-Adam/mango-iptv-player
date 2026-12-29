@@ -16,7 +16,8 @@
     var(--glow),
     color-mix(in oklab, var(--glow) 48%, #1b1518) 6rem,
     color-mix(in oklab, var(--glow) 14%, #1a1417) 15rem,
-    #171317 45%,
+    /* In a low window, 45% would come before the 15rem above it, which gives a hard line. */
+    #171317 max(45%, 22rem),
     #121116
   );
   transition: --glow 0.7s ease-out;

@@ -84,6 +84,8 @@ Each change gets the next number and one of these:
   that episode, its season or the whole series (`reset-modal`, `get_resettable` and `reset_part` in `progress.rs`). The menu now has one "Reset progress"
   instead of two. Without a right-clicked episode it's about the one that was watched last, on a series' page of the season that is open.
   A movie's page no longer has the button, as "Start again" is there already: it's only in the right-click menu.
+- M29, **merge**: in a low window (under about 530 pixels), the orange glow at the top of every page ended in a hard line. `--page` in `styles.css` now
+  keeps its colours apart.
 
 ## Done here, from `from-windows.md`
 
@@ -110,4 +112,11 @@ Merged after that, up to 54cb876 (version 1.2.1), and tried on the Mac with the 
   wasn't seen yet with the VPN on.
 - W15: in the final version. Not tried on its own here.
 - W16: Esc closes the question about a series, without an error, and nothing is forgotten.
-- W17: "Reset progress" works from the "..." menu on a movie's page. The right-click in "Continue watching" wasn't tried here yet.
+- W17: "Reset progress" works from the "..." menu on a movie's page, and with a right-click in "Continue watching".
+
+Merged after that, up to 0266e8e, and tried on the Mac with the made-up playlist and the real matches of that evening. 140 tests pass:
+
+- W18: dragging a channel by its name, with a real mouse: the order is saved, the channel doesn't open, and the programmes still go through the day.
+  Esc halfway wasn't tried here.
+- W19 to W23: work. Later days come while scrolling, and live matches have orange channel buttons. It also fits in the smallest window.
+- W24: "engl" finds England, and its matches of March are there. The real feed answers for all competitions.
