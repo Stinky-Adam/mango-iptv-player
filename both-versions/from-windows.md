@@ -53,3 +53,10 @@ Merged later that day, up to 813c0b9:
   The speaker menu had no scroll bar even there. In Multiview at that size, the settings menu goes 5 pixels past the edge, with every word still there.
 
 - M3: the owner said yes on 29 December 2026. It's W1 above. Each choice works with the window open, minimised and closed, and while a channel plays.
+
+Merged on 29 December 2026, up to 34c63aa, after version 1.2.0 for Windows was made. Its installer doesn't have M11 and M12 yet:
+
+- M10: Ctrl + F goes to the search box of the settings, and both folders look the same as before.
+- M11: Windows had it too: 54 pixels below "Recently watched channels" in a small window, right after opening. Now 0, in three widths.
+- M12: the row that ignored the mouse was there too, and is fixed. A row that went past its end didn't show here, before or after. Dragging a row, the EPG
+  and the favourites works, and auto-scroll turns around at the last cover.
