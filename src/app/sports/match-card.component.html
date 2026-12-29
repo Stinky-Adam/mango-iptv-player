@@ -55,13 +55,17 @@
   }
 
   @if (match.state !== "over") {
-    <div class="channels">
+    <div class="channels" [class.playing]="match.state === 'playing'">
       @for (on of channels; track on.channel.id) {
         <button [title]="getHint(on)" [class.lesser]="on.kind === 'commentary'" (click)="$event.stopPropagation(); sports.choose(match, on)" (keydown.enter)="$event.stopPropagation()">
-          @if (smallImage(on.channel.image); as image) {
-            <img [src]="image | picture" alt="" decoding="async" draggable="false" (error)="$any($event.target).hidden = true" />
-          }
-          <span>{{ getName(on) }}</span>
+          <span class="logo">
+            @if (smallImage(on.channel.image); as image) {
+              <img [src]="image | picture" alt="" decoding="async" draggable="false" (error)="$any($event.target).hidden = true" />
+            }
+            <app-icon class="tv" name="tv"></app-icon>
+            <app-icon class="play" name="play"></app-icon>
+          </span>
+          <span class="name" [appWholeWords]="getName(on)" [smallest]="0.8"></span>
         </button>
       } @empty {
         <span class="none">{{ sports.explainNoChannels(match) }}</span>

@@ -561,6 +561,8 @@ Notes for the Mac:
   while a match is on and the page or its button is visible. What was known stays when it can't be reached.
 - ESPN refuses the addresses of VPNs (403). So `get_client` in `sports/mod.rs` goes around the VPN: the owner agreed (29 December 2026). The badges
   do go through it. The VPN pop-up and the README say so. Don't add others without asking.
+- Its page only draws the first days, and adds more while scrolling (`daysShown` in `sports-page.component`). `innerText` is empty for days out of sight, as
+  those have `content-visibility`: use `textContent` in tests.
 - Badges (`badge.component`): first ESPN's version for dark backgrounds, then the normal one, then the team's first letters.
 - Which channels show a match (`channels.rs`) comes from the playlist's own guide: both teams have to be in the programme, around the kick-off. UK
   channels first, then the clubs' own, from abroad, and commentary. The guide goes about 3 days ahead (`get_end` in `guide.rs`, UK channels only).

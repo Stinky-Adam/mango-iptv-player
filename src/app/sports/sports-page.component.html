@@ -128,8 +128,8 @@
       </div>
     </section>
   }
-  @for (day of days; track day.name) {
-    <section>
+  @for (day of days.slice(0, daysShown); track day.name) {
+    <section class="day">
       <h2>{{ day.name }}<small>{{ day.date }}</small></h2>
       @for (group of day.groups; track group.competition.id) {
         <h3 class="competition"><app-badge [src]="group.competition.logo" [name]="group.competition.name"></app-badge>{{ group.competition.name }}</h3>
@@ -143,6 +143,12 @@
   } @empty {
     @if (tab === "results" || sports.liveMatches.length === 0) {
       <div class="empty"><p>{{ nothing }}</p></div>
+    }
+  }
+  @if (daysShown < days.length) {
+    <!-- A new one each time, as it only tells once that it's seen -->
+    @for (count of [daysShown]; track count) {
+      <div class="more" (appSeen)="showMore()"></div>
     }
   }
   <p class="source">Fixtures, scores and badges come from ESPN. The channels come from your own TV guide, which goes a few days ahead.</p>

@@ -52,6 +52,10 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   (`channel-menu.component.ts`).
 - W18, **merge**, after 1.2.1: favourites can be put in another order in the EPG view too, by dragging a channel's name. It only worked in the boxes. Dragging
   the programmes still goes through the day (`timeline.component`, `reorder.directive.ts` with `data-grip`, `home.component`).
+- W19, **merge**: the Football Centre shows the first 7 days with matches, and adds later ones while scrolling (`sports-page.component`). All 429 matches at
+  once made it slow on small PCs: opening now takes 0.4 instead of 1.2 seconds with the processor slowed down 4 times.
+- W20, **merge**: the channel buttons on the matches have a bigger logo in a box of its own and are equally wide, and those of live matches are orange, with
+  a play sign under the mouse (`match-card.component`). The cards are a bit wider, so the names fit.
 
 ## Done here, from `from-mac.md`
 

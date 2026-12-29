@@ -54,6 +54,10 @@ const TABS: { id: Tab; name: string }[] = [
   { id: "tables", name: "Tables" },
 ];
 
+/** Days with matches. All of them at once make the page slow on small PCs, so the later ones come while scrolling. */
+const DAYS_AT_FIRST = 7;
+const MORE_DAYS = 4;
+
 /** Football: what is on, on which channel, and how it went. */
 @Component({
   selector: "app-sports-page",
@@ -73,6 +77,8 @@ export class SportsPageComponent implements OnInit, OnDestroy {
   tableFailed = false;
   /** What the days were made of, as that takes some work. */
   private made?: { matches: Match[]; key: string; days: Day[] };
+  /** How many days are on the page. */
+  daysShown = DAYS_AT_FIRST;
 
   constructor(public sports: SportsService) {}
 
@@ -101,6 +107,10 @@ export class SportsPageComponent implements OnInit, OnDestroy {
     return this.made.days;
   }
 
+  showMore() {
+    this.daysShown += MORE_DAYS;
+  }
+
   choose(competition: string) {
     this.chosen = competition;
     localStorage.setItem(TABLE_KEY, competition);
@@ -114,6 +124,7 @@ export class SportsPageComponent implements OnInit, OnDestroy {
 
   async toggleMine() {
     await this.sports.toggleMine();
+    this.daysShown = DAYS_AT_FIRST;
     getPage().scrollTo({ top: 0 });
   }
 
@@ -129,6 +140,7 @@ export class SportsPageComponent implements OnInit, OnDestroy {
   }
 
   private goUp() {
+    this.daysShown = DAYS_AT_FIRST;
     getPage().scrollTo({ top: 0 });
     if (this.tab === "tables") this.loadTable();
   }

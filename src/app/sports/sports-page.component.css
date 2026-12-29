@@ -1,4 +1,5 @@
 :host {
+  position: relative;
   display: block;
   padding: 0 1.75rem 2.5rem;
 }
@@ -111,6 +112,22 @@ section {
   margin-bottom: 1.9rem;
 }
 
+/* What is out of sight takes no work */
+.day {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 30rem;
+}
+
+/* Comes into view well before the end of the page */
+.more {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 60rem;
+  max-height: 100%;
+  pointer-events: none;
+}
+
 h2 {
   display: flex;
   align-items: baseline;
@@ -143,7 +160,7 @@ h2 small {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
   gap: 0.9rem;
 }
 
