@@ -1,0 +1,17 @@
+<div class="modal-body">
+  <span class="mark danger"><app-icon name="history"></app-icon></span>
+  <div class="words">
+    <h4 class="modal-title">Reset progress?</h4>
+    <p>What do you want to start again of "{{ title }}"? This can't be undone.</p>
+  </div>
+</div>
+<div class="choices">
+  @for (choice of choices; track choice.name) {
+    <button type="button" (click)="activeModal.close(choice.part)">
+      <span>{{ choice.name }}</span><small>{{ choice.detail }}</small>
+    </button>
+  }
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()" ngbAutofocus>Cancel</button>
+</div>

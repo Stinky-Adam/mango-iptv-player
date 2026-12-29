@@ -62,8 +62,8 @@
           <button
             class="btn btn-secondary big"
             data-tile
-            [title]="show ? 'Forget how far you got in every episode' : 'Forget how far you got'"
-            (click)="actions.resetProgress(channel)"
+            title="Forget how far you got: in an episode, a season or the whole series"
+            (click)="actions.resetProgress(channel, season)"
           >
             Reset progress
           </button>

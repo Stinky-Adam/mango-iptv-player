@@ -38,7 +38,8 @@ export class AutoRoll {
   ) {
     const options = { signal: this.stopped.signal, passive: true, capture: true };
     window.addEventListener("pointermove", (event) => this.moved(event), options);
-    for (const name of ["pointerdown", "wheel", "keydown"]) window.addEventListener(name, () => this.halt(), options);
+    // In a wider window the row ends sooner, and would go on past its last one.
+    for (const name of ["pointerdown", "wheel", "keydown", "resize"]) window.addEventListener(name, () => this.halt(), options);
     window.addEventListener("blur", () => this.finish(), options);
     this.timer = setInterval(() => this.check(), CHECK_MS);
   }

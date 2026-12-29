@@ -11,6 +11,9 @@ use url::Url;
 use crate::details::{self, Details};
 
 const WIKIDATA: &str = "https://query.wikidata.org/sparql";
+/// Wikidata asks programs to say how to reach their maker (https://w.wiki/EuL), and refuses those that don't when they come from a VPN.
+const DESCRIPTION: &str =
+    concat!("MangoIPTVPlayer/", env!("CARGO_PKG_VERSION"), " (https://github.com/Stinky-Adam/mango-iptv-player)");
 const TIMEOUT: Duration = Duration::from_secs(12);
 
 /// From everyone to adults only.
@@ -41,7 +44,7 @@ pub async fn get(imdb_id: &str) -> Result<Option<Age>> {
          ?rating rdfs:label ?label FILTER(lang(?label) = \"en\") }}"
     );
     let answer: Value = crate::vpn::client()?
-        .user_agent(crate::cast::DESCRIPTION)
+        .user_agent(DESCRIPTION)
         .timeout(TIMEOUT)
         .build()?
         .get(Url::parse_with_params(WIKIDATA, [("query", question.as_str()), ("format", "json")])?)

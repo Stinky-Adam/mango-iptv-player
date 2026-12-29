@@ -19,10 +19,11 @@ import { Channel } from "./models/channel";
 import { CHANNEL_EXTENSION, GROUP_EXTENSION } from "./models/extensions";
 import { MediaType } from "./models/mediaType";
 import { splitYear } from "./names";
-import { ProgressService } from "./progress.service";
+import { Part, ProgressService } from "./progress.service";
+import { getSeasonName, ResetModalComponent } from "./reset-modal/reset-modal.component";
 import { RestreamModalComponent } from "./restream-modal/restream-modal.component";
 import { DownloadModalComponent, DownloadSeason } from "./saved/download-modal.component";
-import { NewDownload, SavedService } from "./saved/saved.service";
+import { formatEpisode, NewDownload, SavedService } from "./saved/saved.service";
 import { sanitizeFileName } from "./utils";
 
 /** Everything that can be done with a channel, film, show or category. */
@@ -138,22 +139,25 @@ export class ChannelActionsService {
     await invoke("hide_group", { id, hidden, mediaType: section });
   }
 
-  /** Of a film, an episode or a whole show. */
-  async resetProgress(channel: Channel) {
-    const show = channel.media_type === MediaType.serie;
-    const { title } = splitYear(channel.name);
-    if (show) {
-      const sure = await this.confirm.ask({
-        title: "Reset the whole show?",
-        text: `This forgets how far you got in every episode of "${title}". It can't be undone.`,
-        ok: "Reset",
-        icon: "history",
-      });
-      if (!sure) return;
-    }
+  /** Always asks first. Of a show, or one of its episodes, also what: that episode, the season or everything. */
+  async resetProgress(channel: Channel, season?: number) {
+    let { title } = splitYear(channel.name);
     try {
-      await this.progress.reset(channel);
-      this.toastr.success(show ? `"${title}" starts from the first episode again` : `"${title}" starts from the beginning again`);
+      const resettable = await this.progress.getResettable(channel, season);
+      let part: Part | undefined;
+      if (resettable) {
+        const modal = this.openModal(ResetModalComponent, "ResetModal", { centered: true, size: "md" });
+        modal.componentInstance.resettable = resettable;
+        part = await modal.result.catch(() => undefined);
+        if (!part) return;
+        title = splitYear(resettable.show.name).title;
+      } else {
+        const text = `This forgets how far you got in "${title}". It can't be undone.`;
+        if (!(await this.confirm.ask({ title: "Reset progress?", text, ok: "Reset", icon: "history" }))) return;
+      }
+      await this.progress.reset(channel, part);
+      const what = !part || part.season === undefined ? "" : part.episode === undefined ? getSeasonName(part.season) : formatEpisode(part.season, part.episode);
+      this.toastr.success(`${what ? what + " of " : ""}"${title}" starts from the beginning again`);
     } catch (e) {
       this.error.handleError(e, `Failed to reset "${title}"`);
     }

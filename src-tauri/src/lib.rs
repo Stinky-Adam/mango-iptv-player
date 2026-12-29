@@ -236,6 +236,8 @@ pub fn run() {
             get_episode_of,
             get_progress,
             reset_progress,
+            get_resettable,
+            reset_part,
             get_age,
             is_show_started,
             get_unfinished,
@@ -1183,6 +1185,17 @@ fn get_progress(channels: Vec<Channel>) -> Result<Vec<Option<progress::Progress>
 #[tauri::command(async)]
 fn reset_progress(channel: Channel) -> Result<Vec<i64>, String> {
     progress::reset(&channel).map_err(map_err_frontend)
+}
+
+/// What can be forgotten of a show. The season is the one that is open on its page.
+#[tauri::command(async)]
+fn get_resettable(channel: Channel, season: Option<i64>) -> Result<Option<progress::Resettable>, String> {
+    progress::get_resettable(&channel, season).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn reset_part(channel: Channel, part: progress::Part) -> Result<Vec<i64>, String> {
+    progress::reset_part(&channel, part).map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

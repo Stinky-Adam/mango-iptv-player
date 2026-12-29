@@ -1,0 +1,39 @@
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 1.5rem 0.9rem;
+}
+
+.choices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--box-hover);
+  font-weight: 600;
+  text-align: left;
+}
+
+.choices button:hover {
+  color: white;
+  background: #c7402f;
+}
+
+.choices small {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+
+.choices button:hover small {
+  color: inherit;
+}
+
+.modal-footer {
+  grid-template-columns: 1fr;
+}

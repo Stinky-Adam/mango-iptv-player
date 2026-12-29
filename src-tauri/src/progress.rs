@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use anyhow::Result;
 use chrono::Utc;
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{media_type, source_type, sql, types::Channel};
 
@@ -387,20 +387,91 @@ pub fn forget(channel: &Channel) -> Result<()> {
 
 /// Forgets it for a film or episode, or for every episode of a show. Gives the numbers of what it was forgotten for.
 pub fn reset(channel: &Channel) -> Result<Vec<i64>> {
-    if channel.media_type != media_type::SERIE {
-        forget(channel)?;
-        return Ok(channel.id.into_iter().collect());
+    if channel.media_type == media_type::SERIE {
+        return reset_part(channel, Part { season: None, episode: None });
     }
-    let conn = sql::get_conn()?;
-    conn.execute(
-        "DELETE FROM progress WHERE source_id = ? AND kind = ? AND title = ?",
-        params![channel.source_id, EPISODE, channel.name],
+    forget(channel)?;
+    Ok(channel.id.into_iter().collect())
+}
+
+/// What can be forgotten of a show: one episode, its season, or everything.
+#[derive(Debug, Serialize)]
+pub struct Resettable {
+    show: Channel,
+    season: i64,
+    /// Nothing when that episode wasn't watched itself.
+    episode: Option<i64>,
+    /// How many episodes were watched.
+    in_season: i64,
+    in_show: i64,
+}
+
+/// Without an episode it's the whole season, and without a season everything.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Part {
+    season: Option<i64>,
+    episode: Option<i64>,
+}
+
+/// Of an episode, or of the one of a show that was watched last, if possible in this season. Nothing for films, and for shows
+/// that weren't watched.
+pub fn get_resettable(channel: &Channel, season: Option<i64>) -> Result<Option<Resettable>> {
+    let Some((key, watched, in_season, in_show)) = find_resettable(&*sql::get_conn()?, channel, season)? else { return Ok(None) };
+    let episode = watched.then_some(key.episode);
+    Ok(Some(Resettable { show: key.get_show()?, season: key.season, episode, in_season, in_show }))
+}
+
+fn find_resettable(conn: &Connection, channel: &Channel, season: Option<i64>) -> Result<Option<(Key, bool, i64, i64)>> {
+    let key = if channel.media_type == media_type::SERIE {
+        let source_id = channel.source_id.unwrap_or_default();
+        conn.prepare("SELECT season, episode FROM progress WHERE source_id = ? AND kind = ? AND title = ? ORDER BY season = ? DESC, updated DESC LIMIT 1")?
+            .query_row(params![source_id, EPISODE, channel.name, season.unwrap_or(-1)], |row| {
+                Ok(Key { source_id, kind: EPISODE, title: channel.name.clone(), season: row.get(0)?, episode: row.get(1)? })
+            })
+            .optional()?
+    } else {
+        Finder::default().find(conn, channel)?.filter(Key::is_episode)
+    };
+    let Some(key) = key else { return Ok(None) };
+    let (in_season, in_show): (i64, i64) = conn.query_row(
+        "SELECT COUNT(CASE WHEN season = ? THEN 1 END), COUNT(*) FROM progress WHERE source_id = ? AND kind = ? AND title = ?",
+        params![key.season, key.source_id, EPISODE, key.title],
+        |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    let episodes = conn
-        .prepare("SELECT id FROM channels WHERE source_id = ? AND series_id = ?")?
-        .query_map(params![channel.source_id, channel.url.as_ref().and_then(|x| x.parse::<i64>().ok())], |row| row.get(0))?
+    let watched = load(conn, &key)?.is_some();
+    Ok((in_show > 0).then_some((key, watched, in_season, in_show)))
+}
+
+/// Forgets a part of a show, given with the show or one of its episodes. Gives the numbers of the episodes it was forgotten for.
+pub fn reset_part(channel: &Channel, part: Part) -> Result<Vec<i64>> {
+    forget_part(&*sql::get_conn()?, channel, part)
+}
+
+fn forget_part(conn: &Connection, channel: &Channel, part: Part) -> Result<Vec<i64>> {
+    let (source_id, title) = if channel.media_type == media_type::SERIE {
+        (channel.source_id.unwrap_or_default(), channel.name.clone())
+    } else {
+        let Some(key) = Finder::default().find(conn, channel)?.filter(Key::is_episode) else { return Ok(vec![]) };
+        (key.source_id, key.title)
+    };
+    conn.execute(
+        "DELETE FROM progress WHERE source_id = ?1 AND kind = ?2 AND title = ?3
+           AND (?4 IS NULL OR season = ?4) AND (?5 IS NULL OR episode = ?5)",
+        params![source_id, EPISODE, title, part.season, part.episode],
+    )?;
+    // An episode without a known season counts as one of the first, see `find`.
+    let mut ids: Vec<i64> = conn
+        .prepare(
+            "SELECT c.id FROM channels c LEFT JOIN seasons s ON s.id = c.season_id
+             WHERE c.source_id = ?1
+               AND c.series_id IN (SELECT CAST(url AS INTEGER) FROM channels WHERE source_id = ?1 AND name = ?2 AND media_type = 2)
+               AND (?3 IS NULL OR COALESCE(s.season_number, 1) = ?3) AND (?4 IS NULL OR c.episode_num = ?4)",
+        )?
+        .query_map(params![source_id, title, part.season, part.episode], |row| row.get(0))?
         .collect::<rusqlite::Result<_>>()?;
-    Ok(episodes)
+    // A download has a number of its own.
+    ids.extend(channel.id.filter(|x| *x < -1000));
+    Ok(ids)
 }
 
 /// Whether any episode of a show was watched.
@@ -539,5 +610,82 @@ mod test_progress {
         assert_eq!(find_film(&conn, &films[0].0).unwrap(), Some(5));
         conn.execute("UPDATE channels SET hidden = 1", []).unwrap();
         assert_eq!(find_film(&conn, &films[0].0).unwrap(), None);
+    }
+
+    #[test]
+    fn forgets_a_part_of_a_show() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(sql::PROGRESS_TABLES_TEST).unwrap();
+        conn.execute_batch(
+            "INSERT INTO seasons VALUES (8, 1), (9, 2);
+             INSERT INTO channels (id, name, url, media_type, source_id, series_id, season_id, episode_num) VALUES
+               (1, 'The Show', '500', 2, 7, NULL, NULL, NULL),
+               (2, 'One', 'a', 1, 7, 500, 8, 1),
+               (3, 'Two', 'b', 1, 7, 500, 8, 2),
+               (4, 'Three', 'c', 1, 7, 500, 9, 1),
+               (5, 'Heat', 'd', 1, 7, NULL, NULL, NULL);",
+        )
+        .unwrap();
+        let key = |title: &str, season, episode| Key { source_id: 7, kind: EPISODE, title: title.into(), season, episode };
+        let watch = || {
+            for (updated, (season, episode)) in [(2, 1), (1, 2), (1, 1)].into_iter().enumerate() {
+                let progress = Progress { position: 100, duration: 2700, finished: false, updated: updated as i64 };
+                store(&conn, &key("The Show", season, episode), &progress).unwrap();
+                store(&conn, &key("Another", season, episode), &progress).unwrap();
+            }
+        };
+        watch();
+        let channel = |id: i64, name: &str, media_type, season_id: Option<i64>, episode_num| Channel {
+            id: Some(id),
+            name: name.into(),
+            url: None,
+            group: None,
+            image: None,
+            media_type,
+            source_id: Some(7),
+            series_id: season_id.map(|_| 500),
+            group_id: None,
+            favorite: false,
+            stream_id: None,
+            tv_archive: None,
+            season_id,
+            episode_num,
+            hidden: None,
+        };
+        let show = channel(1, "The Show", 2, None, None);
+        let [one, two, three] = [(2, 8, 1), (3, 8, 2), (4, 9, 1)].map(|(id, season, number)| channel(id, "x", 1, Some(season), Some(number)));
+        let film = channel(5, "Heat", 1, None, None);
+        let find = |channel, season| {
+            find_resettable(&conn, channel, season).unwrap().map(|(key, watched, in_season, in_show)| {
+                (key.season, key.episode, watched, in_season, in_show)
+            })
+        };
+        let left = |title: &str| -> i64 {
+            conn.query_row("SELECT COUNT(*) FROM progress WHERE title = ?", [title], |row| row.get(0)).unwrap()
+        };
+        let forget = |channel, season, episode| {
+            let mut ids = forget_part(&conn, channel, Part { season, episode }).unwrap();
+            ids.sort();
+            ids
+        };
+
+        // The last one that was watched, or the last one of the season that is open. Not if nothing of that was watched.
+        assert_eq!(find(&show, None), Some((1, 1, true, 2, 3)));
+        assert_eq!(find(&show, Some(2)), Some((2, 1, true, 1, 3)));
+        assert_eq!(find(&show, Some(5)), Some((1, 1, true, 2, 3)));
+        assert_eq!(find(&two, None), Some((1, 2, true, 2, 3)));
+        assert_eq!(find(&film, None), None);
+
+        assert_eq!(forget(&two, Some(1), Some(2)), [3]);
+        assert_eq!((left("The Show"), find(&two, None)), (2, Some((1, 2, false, 1, 2))));
+        watch();
+        assert_eq!(forget(&one, Some(1), None), [2, 3]);
+        assert_eq!((left("The Show"), find(&three, None)), (1, Some((2, 1, true, 1, 1))));
+        watch();
+        assert_eq!(forget(&show, None, None), [2, 3, 4]);
+        assert_eq!((left("The Show"), find(&show, None)), (0, None));
+        // Nothing of anything else.
+        assert_eq!(left("Another"), 3);
+        assert_eq!(forget(&film, None, None), [0i64; 0]);
     }
 }
