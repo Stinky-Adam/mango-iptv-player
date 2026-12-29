@@ -1,12 +1,12 @@
-@if (split; as line) {
+@for (line of lines; track line.upright) {
   <div
     class="divider"
-    [class.columns]="line.kind === 'columns'"
-    [class.rows]="line.kind === 'rows'"
-    [style.left.%]="line.kind === 'columns' ? line.split * 100 : 0"
-    [style.top.%]="line.kind === 'rows' ? line.split * 100 : 0"
-    title="Drag to resize. Double-click to make both the same size"
-    (pointerdown)="dragDivider($event)"
+    [class.columns]="line.upright"
+    [class.rows]="!line.upright"
+    [style.left.%]="line.upright ? line.at * 100 : 0"
+    [style.top.%]="line.upright ? 0 : line.at * 100"
+    title="Drag to resize. Double-click for the normal size"
+    (pointerdown)="dragLine($event, line)"
     (dblclick)="makeEven()"
   ></div>
 }
@@ -24,8 +24,32 @@
   }
 }
 
+@for (square of player.emptySquares; track square) {
+  @if (areas[square]; as area) {
+    <div class="empty" [class.front]="area.front" [style.left.%]="area.x * 100" [style.top.%]="area.y * 100" [style.width.%]="area.width * 100" [style.height.%]="area.height * 100">
+      <button class="add" title="Choose a channel for here" (click)="player.startChoosing({ place: square })">
+        <span class="plus"><app-icon name="plus"></app-icon></span>
+        <strong>Add a stream</strong>
+      </button>
+      <button class="youtube" (click)="player.askYoutube(square)"><app-icon name="youtube"></app-icon>Add YouTube video</button>
+      <button class="remove" title="Remove this square" aria-label="Remove this square" (click)="player.removeSquare(square)"><app-icon name="close"></app-icon></button>
+    </div>
+  }
+}
+
+@if (player.dragging; as dragging) {
+  @if (areas[dragging.from]; as area) {
+    <div class="held" [style.left.%]="area.x * 100" [style.top.%]="area.y * 100" [style.width.%]="area.width * 100" [style.height.%]="area.height * 100"></div>
+  }
+  @if (dragging.over !== undefined && areas[dragging.over]; as area) {
+    <div class="target" [style.left.%]="area.x * 100" [style.top.%]="area.y * 100" [style.width.%]="area.width * 100" [style.height.%]="area.height * 100">
+      <span>{{ player.emptySquares.includes(dragging.over!) ? "Move here" : "Swap" }}</span>
+    </div>
+  }
+}
+
 <div class="shared" [class.gone]="!visible">
-  <button [class.on]="menuOpen" title="Change how the two are shown" aria-label="Layout" (click)="toggleMenu()">
+  <button [class.on]="menuOpen" title="Change how they are shown" aria-label="Layout" [attr.aria-expanded]="menuOpen" (click)="toggleMenu()">
     <app-icon name="multiview"></app-icon>
   </button>
   <button title="Keep watching in the corner while you browse" aria-label="Mini player" (click)="player.setMini(true)">
@@ -45,10 +69,13 @@
   </button>
   @if (menuOpen) {
     <div class="menu">
+      <h3>How many</h3>
+      <app-split-menu></app-split-menu>
+      <h3>Layout</h3>
       <div class="layouts">
         @for (named of layouts; track named.name) {
           <button class="layout" [title]="named.name" [attr.aria-label]="named.name" (click)="chooseLayout(named)">
-            @for (area of getPreview(named); track $index) {
+            @for (area of getPreview(named, player.squares); track $index) {
               <span
                 [style.left.%]="area.x * 100"
                 [style.top.%]="area.y * 100"
@@ -59,11 +86,16 @@
           </button>
         }
       </div>
-      <button class="entry" (click)="swap()">Swap the two</button>
-      @for (session of player.sessions; track session.id) {
-        <button class="entry" (click)="player.startChoosing(session)">
+      @if (player.squares === 2) {
+        <button class="entry" (click)="swap()">Swap the two</button>
+      }
+      @for (session of sessions; track session.id) {
+        <button class="entry" (click)="player.startChoosing({ replace: session })">
           <span>Change {{ session.channel.name }}</span>
         </button>
+      }
+      @if (player.layout.kind !== "inset") {
+        <p>Drag a video onto another one to swap them</p>
       }
     </div>
   }

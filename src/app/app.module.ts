@@ -45,6 +45,7 @@ import { EmbeddedPlayerComponent } from "./embedded-player/embedded-player.compo
 import { YoutubeModalComponent } from "./embedded-player/youtube-modal.component";
 import { TrimBarComponent } from "./embedded-player/trim-bar.component";
 import { YoutubePlayerComponent } from "./embedded-player/youtube-player.component";
+import { SplitMenuComponent } from "./embedded-player/split-menu.component";
 import { MultiviewComponent } from "./embedded-player/multiview.component";
 import { PlayerOptionsComponent } from "./embedded-player/player-options.component";
 import { SpeakerMenuComponent } from "./embedded-player/speaker-menu.component";
@@ -121,6 +122,7 @@ import { VpnService } from "./vpn/vpn.service";
     DownloadManagerComponent,
     EmbeddedPlayerComponent,
     MultiviewComponent,
+    SplitMenuComponent,
     YoutubeModalComponent,
     YoutubePlayerComponent,
     TrimBarComponent,

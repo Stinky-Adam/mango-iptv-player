@@ -46,6 +46,8 @@ import { VoiceButtonComponent } from "./voice-button.component";
 /** Matches PAGE_SIZE in src-tauri/src/sql.rs */
 const PAGE_SIZE = 60;
 const SEARCH_AFTER_MS = 250;
+/** What was just watched has to be saved first. */
+const WATCHED_AFTER_MS = 400;
 const EVERYTHING = [MediaType.livestream, MediaType.movie, MediaType.serie];
 /** Loads more when less than this much is left to scroll, in screens. */
 const LOAD_AHEAD = 1.5;
@@ -161,10 +163,15 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
         this.catchUp.load();
         this.loadTotals();
         this.loadCategories();
-        this.load();
-        if (scroll) getPage().scrollTo({ top: 0 });
+        if (!scroll) this.reload();
+        else {
+          this.load();
+          getPage().scrollTo({ top: 0 });
+        }
       }),
       interval(CHECK_REFRESH_MS).subscribe(() => this.refreshIfDue()),
+      this.actions.starred.subscribe((channel) => this.updateFavorites(channel)),
+      this.actions.watched.pipe(debounceTime(WATCHED_AFTER_MS)).subscribe(() => this.updateHistory()),
       this.tray.asked.subscribe(() => this.doTrayChoice()),
       this.tour.asked.subscribe((page) => this.showForTour(page)),
     );
@@ -395,6 +402,44 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     this.loading = this.outdated = false;
     // A tall window may have room for more.
     setTimeout(() => this.checkScrollEnd());
+  }
+
+  /** The same list again after something in it changed: as far as it was, so nothing jumps. */
+  private async reload() {
+    const pages = this.filters?.page ?? 1;
+    if (this.atHome || pages === 1) return this.load();
+    const request = ++this.request;
+    const filters = { ...this.filters!, with_hidden: this.hiding, sort: this.sort };
+    this.loading = true;
+    try {
+      const search = (_: unknown, i: number) => invoke<Channel[]>("search", { filters: { ...filters, page: i + 1 } });
+      const found = await Promise.all(Array.from({ length: pages }, search));
+      if (request !== this.request) return;
+      this.channels = found.flat();
+      this.reachedEnd = found[pages - 1].length < PAGE_SIZE;
+      this.guide.show(this.channels);
+      this.progress.load(this.channels);
+    } catch (e) {
+      if (request !== this.request) return;
+      this.error.handleError(e);
+    }
+    this.loading = this.outdated = false;
+    this.heightBefore = 0;
+    setTimeout(() => this.checkScrollEnd());
+  }
+
+  /** What is no longer a favourite leaves that list at once. */
+  private updateFavorites({ id, favorite }: Channel) {
+    for (const channel of [...this.channels, this.details]) if (channel?.id === id) channel!.favorite = favorite;
+    if (this.atHome || !this.showsFavorites) return;
+    if (!favorite) this.channels = this.channels.filter((x) => x.id !== id);
+    // Only the search knows where a new one goes, and what moved up from the next page.
+    if (favorite || !this.reachedEnd) this.reload();
+  }
+
+  /** What was just watched goes to the top there. */
+  private updateHistory() {
+    if (!this.atHome && this.filters?.view_type === ViewMode.History) this.reload();
   }
 
   private checkScrollEnd() {
@@ -722,8 +767,6 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   /** In the list of what is hidden. */
   async showAgain(channel: Channel) {
     await this.actions.toggleHidden(channel, this.section);
-    // With a category that happens already.
-    if (!channel.hidden && channel.media_type !== MediaType.group) this.memory.Refresh.next(false);
   }
 
   /** On the page with all categories of a section. */

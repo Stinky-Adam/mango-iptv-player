@@ -17,23 +17,16 @@
 <div [appReorder]="canReorder" (move)="moveRow.emit($event)" (dropped)="dropped.emit()" (cancelled)="cancelled.emit()">
   @for (row of rows; track row.channel.id) {
     <div class="row">
-      <button
-        class="channel"
-        data-tile
-        data-grip
-        [title]="'Watch ' + row.channel.name"
-        (click)="play.emit(row.channel)"
-        (contextmenu)="menu.emit({ event: $event, channel: row.channel })"
-      >
-        <span class="logo">
-          @if (row.image) {
-            <img [src]="row.image | picture" alt="" loading="lazy" draggable="false" (error)="row.image = undefined" />
-          } @else {
-            {{ row.initials }}
-          }
-        </span>
-        <span class="name" [appWholeWords]="row.title" [smallest]="0.8"></span>
-        @if (row.channel.edited || catchUp.find(row.channel)) {
+      <div class="channel" data-grip (contextmenu)="menu.emit({ event: $event, channel: row.channel })">
+        <button class="watch" data-tile [title]="'Watch ' + row.channel.name" (click)="play.emit(row.channel)">
+          <span class="logo">
+            @if (row.image) {
+              <img [src]="row.image | picture" alt="" loading="lazy" draggable="false" (error)="row.image = undefined" />
+            } @else {
+              {{ row.initials }}
+            }
+          </span>
+          <span class="name" [appWholeWords]="row.title" [smallest]="0.8"></span>
           <span class="marks">
             @if (row.channel.edited) {
               <app-icon class="edited" name="edit"></app-icon>
@@ -42,8 +35,17 @@
               <app-icon class="catch-up" [class.refused]="catchUp.isRefused(row.channel)" name="history" [title]="catchUp.getHint(row.channel)"></app-icon>
             }
           </span>
-        }
-      </button>
+        </button>
+        <button
+          class="star"
+          tabindex="-1"
+          [class.on]="row.channel.favorite"
+          [title]="row.channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
+          (click)="toggleFavorite($event, row.channel)"
+        >
+          <app-icon [name]="row.channel.favorite ? 'starred' : 'star'"></app-icon>
+        </button>
+      </div>
       <div class="track">
         @for (block of row.blocks; track block.start) {
           <button

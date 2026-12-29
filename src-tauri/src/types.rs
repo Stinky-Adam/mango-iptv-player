@@ -120,6 +120,8 @@ pub struct XtreamStatusUserInfo {
     pub exp_date: serde_json::Value,
     #[serde(default)]
     pub allowed_output_formats: serde_json::Value,
+    #[serde(default)]
+    pub max_connections: serde_json::Value,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]

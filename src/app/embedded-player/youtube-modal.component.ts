@@ -11,6 +11,8 @@ import { PlayerService, YoutubeVideo } from "./player.service";
   styleUrl: "./youtube-modal.component.css",
 })
 export class YoutubeModalComponent {
+  /** The square of Multiview that it's for. */
+  place?: number;
   link = "";
   busy = false;
   problem?: string;
@@ -31,7 +33,7 @@ export class YoutubeModalComponent {
       // Closed in the meantime.
       if (this.closed) return;
       this.close();
-      await this.player.playYoutube(video);
+      await this.player.playYoutube(video, this.place);
     } catch (e) {
       this.problem = String(e).split("\n")[0];
     } finally {

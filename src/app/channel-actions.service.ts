@@ -93,7 +93,7 @@ export class ChannelActionsService {
 
   canAddToMultiview(channel: Channel): boolean {
     return (
-      this.player.sessions.length === 1 &&
+      this.player.hasRoom &&
       !this.player.find(channel) &&
       (channel.media_type === MediaType.livestream || channel.media_type === MediaType.movie)
     );
@@ -129,7 +129,7 @@ export class ChannelActionsService {
       this.toastr.success(
         hidden ? `"${channel.name}" is hidden. You can find it in the settings, under "Hidden"` : `"${channel.name}" is back in the list`,
       );
-      if (group) this.memory.Refresh.next(false);
+      this.memory.Refresh.next(false);
     } catch (e) {
       this.error.handleError(e, `Failed to change "${channel.name}"`);
     }

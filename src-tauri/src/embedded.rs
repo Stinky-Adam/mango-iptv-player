@@ -1,4 +1,4 @@
-//! Plays one or two streams inside the main window through libmpv.
+//! Plays up to four streams inside the main window through libmpv.
 //!
 //! mpv draws behind the web page, which turns transparent while a video is on.
 //! The page never talks to mpv directly: everything goes through
@@ -94,10 +94,14 @@ const FIND_CUT_FOR: Duration = Duration::from_secs(8);
 #[cfg(debug_assertions)]
 const POLLS_PER_STATS: u32 = 20;
 
-/// Names for the two players that can run at once.
-const SLOTS: [&str; 2] = ["video-1", "video-2"];
+/// Names for the players that can run at once.
+const SLOTS: [&str; 4] = ["video-1", "video-2", "video-3", "video-4"];
+/// From this many on, they get less memory each.
+const MANY: usize = 3;
+/// How often to look whether the ones that had to stop are gone.
+const CHECK_CLOSED_EVERY: Duration = Duration::from_millis(15);
 /// Held while a stream plays, so the next one in that slot waits until the last has closed.
-static TURNS: [Mutex<()>; 2] = [Mutex::const_new(()), Mutex::const_new(())];
+static TURNS: [Mutex<()>; 4] = [const { Mutex::const_new(()) }; 4];
 /// Streams that are playing, waiting to play or closing.
 static ACTIVE: StdMutex<Vec<Arc<Active>>> = StdMutex::new(Vec::new());
 
@@ -137,7 +141,7 @@ pub(crate) fn find(session: u32) -> Result<Arc<Active>> {
         .context(ENDED)
 }
 
-/// One of the two mpv players.
+/// One of the mpv players.
 #[derive(Clone)]
 pub(crate) struct Player {
     app: AppHandle,
@@ -387,8 +391,8 @@ fn lock<T>(mutex: &StdMutex<T>) -> std::sync::MutexGuard<'_, T> {
 pub struct PlayRequest {
     /// Chosen by the page and sent back with every event, so it can ignore old ones.
     session: u32,
-    /// The session that keeps playing next to this one. Any other is stopped.
-    alongside: Option<u32>,
+    /// The sessions that keep playing next to this one. Any other is stopped.
+    alongside: Vec<u32>,
     area: Area,
     initial: Vec<PlayerSetting>,
     record: bool,
@@ -932,15 +936,16 @@ pub async fn play(
     request: PlayRequest,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<()> {
-    let active = {
+    let (active, stopped) = {
         let mut all = lock(&ACTIVE);
         let (kept, stopped): (Vec<_>, Vec<_>) = all
             .iter()
-            .partition(|a| Some(a.session) == request.alongside && !a.token.is_cancelled());
+            .cloned()
+            .partition(|a| request.alongside.contains(&a.session) && !a.token.is_cancelled());
         stopped.iter().for_each(|a| a.token.cancel());
         let active = Arc::new(Active {
             session: request.session,
-            slot: kept.first().map_or(0, |a| 1 - a.slot),
+            slot: (0..SLOTS.len()).find(|slot| kept.iter().all(|a| a.slot != *slot)).context("There is no room for another video")?,
             token: CancellationToken::new(),
             recording: StdMutex::new(None),
             channel: channel.clone(),
@@ -951,14 +956,12 @@ pub async fn play(
             #[cfg(debug_assertions)]
             told: Default::default(),
         });
-        let alone = kept.is_empty();
         all.push(active.clone());
-        (active, alone)
+        (active, stopped)
     };
-    let (active, alone) = active;
-    if alone {
-        // The other player has to be gone too, as it may be using the only allowed stream.
-        drop(TURNS[1 - active.slot].lock().await);
+    // They have to be gone, as they may be using the only allowed stream.
+    while lock(&ACTIVE).iter().any(|a| stopped.iter().any(|x| Arc::ptr_eq(a, x))) {
+        tokio::time::sleep(CHECK_CLOSED_EVERY).await;
     }
     let _turn = TURNS[active.slot].lock().await;
     #[cfg(debug_assertions)]
@@ -986,14 +989,19 @@ async fn play_in_turn(
         .source_id
         .and_then(|id| sql::get_source_from_id(id).ok());
     let limit = source.as_ref().and_then(|s| s.max_streams);
-    if request.alongside.is_some() && limit == Some(1) {
+    let same_source = lock(&ACTIVE)
+        .iter()
+        .filter(|a| request.alongside.contains(&a.session) && channel.source_id.is_some() && a.channel.source_id == channel.source_id)
+        .count();
+    if let Some(limit) = limit.filter(|limit| same_source > 0 && same_source >= usize::from(*limit)) {
         bail!(
-            "This source is set to 1 stream at a time. If your provider allows 2, change \
-            \"Max streams\" for it in the settings"
+            "This source is set to {limit} stream{} at a time. If your provider allows more, change \
+            \"Max streams\" for it in the settings",
+            if limit == 1 { "" } else { "s" }
         );
     }
     if let Some(source) = &source {
-        utils::check_room(source, request.alongside.is_some(), &state).await?;
+        utils::check_room(source, !request.alongside.is_empty(), &state).await?;
     }
     let live = channel.media_type == media_type::LIVESTREAM;
     let route = vpn::watch_changes();
@@ -1028,6 +1036,7 @@ async fn play_in_turn(
         old_places: !live && !trimming && !from_start && resume_at.is_none() && channel.episode_num.is_none(),
         options,
         urls,
+        many: request.alongside.len() + 1 >= MANY,
         initial: request.initial,
         area: request.area,
         route,
@@ -1035,9 +1044,9 @@ async fn play_in_turn(
     let key = format!("embedded-{}", active.session);
     let source_id = source.as_ref().and_then(|s| s.id);
 
-    // Without a limit of its own a source gets 1 stream, unless a second is asked for like this.
-    let asked_for_second = request.alongside.is_some() && limit.is_none();
-    if let Some(source) = source.as_ref().filter(|_| !asked_for_second) {
+    // Without a limit of its own a source gets 1 stream, unless more are asked for like this.
+    let asked_for_more = !request.alongside.is_empty() && limit.is_none();
+    if let Some(source) = source.as_ref().filter(|_| !asked_for_more) {
         _ = utils::handle_max_streams(source, &state)
             .await
             .map_err(|e| log::log(format!("{:?}", e)));
@@ -1106,10 +1115,44 @@ struct Stream {
     old_places: bool,
     options: Vec<(String, String)>,
     urls: Vec<String>,
+    /// Several play already.
+    many: bool,
     initial: Vec<PlayerSetting>,
     area: Area,
     /// Tells when the VPN is turned on or off.
     route: watch::Receiver<u64>,
+}
+
+/// How mpv makes the picture fit its place, from before it was simplified for Multiview.
+///
+/// The usual way reads a 4K picture many times over. On a GeForce GT 1030, two of those and two in Full HD then lose hundreds of frames.
+/// This way each loses 0 to 4, and in a square of the window the difference can hardly be seen.
+struct Drawing(Vec<(&'static str, String)>);
+
+impl Drawing {
+    const SIMPLE: [(&'static str, &'static str); 6] = [
+        ("scale", "bilinear"),
+        ("dscale", "bilinear"),
+        ("cscale", "bilinear"),
+        ("correct-downscaling", "no"),
+        ("linear-downscaling", "no"),
+        ("sigmoid-upscaling", "no"),
+    ];
+
+    fn simplify(player: &Player) -> Self {
+        let before = Self::SIMPLE.iter().filter_map(|(name, _)| Some((*name, player.text(name)?))).collect();
+        for (name, value) in Self::SIMPLE {
+            _ = player.set(name, value);
+        }
+        Self(before)
+    }
+
+    fn restore(self, player: &Player) -> Option<Self> {
+        for (name, value) in self.0 {
+            _ = player.set(name, &value);
+        }
+        None
+    }
 }
 
 async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()> {
@@ -1119,6 +1162,7 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
     #[cfg(debug_assertions)]
     print_timing(active, "asked for the stream");
 
+    let mut simple: Option<Drawing> = None;
     let mut started = Instant::now();
     let mut checked_vpn = false;
     let mut ready = false;
@@ -1191,6 +1235,14 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
         };
         opening = still_opening;
         captions = new_captions;
+        if (lock(&ACTIVE).len() > 1) != simple.is_some() {
+            let (player, before) = (player.clone(), simple.take());
+            simple = tauri::async_runtime::spawn_blocking(move || match before {
+                Some(before) => before.restore(&player),
+                None => Some(Drawing::simplify(&player)),
+            })
+            .await?;
+        }
         state.resumed = stream.start.unwrap_or_default() as i64;
 
         let item = state.episode as usize;
@@ -1319,7 +1371,7 @@ fn start(player: &Player, stream: &Stream) -> Result<()> {
             .insert(name.to_string(), json!(value));
     };
     if stream.live {
-        let (behind, ahead) = get_buffers(utils::get_memory());
+        let (behind, ahead) = get_buffers(utils::get_memory() / if stream.many { 4 } else { 1 });
         add("demuxer-max-back-bytes", &format!("{behind}MiB"));
         add("demuxer-max-bytes", &format!("{ahead}MiB"));
         add("demuxer-donate-buffer", "no");
@@ -1653,6 +1705,9 @@ fn print_stats(player: &Player) {
         "avsync",
         "osd-width",
         "osd-height",
+        "scale",
+        "dscale",
+        "correct-downscaling",
         "current-tracks/sub/codec",
     ]
     .iter()

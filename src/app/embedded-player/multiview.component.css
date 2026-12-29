@@ -143,7 +143,7 @@ button {
   background: #7d7276;
 }
 
-.layout span + span {
+.layout span:first-child {
   background: var(--accent);
 }
 
@@ -162,4 +162,150 @@ button {
 
 .entry:hover {
   background: var(--raised-hover);
+}
+
+.menu h3 {
+  margin: 0;
+  padding: 0.35rem 0.4rem 0.3rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.menu p {
+  margin: 0;
+  padding: 0.45rem 0.6rem 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* A square without a video */
+.empty {
+  position: fixed;
+  z-index: 1000;
+  container-type: size;
+  background: #171317;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+
+.empty.front {
+  z-index: 1001;
+}
+
+.add {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding-bottom: 3rem;
+  font-size: 1.05rem;
+}
+
+.plus {
+  display: flex;
+  padding: 0.8rem;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--button);
+  font-size: 1.5rem;
+  transition: transform 0.12s;
+}
+
+.add:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.add:hover .plus {
+  transform: scale(1.08);
+}
+
+.youtube {
+  position: absolute;
+  top: calc(50% + 2.9rem);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.92rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.remove {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  padding: 0.5rem;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.youtube:hover,
+.remove:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@container (max-height: 13rem) {
+  .plus {
+    padding: 0.45rem;
+    font-size: 1.1rem;
+  }
+
+  .add {
+    gap: 0.35rem;
+    padding-bottom: 2.4rem;
+  }
+
+  .youtube {
+    top: calc(50% + 1.5rem);
+    padding: 0.3rem 0.7rem;
+  }
+}
+
+@container (max-width: 11rem) {
+  .add strong {
+    font-size: 0.9rem;
+  }
+
+  .youtube {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* While one is dragged to another square */
+.held,
+.target {
+  position: fixed;
+  z-index: 1002;
+  pointer-events: none;
+}
+
+.held {
+  background: rgba(23, 19, 23, 0.55);
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--accent);
+  background: rgba(23, 19, 23, 0.35);
+}
+
+.target span {
+  padding: 0.5rem 1.1rem;
+  border-radius: 9px;
+  color: var(--on-accent);
+  background: var(--button);
+  font-weight: 600;
 }

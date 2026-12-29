@@ -60,6 +60,12 @@ export class GuidePanelComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.reminders.load();
     this.subscription = this.guide.updated.subscribe(() => this.load());
+    this.subscription.add(
+      this.actions.starred.subscribe(({ id, favorite }) => {
+        if (id === this.channel.id) this.channel.favorite = favorite;
+      }),
+    );
+    this.subscription.add(this.actions.edited.subscribe((channel) => channel.id === this.channel.id && (this.setChannel = channel)));
   }
 
   ngOnDestroy() {

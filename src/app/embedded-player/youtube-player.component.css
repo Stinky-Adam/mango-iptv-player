@@ -122,3 +122,70 @@ iframe {
 .mini button {
   height: 1.9rem;
 }
+
+/* Two videos in the corner: each has its own few buttons, away from the small one when that lies on top */
+.small-buttons {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 1px;
+  margin: 0.3rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(23, 19, 23, 0.86);
+  transition: opacity 0.15s ease;
+}
+
+.small-buttons.at-top {
+  top: 0;
+}
+
+.small-buttons.at-bottom {
+  bottom: 0;
+}
+
+.small-buttons.at-left {
+  left: 0;
+}
+
+.small-buttons.at-right {
+  right: 0;
+}
+
+.small-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: white;
+  background: transparent;
+  font-size: 0.95rem;
+}
+
+.small-buttons button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.mini:not(:hover):not(:has(:focus-visible)) .small-buttons {
+  opacity: 0;
+}
+
+.menu-holder {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--raised);
+}

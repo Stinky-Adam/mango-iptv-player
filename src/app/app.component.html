@@ -29,9 +29,9 @@
 <div *ngIf="player.choosing as choosing" class="choosing" [class.alone]="player.pip">
   <span class="what"><app-icon [name]="choosing.replace ? 'tv' : 'multiview'"></app-icon></span>
   <div class="words">
-    <strong>{{ choosing.replace ? "Choose another channel" : "Choose a second channel" }}</strong>
+    <strong>{{ choosing.replace ? "Choose another channel" : "Choose a channel" }}</strong>
     <small *ngIf="choosing.replace" [title]="choosing.replace.channel.name!">Click one to replace {{ choosing.replace.channel.name }}</small>
-    <small *ngIf="!choosing.replace">Click any channel to watch both</small>
+    <small *ngIf="!choosing.replace">Click any channel to add it to Multiview</small>
   </div>
   <div class="buttons">
     <button class="btn btn-sm btn-secondary" (click)="player.askYoutube()"><app-icon name="youtube"></app-icon>Use YouTube video</button>

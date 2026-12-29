@@ -38,9 +38,9 @@ export class ReminderService {
     this.memory.loadReminders().catch((e) => console.error(e));
   }
 
-  /** Stays the same when the playlist is refreshed. */
+  /** Stays the same when the playlist is refreshed, or the channel gets another name. */
   private getId(channel: Channel, programme: Programme): string {
-    return `${channel.name}|${programme.start}`;
+    return `${channel.real_name ?? channel.name}|${programme.start}`;
   }
 
   /** How many minutes before the start. Nothing without a reminder. */

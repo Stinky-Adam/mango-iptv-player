@@ -66,7 +66,15 @@
 }
 
 .times .track {
+  container-type: inline-size;
   min-height: 1.4rem;
+}
+
+/* The times would run into each other */
+@container (max-width: 18rem) {
+  time:nth-child(even) {
+    display: none;
+  }
 }
 
 time {
@@ -78,20 +86,54 @@ time {
 }
 
 .channel {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  position: relative;
   min-width: 0;
-  padding: 0 0.75rem;
-  border: 0;
   border-radius: 8px;
-  color: var(--text);
   background: var(--box);
-  text-align: left;
 }
 
 .channel:hover {
   background: var(--box-hover);
+}
+
+.watch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  /* On the right is room for the star and what is below it */
+  padding: 0 2.05rem 0 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text);
+  background: none;
+  text-align: left;
+}
+
+.star {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.2rem;
+  display: flex;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: none;
+  font-size: 0.95rem;
+  opacity: 0;
+}
+
+.star.on,
+.star:hover {
+  color: var(--gold);
+}
+
+.star.on,
+.channel:hover .star,
+.watch:focus-visible + .star {
+  opacity: 1;
 }
 
 .logo {
@@ -171,12 +213,24 @@ time {
   font-size: 0.7em;
 }
 
-/* Next to each other, and never under the name */
+/* Below the star, and never under the name */
 .marks {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.45rem;
   display: flex;
-  flex-shrink: 0;
   align-items: center;
   gap: 0.35rem;
+}
+
+/* Two of them need more room */
+.watch:has(.edited + .catch-up) {
+  padding-right: 3.15rem;
+}
+
+/* Right below the star */
+.edited:last-child {
+  margin-right: 0.15rem;
 }
 
 /* Only says that something about it was changed */

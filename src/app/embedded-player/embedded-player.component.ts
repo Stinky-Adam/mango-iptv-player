@@ -9,7 +9,7 @@ import { ChannelVersion, PipAction, PlayerService, PlayerSession } from "./playe
 import { CatchUpService } from "../guide/catch-up.service";
 import { GuideService } from "../guide/guide.service";
 import { ChannelName, describeChannel, getEpisodeTitle, splitYear } from "../names";
-import { followPointer, moveLayout } from "./layout";
+import { followPointer, moveInset } from "./layout";
 import { Casting, SpeakerService } from "./speaker.service";
 import { formatTime, PlayerState, Skips, Track, trackLabel } from "./player-settings";
 
@@ -55,7 +55,7 @@ const MIN_SKIP_SECONDS = 2;
 const CREDITS_SECONDS = 40;
 const CREDITS_SHARE = 0.025;
 
-type Menu = "audio" | "sub" | "options" | "speakers";
+type Menu = "audio" | "sub" | "options" | "speakers" | "multiview";
 
 /** Sits over the video that mpv draws behind the page. */
 @Component({
@@ -123,7 +123,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   private destroyed = false;
   private draggingTimeline = false;
   private expandedAt = 0;
-  private movedInset = false;
+  private moved = false;
   private unlisten?: UnlistenFn;
   private pipActions?: Subscription;
   private hideTimer?: ReturnType<typeof setTimeout>;
@@ -155,14 +155,18 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   @Input({ required: true, alias: "session" }) set setSession(session: PlayerSession) {
     this.session = session;
     this.opened = session.channel;
-    this.showName(session.channel);
-    const { media_type, catchUp, image } = session.channel;
-    // Films have a poster instead, which is too tall for here.
-    this.logo = ((media_type === MediaType.livestream || catchUp) && image) || undefined;
+    this.describe();
     this.slowTimer = setTimeout(() => {
       this.slow = true;
       if (!this.ready) this.findVersions();
     }, SLOW_MS);
+  }
+
+  private describe() {
+    const { channel } = this.session;
+    this.showName(channel);
+    // Films have a poster instead, which is too tall for here.
+    this.logo = ((channel.media_type === MediaType.livestream || channel.catchUp) && channel.image) || undefined;
   }
 
   /** Something else to try when the channel doesn't come through. */
@@ -186,6 +190,14 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     });
     this.showControls();
     this.pipActions = this.player.pipActions.subscribe((x) => this.usePip(x));
+    // With "Edit info", while it plays in the corner.
+    this.pipActions.add(
+      this.actions.edited.subscribe((channel) => {
+        if (channel.id !== this.session.channel.id) return;
+        Object.assign(this.session.channel, channel);
+        this.describe();
+      }),
+    );
     const unlisten = await listen<PlayerState>("embedded-video-state", ({ payload }) => {
       if (payload.session === this.session.id) this.zone.run(() => this.update(payload));
     });
@@ -209,7 +221,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     });
   }
 
-  /** In Multiview this comes to both. */
+  /** In Multiview this comes to all of them. */
   private usePip(action: PipAction) {
     if (!this.ready) return;
     if (action === "rewind" || action === "forward") this.skip(action === "rewind" ? -SKIP_SECONDS : SKIP_SECONDS);
@@ -245,19 +257,19 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     await this.player.setPip(true);
   }
 
-  async chooseSecond() {
-    this.openMenu = undefined;
-    await this.player.startChoosing();
-  }
-
-  /** The small video in Multiview can be dragged around. */
+  /** In Multiview, a video can be dragged onto another one. A small one on top of it can be anywhere. */
   onSurfacePointerDown(event: PointerEvent) {
-    this.movedInset = false;
-    if (this.player.mini || !this.isInset || event.button !== 0) return;
+    this.moved = false;
+    if (this.player.mini || !this.player.multiview || event.button !== 0) return;
+    if (this.player.layout.kind !== "inset") {
+      this.player.drag(event, this.session, () => (this.moved = true));
+      return;
+    }
+    if (!this.isInset) return;
     const start = this.player.layout;
     followPointer(event, (dx, dy) => {
-      if (Math.abs(dx) + Math.abs(dy) > 0.01) this.movedInset = true;
-      if (this.movedInset) this.zone.run(() => this.player.setLayout(moveLayout(start, dx, dy)));
+      if (Math.abs(dx) + Math.abs(dy) > 0.01) this.moved = true;
+      if (this.moved) this.zone.run(() => this.player.setLayout(moveInset(start, dx, dy)));
     });
   }
 
@@ -270,7 +282,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   onSurfaceClick() {
-    if (this.movedInset) return;
+    if (this.moved) return;
     if (this.player.mini) {
       this.expandedAt = Date.now();
       this.player.setMini(false);

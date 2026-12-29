@@ -505,6 +505,69 @@
   height: 2.25rem;
 }
 
+/* Two videos in the corner: each has its own few buttons, away from the small one when that lies on top */
+.small-buttons {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 1px;
+  margin: 0.3rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(23, 19, 23, 0.86);
+  transition: opacity 0.15s ease;
+}
+
+.small-buttons.at-top {
+  top: 0;
+}
+
+.small-buttons.at-bottom {
+  bottom: 0;
+}
+
+.small-buttons.at-left {
+  left: 0;
+}
+
+.small-buttons.at-right {
+  right: 0;
+}
+
+.small-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: white;
+  background: transparent;
+  font-size: 0.95rem;
+}
+
+.small-buttons .recording {
+  background: var(--recording);
+}
+
+.small-buttons button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.mini:not(.loading):not(:hover):not(:has(:focus-visible)) .small-buttons {
+  opacity: 0;
+}
+
+/* Too narrow for more than closing it */
+@container (max-width: 7.6rem) {
+  .small-buttons button:not(.close) {
+    display: none;
+  }
+}
+
 /* A small window, or one that is shared */
 @container (max-width: 860px) {
   .volume {

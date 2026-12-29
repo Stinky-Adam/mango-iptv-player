@@ -1,20 +1,23 @@
 import { Component, NgZone, OnDestroy, OnInit } from "@angular/core";
 import {
+  Area,
   Corner,
   CORNERS,
   followPointer,
   getAreas,
+  getLines,
   getPreview,
   LAYOUTS,
-  moveLayout,
+  Line,
+  moveLine,
   NamedLayout,
   resizeInset,
 } from "./layout";
-import { PlayerService } from "./player.service";
+import { PlayerService, PlayerSession } from "./player.service";
 
 const HIDE_AFTER_MS = 3000;
 
-/** What two videos that share the window have in common: their layout and the window's buttons. */
+/** What the videos that share the window have in common: their layout, the empty squares and the window's buttons. */
 @Component({
   selector: "app-multiview",
   templateUrl: "./multiview.component.html",
@@ -22,7 +25,6 @@ const HIDE_AFTER_MS = 3000;
 })
 export class MultiviewComponent implements OnInit, OnDestroy {
   corners = CORNERS;
-  layouts = LAYOUTS;
   getPreview = getPreview;
   visible = true;
   menuOpen = false;
@@ -53,11 +55,24 @@ export class MultiviewComponent implements OnInit, OnDestroy {
   }
 
   get inset() {
-    return this.player.layout.kind === "inset" ? getAreas(this.player.layout)[1] : undefined;
+    return this.player.layout.kind === "inset" ? this.areas[1] : undefined;
   }
 
-  get split() {
-    return this.player.layout.kind === "inset" ? undefined : this.player.layout;
+  get areas(): Area[] {
+    return getAreas(this.player.layout, this.player.squares);
+  }
+
+  get lines(): Line[] {
+    return getLines(this.player.layout);
+  }
+
+  get layouts(): NamedLayout[] {
+    return LAYOUTS[this.player.squares];
+  }
+
+  /** In the order of the squares. */
+  get sessions(): PlayerSession[] {
+    return [...this.player.sessions].sort((a, b) => a.place - b.place);
   }
 
   toggleMenu() {
@@ -71,18 +86,21 @@ export class MultiviewComponent implements OnInit, OnDestroy {
   }
 
   swap() {
-    this.player.swap();
+    this.player.swap(0, 1);
     this.toggleMenu();
   }
 
-  dragDivider(event: PointerEvent) {
+  dragLine(event: PointerEvent, line: Line) {
     const start = this.player.layout;
-    followPointer(event, (dx, dy) => this.player.setLayout(moveLayout(start, dx, dy)));
+    const { at, upright } = line;
+    followPointer(event, (dx, dy) => this.player.setLayout(moveLine(start, line, at + (upright ? dx : dy))));
   }
 
   makeEven() {
-    if (!this.split) return;
-    this.player.setLayout({ ...this.split, split: 0.5 });
+    const { layout } = this.player;
+    if (layout.kind === "columns" || layout.kind === "rows") this.player.setLayout({ ...layout, split: 0.5 });
+    else if (layout.kind === "grid") this.player.setLayout({ ...layout, x: 0.5, y: 0.5 });
+    else if (layout.kind === "main") this.player.setLayout(this.layouts.find((x) => x.layout.kind === "main" && x.layout.side === layout.side)!.layout);
   }
 
   dragCorner(event: PointerEvent, corner: Corner) {

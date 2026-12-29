@@ -65,6 +65,21 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   together in the pop-up with favourite teams. 136 tests pass.
 - W25, **make**: W18 to W24 are in the Windows installer of 1.2.1, which was replaced with the same number (29 December 2026). The Mac needs a new
   `MangoIPTV.dmg` with them, also as 1.2.1. Then change its checksum in `scripts/github/release-1.2.1.md`, and take out there that they are only on Windows.
+- W26, **merge**: a favourite that is removed leaves the Favourites page at once, in both views (`updateFavorites` in `home.component`). It used to stay until
+  the page was opened again. A double click never removes two (`press` in `channel-tile.component`, `toggleFavorite` in `timeline.component`).
+- W27, **merge**: a star at the top right of a channel in the EPG view: gold for a favourite, and otherwise only there under the mouse. The clock of catch-up is
+  below it, with the pencil of "Edit info" next to that (`timeline.component`). Check on the Mac: names never reach them, and dragging a favourite by its name.
+- W28, **merge**: lists follow what changes, and stay where they were scrolled to (`reload` in `home.component`): after hiding or showing something
+  again, "Edit info", and in the History after watching. The star is the same in every list that has the channel. Reminders of a channel that was renamed
+  are found again (`reminder.service`), and the name in the player and in the EPG next to it changes at once.
+- W29, **merge**: Multiview in the mini player has buttons on each video: pause, sound, stop recording and close. In a very small one only close
+  (`.small-buttons` in `embedded-player.component`, `getMiniCorner` in `player.service`). There were none at all.
+- W30, **merge**: Multiview with up to four. The button shows drawings of 2, 3 or 4 squares (`split-menu.component`). Empty squares have "Add a stream" and
+  "Add YouTube video". Dragging a video onto another square swaps them, and the menu has layouts for each number (`layout.ts`, `multiview.component`,
+  `player.service`). The third and fourth start without sound. When the provider's limit is reached, it says so before anything closes
+  (`get_stream_limit` in `xtream.rs`). In `embedded.rs`: four players, and `Drawing`, which draws more simply while more than one plays. Check on the Mac:
+  whether its mpv takes the names in `Drawing::SIMPLE` and is smooth with it, four videos in `mac/video.rs`, dragging, the mini player and Picture in Picture.
+- W31, **merge**: the times above the EPG no longer run into each other in a narrow window (`timeline.component.css`).
 
 ## Done here, from `from-mac.md`
 

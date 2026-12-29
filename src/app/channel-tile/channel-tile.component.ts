@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, Output } from "@angular/core";
+import { Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
 import { CatchUpService } from "../guide/catch-up.service";
 import { formatClock, formatShortClock, GuideService } from "../guide/guide.service";
@@ -28,6 +29,7 @@ export class ChannelTileComponent implements OnDestroy {
   image?: string;
   rating?: Rating;
   formatClock = formatClock;
+  private readonly starred: Subscription;
   private watcher?: IntersectionObserver;
   /** So a poster that can't be shown isn't asked for again. */
   private askedPoster = false;
@@ -52,10 +54,16 @@ export class ChannelTileComponent implements OnDestroy {
     private element: ElementRef<HTMLElement>,
     private changes: ChangeDetectorRef,
     private zone: NgZone,
-  ) {}
+  ) {
+    // The same one can be in two lists, such as what is popular and all movies.
+    this.starred = this.actions.starred.subscribe(({ id, favorite }) => {
+      if (!this.group && this.channel.id === id) this.channel.favorite = favorite;
+    });
+  }
 
   ngOnDestroy() {
     this.closed = true;
+    this.starred.unsubscribe();
     this.watcher?.disconnect();
   }
 
@@ -162,8 +170,9 @@ export class ChannelTileComponent implements OnDestroy {
   };
 
   /** The buttons on the tile do something else. */
-  press(event: Event, action: () => void) {
+  press(event: MouseEvent, action: () => void) {
     event.stopPropagation();
-    action();
+    // The second click of a double one could be on the next channel, when this one has just left the list.
+    if (event.detail < 2) action();
   }
 }

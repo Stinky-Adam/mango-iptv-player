@@ -3,7 +3,7 @@
   [class.loading]="!ready"
   [class.controls-hidden]="!controlsVisible"
   [class.mini]="player.mini"
-  [class.shared]="player.multiview"
+  [class.shared]="player.sessions.length > 1"
   [class.front]="area.front"
   [class.under-buttons]="player.multiview && !player.mini && area.y < 0.05 && area.x + area.width > 0.95"
   [style.left.%]="area.x * 100"
@@ -13,11 +13,11 @@
 >
   <div
     class="surface"
-    [class.movable]="isInset && !player.mini"
+    [class.movable]="player.multiview && !player.mini"
     (pointerdown)="onSurfacePointerDown($event)"
     (click)="onSurfaceClick()"
     (dblclick)="onSurfaceDoubleClick()"
-    [title]="player.mini ? 'Click to make it large again' : player.active !== session ? 'Click to use the keyboard on this one' : ''"
+    [title]="player.mini ? 'Click to make it large again' : player.multiview && !isInset && player.layout.kind !== 'inset' ? 'Drag it onto another one to swap them' : player.active !== session ? 'Click to use the keyboard on this one' : ''"
   ></div>
   @if (!ready || reconnecting) {
     <div class="message" [class.with-button]="offersVersion">
@@ -82,6 +82,28 @@
       }
     </div>
   </div>
+
+  @if (player.mini && player.sessions.length > 1) {
+    <!-- The normal buttons don't fit when two share the corner -->
+    <div class="small-buttons" [class]="player.getMiniCorner(session)">
+      @if (ready) {
+        <button (click)="togglePause()" [attr.aria-label]="paused ? 'Play' : 'Pause'" [title]="paused ? 'Play' : 'Pause'">
+          <app-icon [name]="paused ? 'play' : 'pause'"></app-icon>
+        </button>
+        <button (click)="toggleMute()" [attr.aria-label]="muted ? 'Unmute' : 'Mute'" [title]="muted ? 'Unmute' : 'Mute'">
+          <app-icon [name]="muted ? 'mute' : 'volume'"></app-icon>
+        </button>
+        @if (session.recording) {
+          <button class="recording" aria-label="Stop recording" title="Stop recording" (click)="player.toggleRecording(session)">
+            <app-icon name="stop"></app-icon>
+          </button>
+        }
+      }
+      <button class="close" (click)="stop()" [disabled]="stopping" [attr.aria-label]="'Close ' + name.title" [title]="'Close ' + name.title">
+        <app-icon name="close"></app-icon>
+      </button>
+    </div>
+  }
 
   @if (ready && detailsOpen && !player.mini) {
     <app-stream-details [session]="session" (close)="detailsOpen = false"></app-stream-details>
@@ -261,9 +283,16 @@
           </button>
         }
         @if (!player.guide && !session.trim) {
-          <button class="control full" aria-label="Multiview" title="Multiview: watch a second channel next to this one" (click)="chooseSecond()">
-            <app-icon name="multiview"></app-icon>
-          </button>
+          <div class="menu-holder">
+            <button class="control full" aria-label="Multiview" title="Multiview: watch up to four at once" (click)="toggleMenu('multiview')" [attr.aria-expanded]="openMenu === 'multiview'">
+              <app-icon name="multiview"></app-icon>
+            </button>
+            @if (openMenu === "multiview") {
+              <div class="menu">
+                <app-split-menu (chosen)="closeMenu()"></app-split-menu>
+              </div>
+            }
+          </div>
           <button class="control full" aria-label="Mini player" title="Mini player: keep watching in the corner while you browse" (click)="shrink()">
             <app-icon name="mini"></app-icon>
           </button>

@@ -10,8 +10,8 @@
   [style.height.%]="area.height * 100"
   [style.clip-path]="fills ? null : player.getHoleIn(session)"
 >
-  @if (!player.mini || !player.multiview) {
-    <div class="strip" [class.idle]="!visible && !player.mini" [class.movable]="isInset" (pointerdown)="drag($event)">
+  @if (!player.mini || player.sessions.length === 1) {
+    <div class="strip" [class.idle]="!visible && !player.mini" [class.movable]="player.multiview && !player.mini" (pointerdown)="drag($event)">
       <button class="words" (click)="close()"><app-icon name="back"></app-icon>Close</button>
       <!-- YouTube shows its name. -->
       <span class="spacer"></span>
@@ -20,9 +20,14 @@
           <app-icon name="fullscreen"></app-icon>
         </button>
       } @else if (!player.multiview) {
-        <button title="Multiview: watch a channel next to this one" aria-label="Multiview" (click)="player.startChoosing()">
-          <app-icon name="multiview"></app-icon>
-        </button>
+        <div class="menu-holder">
+          <button title="Multiview: watch up to four at once" aria-label="Multiview" (click)="menuOpen = !menuOpen" [attr.aria-expanded]="menuOpen">
+            <app-icon name="multiview"></app-icon>
+          </button>
+          @if (menuOpen) {
+            <div class="menu"><app-split-menu (chosen)="menuOpen = false"></app-split-menu></div>
+          }
+        </div>
         <button title="Mini player: keep watching in the corner while you browse" aria-label="Mini player" (click)="player.setMini(true)">
           <app-icon name="mini"></app-icon>
         </button>
@@ -43,7 +48,10 @@
     allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
     referrerpolicy="strict-origin-when-cross-origin"
   ></iframe>
-  @if (player.mini && player.multiview) {
+  @if (player.mini && player.sessions.length > 1) {
     <div class="surface" title="Click to make it large again" (click)="player.setMini(false)"></div>
+    <div class="small-buttons" [class]="player.getMiniCorner(session)">
+      <button title="Close the YouTube video" aria-label="Close the YouTube video" (click)="close()"><app-icon name="close"></app-icon></button>
+    </div>
   }
 </div>

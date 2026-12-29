@@ -1,6 +1,6 @@
 import { Component, ElementRef, Input, NgZone, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
-import { followPointer, moveLayout } from "./layout";
+import { followPointer, moveInset } from "./layout";
 import { PlayerService, PlayerSession } from "./player.service";
 
 const HIDE_AFTER_MS = 3000;
@@ -16,6 +16,7 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
   @ViewChild("frame") frame?: ElementRef<HTMLIFrameElement>;
   address?: SafeResourceUrl;
   visible = true;
+  menuOpen = false;
   /** Fills the window, also in Multiview. Only used on a Mac, see src-tauri/src/mac/youtube_page.rs. */
   fills = false;
   private wasFullscreen = false;
@@ -29,7 +30,7 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
 
   @Input({ required: true, alias: "session" }) set setSession(session: PlayerSession) {
     this.session = session;
-    const options = "autoplay=1&playsinline=1&rel=0";
+    const options = `autoplay=1&playsinline=1&rel=0${session.muted ? "&mute=1" : ""}`;
     this.address = this.sanitizer.bypassSecurityTrustResourceUrl(`${session.youtubeAddress}?${options}`);
   }
 
@@ -63,11 +64,16 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
     this.player.close(this.session);
   }
 
-  /** The small one in Multiview can be dragged around by its strip. */
+  /** By its strip, as YouTube gets the mouse in the rest of it. See `onSurfacePointerDown` in embedded-player.component. */
   drag(event: PointerEvent) {
-    if (!this.isInset || event.button !== 0 || (event.target as Element).closest("button")) return;
+    if (this.player.mini || !this.player.multiview || event.button !== 0 || (event.target as Element).closest("button")) return;
+    if (this.player.layout.kind !== "inset") {
+      this.player.drag(event, this.session);
+      return;
+    }
+    if (!this.isInset) return;
     const start = this.player.layout;
-    followPointer(event, (dx, dy) => this.zone.run(() => this.player.setLayout(moveLayout(start, dx, dy))));
+    followPointer(event, (dx, dy) => this.zone.run(() => this.player.setLayout(moveInset(start, dx, dy))));
   }
 
   /** Its own full screen button only fills the window, so the window follows. */
@@ -94,7 +100,7 @@ export class YoutubePlayerComponent implements OnInit, OnDestroy {
     clearTimeout(this.hideTimer);
     if (!this.visible) this.zone.run(() => (this.visible = true));
     this.zone.runOutsideAngular(() => {
-      this.hideTimer = setTimeout(() => this.zone.run(() => (this.visible = false)), HIDE_AFTER_MS);
+      this.hideTimer = setTimeout(() => this.menuOpen || this.zone.run(() => (this.visible = false)), HIDE_AFTER_MS);
     });
   };
 

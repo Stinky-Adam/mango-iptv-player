@@ -161,6 +161,10 @@ with its own chat. They only see each other's work once it's on GitHub.
       whole channel names in it, and a TV guide of your own. The database got a new table; a copy from before: `data\backup-before-own-guide`
 - [x] The added TV guide tried with two real ones (epgshare01's UK1 and Freeview-EPG), against the provider's own guide: 291 and 172 of 352 UK
       channel names got one, and of those that could be compared (243 and 158) none was wrong
+- [ ] After 1.2.1 (29 December 2026, not in a version yet): W26 to W31 in `both-versions/from-windows.md`: Multiview with up to four, the star in the EPG view,
+      buttons for Multiview in the mini player, and lists that follow every change. Installed on the owner's PC that day, still as 1.2.1 (a
+      copy of the data from before: `data\backup-before-multiview-4`). The code is on GitHub for the Mac. The plan is to bring both out together as 1.3.0, as people with the app aren't told
+      about a version with the same number. Then also: the README still says Multiview is for two channels (the table and the picture), and patch notes
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -353,7 +357,12 @@ Notes for the Mac:
   is sent there.
 - Angular 17: don't use `??` or `?.` in the `track` of an `@for`, as that breaks the page.
 - In Multiview both channels have sound, each with its own volume and mute (`PlayerSession`). The one
-  clicked last gets the keyboard shortcuts. It always starts side by side, 50/50.
+  clicked last gets the keyboard shortcuts. The third and fourth start muted. Two start side by side, 50/50.
+- Multiview has 1 to 4 `squares` (`player.service.ts`), and each video a `place` in one. A square can stay empty: that part of the page is then never
+  see-through, or the desktop shows. The mini player and Picture in Picture leave the empty ones out (`smallLayout`).
+- With more than one video, `Drawing` in `embedded.rs` lets mpv draw them more simply, and puts it back for the last one. Measured in full screen on a GT 1030
+  (29 December 2026): two in 4K HDR and two in Full HD lost hundreds of frames before, and 0 to 4 each with it. `correct-downscaling` is what costs so much. Three
+  or four in 4K are too much for that card's decoder (100%), and the processor can't take it over. Four live channels were never tried: the owner has 2 streams.
 - The player's settings menu is `player-options.component`, its values `PlayerOptions`. Picture levels, motion
   lines and subtitle size are remembered; shape, speed and sound timing belong to one stream.
 - The EPG button gives the guide 24% of the window (`BESIDE_GUIDE` in `layout.ts`, and `.beside-video`). In the
@@ -399,6 +408,8 @@ Notes for the Mac:
 - Channels are matched with it by guide code first (the provider's, or `tvg-id` of an M3U, kept in `guide_codes` at a refresh), and then by name.
   Other guides shorten names ("SkySp Fball", "BBC One N West"): `loosen_channel` in `titles.rs` knows those, only for an added guide.
 - To check a change of that matching: a made-up playlist with real channel names, a real guide added to it, and compare what is on with the provider's.
+- `starred` of `ChannelActionsService` tells which favourite changed. What changes a list uses `reload` in `home.component`: it fetches the same
+  pages again, so nothing jumps.
 - The EPG timeline is dragged by changing one style, `--view` (`timeline.component`): the programmes are placed by CSS.
 - Always show the window with Tauri's `show()`, never `ShowWindow`: the window otherwise disappears in full screen.
 - Before the switch to a login: a copy of the database in `%APPDATA%\MangoIPTV\data\backup-before-login`.

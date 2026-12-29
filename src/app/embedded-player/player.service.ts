@@ -16,6 +16,8 @@ import {
   Area,
   BESIDE_GUIDE,
   EVEN,
+  fitLayout,
+  followPointer,
   FULL,
   getAreas,
   getHole,
@@ -23,6 +25,8 @@ import {
   getMiniRoom,
   getMiniWidth,
   Layout,
+  LAYOUTS,
+  MOST,
   TV_SHAPE,
   within,
 } from "./layout";
@@ -49,6 +53,8 @@ const ENDED = "Nothing is playing";
 /** Something playing inside the app window. */
 export interface PlayerSession {
   id: number;
+  /** Which square of Multiview it's in, from 0. */
+  place: number;
   channel: Channel;
   /** True once the video shows. */
   ready: boolean;
@@ -86,10 +92,17 @@ export interface ChannelVersion {
   regional: boolean;
 }
 
-/** Which of the videos stays when another one opens. */
+/** Which of the videos stay when another one opens, and where that goes. */
 interface Room {
-  kept?: PlayerSession;
+  kept: PlayerSession[];
   replaced?: PlayerSession;
+  place: number;
+}
+
+/** What the next thing to play is for: a square of Multiview, or the place of something else. */
+export interface Choosing {
+  replace?: PlayerSession;
+  place?: number;
 }
 
 export interface PlayOptions {
@@ -118,6 +131,10 @@ export interface PipState {
 /** Its buttons, as far as the player itself has to do something. */
 export type PipAction = "play" | "pause" | "mute" | "unmute" | "rewind" | "forward";
 
+const LIST = new Intl.ListFormat("en-GB");
+/** Less than this part of the window is a click. */
+const DRAG_AFTER = 0.02;
+
 /** How the messages from `check_room` (utils.rs) and embedded.rs begin. */
 const STREAM_LIMITS = ["A programme is being recorded", "This source is set to"];
 
@@ -126,8 +143,10 @@ const STREAM_LIMITS = ["A programme is being recorded", "This source is set to"]
   providedIn: "root",
 })
 export class PlayerService {
-  /** One, or two in Multiview. */
+  /** One, or up to four in Multiview. */
   sessions: PlayerSession[] = [];
+  /** How many squares the window is split into. More than one is Multiview, and not all have to be filled. */
+  squares = 1;
   /** The one that gets the keyboard shortcuts. In Multiview both have sound. */
   active?: PlayerSession;
   /** True while the video is small in the corner, with the rest of the app usable. */
@@ -143,8 +162,10 @@ export class PlayerService {
   /** True while the TV guide of the channel is next to it. Not in Multiview. */
   guide = false;
   /** Set while the user picks a channel for Multiview. */
-  choosing?: { replace?: PlayerSession };
+  choosing?: Choosing;
   layout: Layout = EVEN;
+  /** While one is dragged to another square: which, and where it is now. */
+  dragging?: { from: number; over?: number };
   /** The path of a recording that was just finished. */
   recordingSaved = new Subject<string>();
 
@@ -194,7 +215,17 @@ export class PlayerService {
   }
 
   get multiview(): boolean {
-    return this.sessions.length === 2;
+    return this.squares > 1;
+  }
+
+  /** The numbers of the empty ones. */
+  get emptySquares(): number[] {
+    return Array.from({ length: this.squares }, (_, i) => i).filter((i) => !this.sessions.some((x) => x.place === i));
+  }
+
+  /** Whether there is a square for another one, or could be. */
+  get hasRoom(): boolean {
+    return this.sessions.length > 0 && this.sessions.length < MOST && !this.sessions.some((x) => x.trim);
   }
 
   find(channel?: Channel): PlayerSession | undefined {
@@ -230,9 +261,11 @@ export class PlayerService {
   }
 
   private async playInside(channel: Channel, options: PlayOptions): Promise<boolean> {
+    // Clicked while Multiview waits in the corner with an empty square.
+    if (this.multiview && this.mini && !options.trim && this.emptySquares.length > 0) this.choosing ??= {};
+    if (await this.isLimitReached(channel)) return false;
     const room = await this.makeRoom();
     if (!room) return false;
-    const { kept } = room;
     const session = this.createSession(channel, room);
     session.trim = options.trim;
     session.onResult = options.onResult;
@@ -242,7 +275,7 @@ export class PlayerService {
         channel,
         request: {
           session: session.id,
-          alongside: kept?.youtube ? undefined : kept?.id,
+          alongside: room.kept.filter((x) => !x.youtube).map((x) => x.id),
           area: this.getArea(session, false),
           initial: [...this.getSound(session), ...getChanges(DEFAULT_OPTIONS, session.options)],
           record: options.record ?? false,
@@ -266,6 +299,21 @@ export class PlayerService {
     return true;
   }
 
+  /** Tells it before anything closes. The provider is only asked when it matters, as every one allows two in practice or says no itself. */
+  private async isLimitReached({ source_id }: Channel): Promise<boolean> {
+    if (!this.choosing || source_id === undefined) return false;
+    const { replace } = this.choosing;
+    const busy = this.sessions.filter((x) => x !== replace && !x.youtube && x.channel.source_id === source_id).length;
+    if (busy === 0) return false;
+    const own = this.memory.Sources.get(source_id)?.max_streams;
+    const limit = own ?? (busy > 1 ? await invoke<number | null>("get_stream_limit", { sourceId: source_id }).catch(() => null) : null);
+    if (!limit || busy < limit) return false;
+    const streams = limit === 1 ? "1 stream" : `${limit} streams`;
+    const who = own ? `This playlist is set to ${streams} at a time in the settings` : `Your provider allows ${streams} at a time`;
+    this.error.problemWithButton(`${who}, and ${limit === 1 ? "that one is" : "those are"} in use`, "Use YouTube video", () => this.askYoutube());
+    return true;
+  }
+
   private async reportProblem(session: PlayerSession, problem: unknown) {
     const { channel, ready } = session;
     const message = ready ? `Lost the connection to "${channel.name}"` : `"${channel.name}" didn't start. It may be offline`;
@@ -277,8 +325,8 @@ export class PlayerService {
     }
     const inMultiview = this.multiview;
     this.error.problemWithButton(message, "Try another version", () => {
-      // Takes the empty place, next to the one that still plays.
-      if (inMultiview && this.sessions.length === 1) this.choosing = {};
+      // Takes an empty square, next to what still plays.
+      if (inMultiview && this.hasRoom) this.choosing = {};
       this.play(version.channel);
     });
   }
@@ -319,38 +367,47 @@ export class PlayerService {
     }
   }
 
-  /** Asks for the link of a YouTube video, to watch instead of a second channel. */
-  askYoutube() {
+  /** Asks for the link of a YouTube video, to watch next to a channel. */
+  askYoutube(place?: number) {
     const modal = this.modal.open(YoutubeModalComponent, { keyboard: false });
     modal.componentInstance.name = "YoutubeModal";
+    modal.componentInstance.place = place;
     this.memory.addModal(modal);
   }
 
   /** Shows a YouTube video, in Multiview when something else is playing. */
-  async playYoutube(video: YoutubeVideo) {
+  async playYoutube(video: YoutubeVideo, place?: number) {
+    if (place !== undefined) this.choosing = { place };
     const room = await this.makeRoom();
     if (!room) return;
     // Isn't in any playlist.
     const channel: Channel = { id: -1, name: video.title, media_type: MediaType.livestream, favorite: false };
-    const session = { ...this.createSession(channel, room), youtube: video.id, youtubeAddress: video.address, ready: true };
-    const stopped = this.sessions.filter((x) => x !== room.kept);
+    const session = { ...this.createSession(channel, room), youtube: video.id, youtubeAddress: video.address, ready: true, muted: room.kept.length > 1 };
+    const stopped = this.sessions.filter((x) => !room.kept.includes(x));
     this.show(session, room);
     await Promise.all(stopped.map((x) => this.stop(x)));
   }
 
   /** Nothing when the user would rather keep a recording going. */
   private async makeRoom(): Promise<Room | undefined> {
-    const replaced = this.choosing?.replace;
-    const kept = this.choosing && this.sessions.find((x) => x !== replaced);
-    for (const stopped of this.sessions.filter((x) => x !== kept)) {
+    const { choosing } = this;
+    const replaced = choosing?.replace;
+    const kept = choosing ? this.sessions.filter((x) => x !== replaced) : [];
+    for (const stopped of this.sessions.filter((x) => !kept.includes(x))) {
       if (stopped.recording && !(await this.confirmStopRecording(stopped))) return undefined;
     }
-    return { kept, replaced };
+    if (kept.length === 0 && !(this.multiview && choosing)) return { kept, replaced, place: 0 };
+    const free = this.emptySquares;
+    const wanted = replaced?.place ?? choosing?.place;
+    // The next number is a square of its own.
+    const place = wanted !== undefined && (replaced || free.includes(wanted)) ? wanted : (free[0] ?? this.squares);
+    return place < MOST ? { kept, replaced, place } : undefined;
   }
 
   private createSession(channel: Channel, room: Room): PlayerSession {
     return {
       id: crypto.getRandomValues(new Uint32Array(1))[0],
+      place: room.place,
       channel,
       ready: false,
       options: { ...savedOptions(), shape: this.memory.Settings.picture_shape },
@@ -358,19 +415,19 @@ export class PlayerService {
     };
   }
 
-  private show(session: PlayerSession, { kept, replaced }: Room) {
-    const first = !!kept && this.sessions.indexOf(kept) === 1;
-    this.sessions = !kept ? [session] : first ? [session, kept] : [kept, session];
-    if (kept && !replaced) this.layout = EVEN;
+  private show(session: PlayerSession, { kept, place }: Room) {
+    this.sessions = [...kept, session];
+    if (kept.length === 0 && !this.choosing) this.setSquares(1);
+    else if (place >= this.squares) this.setSquares(place + 1);
     // Whoever had the keyboard shortcuts keeps them.
-    if (this.active !== kept || !kept) this.active = session;
+    if (!this.active || !kept.includes(this.active)) this.active = session;
     this.choosing = undefined;
     this.guide = this.guideVideos = false;
     this.showVideos();
     this.setMini(false);
   }
 
-  /** Closes one video. In Multiview the other one carries on. */
+  /** Closes one video. In Multiview the others carry on. */
   async close(session: PlayerSession) {
     // The page goes first: it covers the video, and shutting that down can take a moment.
     await this.remove(session);
@@ -389,12 +446,15 @@ export class PlayerService {
   private async remove(session: PlayerSession) {
     if (!this.sessions.includes(session)) return;
     this.sessions = this.sessions.filter((x) => x !== session);
+    // The last one gets the whole window. When this one never started, its square waits for another.
+    if (this.squares === 2 && session.ready) this.removeSquare(session.place);
     if (this.active === session) this.active = this.sessions[0];
-    if (this.choosing?.replace === session) this.choosing = {};
+    if (this.choosing?.replace === session) this.choosing = { place: this.multiview ? session.place : undefined };
     this.pipStates.delete(session.id);
     if (this.sessions.length === 0) {
       if (this.pip) this.setPip(false);
       this.choosing = undefined;
+      this.setSquares(1);
       this.mini = this.miniVideos = false;
       this.guide = this.guideVideos = false;
       if (this.fullscreen) this.setFullscreen(false);
@@ -525,7 +585,7 @@ export class PlayerService {
     this.showVideos();
   }
 
-  /** Shows this in the small window. In Multiview, its buttons are for both. */
+  /** Shows this in the small window. In Multiview, its buttons are for all of them. */
   tellPip(session: PlayerSession, state: PipState) {
     this.pipStates.set(session.id, state);
     const states = this.sessions.map((x) => this.pipStates.get(x.id)).filter((x): x is PipState => !!x);
@@ -533,7 +593,7 @@ export class PlayerService {
       states.length === 1
         ? states[0]
         : {
-            title: states.map((x) => x.title).join(" and "),
+            title: LIST.format(states.map((x) => x.title)),
             ready: states.some((x) => x.ready),
             paused: states.every((x) => x.paused),
             muted: states.every((x) => x.muted),
@@ -573,19 +633,70 @@ export class PlayerService {
     this.guide = this.guideVideos;
   }
 
-  /** Shows the channel list, to pick a second channel or one to swap in. */
-  async startChoosing(replace?: PlayerSession) {
-    this.choosing = { replace };
+  // Multiview
+
+  /** Splits the window into this many. What plays goes to the first ones, and the user fills the rest. */
+  async split(count: number) {
+    if (this.sessions.length > count || count > MOST) return;
+    if (this.guide) await this.setGuide(false);
+    this.setSquares(count);
+    await this.placeVideos();
+  }
+
+  private setSquares(count: number) {
+    if (count === this.squares) return;
+    this.squares = count;
+    this.layout = count > 1 ? LAYOUTS[count][0].layout : EVEN;
+    // Those that were in a square that is gone.
+    for (const session of this.sessions.filter((x) => x.place >= count)) session.place = this.emptySquares[0] ?? 0;
+  }
+
+  /** The others move up. */
+  removeSquare(place: number) {
+    for (const session of this.sessions) if (session.place > place) session.place--;
+    this.squares--;
+    this.layout = fitLayout(this.layout, this.squares);
+    this.placeVideos();
+  }
+
+  /** Shows the channel list, to pick one for an empty square or one to swap in. */
+  async startChoosing(choosing: Choosing) {
+    this.choosing = choosing;
     await this.setMini(true);
+  }
+
+  /** Trades places, also with an empty square. */
+  swap(from: number, to: number) {
+    for (const session of this.sessions) {
+      if (session.place === from) session.place = to;
+      else if (session.place === to) session.place = from;
+    }
+    this.placeVideos();
+  }
+
+  /** Dragging a video onto another square. `onMove` is called once it really moves. */
+  drag(event: PointerEvent, session: PlayerSession, onMove?: () => void) {
+    const from = session.place;
+    const [x, y] = [event.clientX / innerWidth, event.clientY / innerHeight];
+    const areas = getAreas(this.layout, this.squares);
+    followPointer(
+      event,
+      (dx, dy) => {
+        if (!this.dragging && Math.abs(dx) + Math.abs(dy) < DRAG_AFTER) return;
+        onMove?.();
+        const over = areas.findIndex((a) => x + dx >= a.x && x + dx < a.x + a.width && y + dy >= a.y && y + dy < a.y + a.height);
+        this.zone.run(() => (this.dragging = { from, over: over < 0 || over === from ? undefined : over }));
+      },
+      () => {
+        const over = this.dragging?.over;
+        if (over !== undefined) this.zone.run(() => this.swap(from, over));
+      },
+      () => this.zone.run(() => (this.dragging = undefined)),
+    );
   }
 
   setLayout(layout: Layout) {
     this.layout = layout;
-    this.placeVideos();
-  }
-
-  swap() {
-    this.sessions = [...this.sessions].reverse();
     this.placeVideos();
   }
 
@@ -603,13 +714,30 @@ export class PlayerService {
 
   /** The app's window can have any shape, but the small ones have that of a TV. */
   private getPart(session: PlayerSession, outer: Area, small: boolean): Area {
-    if (!this.multiview) return outer;
-    return within(outer, getAreas(this.layout, small ? TV_SHAPE : undefined)[this.sessions.indexOf(session)]);
+    if (!small) return this.multiview ? within(outer, getAreas(this.layout, this.squares)[session.place]) : outer;
+    // Without the empty squares.
+    const count = this.sessions.length;
+    if (count < 2) return outer;
+    const place = this.sessions.filter((x) => x.place < session.place).length;
+    return within(outer, getAreas(this.smallLayout, count, TV_SHAPE)[place]);
+  }
+
+  /** In the corner, and in Picture in Picture. */
+  private get smallLayout(): Layout {
+    return fitLayout(this.layout, this.sessions.length);
   }
 
   getArea(session: PlayerSession, mini = this.mini, guide = this.guide): Area {
     const outer = mini ? getMiniArea(this.miniWidth) : guide && !this.multiview ? BESIDE_GUIDE : FULL;
     return this.getPart(session, outer, mini);
+  }
+
+  /** Where the buttons of a video go when two share the mini player: never under the small one that lies on top of the other. */
+  getMiniCorner(session: PlayerSession): string {
+    const layout = this.smallLayout;
+    if (layout.kind !== "inset" || this.getArea(session).front) return "at-top at-right";
+    const [, { x, y, width, height }] = getAreas(layout, 2);
+    return `${y + height / 2 > 0.5 ? "at-top" : "at-bottom"} ${x + width / 2 > 0.5 ? "at-left" : "at-right"}`;
   }
 
   /** The hole in the page for the mini player. */
@@ -697,11 +825,14 @@ export class PlayerService {
     this.set(session, { name: "speed", value: session.options.speed });
   }
 
-  /** A second channel can be heard straight away, as loud as the first. */
+  /** A second channel can be heard straight away, as loud as the first. A third not. */
   private getFirstSound({ replaced, kept }: Room): Pick<PlayerSession, "muted" | "volume"> {
     // YouTube's player has its own sound.
     if (replaced && !replaced.youtube) return { muted: replaced.muted, volume: replaced.volume };
-    if (kept && !kept.youtube) return { muted: false, volume: kept.volume };
+    // Three at once is only noise, so the next ones wait until someone turns them on.
+    const other = kept.find((x) => !x.youtube);
+    if (kept.length > 1) return { muted: true, volume: other?.volume };
+    if (other) return { muted: false, volume: other.volume };
     const chosen = this.memory.Settings.start_volume;
     return chosen === null ? { muted: savedMuted(), volume: savedVolume() } : { muted: false, volume: chosen };
   }

@@ -22,7 +22,7 @@ use chrono::NaiveDateTime;
 use rusqlite::Transaction;
 use serde::Deserialize;
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 use tokio::join;
@@ -49,6 +49,8 @@ const DEFAULT_EXTENSION: &str = "ts";
 const HLS_STREAM_EXTENSION: &str = "m3u8";
 const NO_SEASON_NUMBER: i64 = -9999;
 const STATUS_TIMEOUT: Duration = Duration::from_secs(10);
+/// Someone is waiting for the channel they just clicked.
+const LIMIT_TIMEOUT: Duration = Duration::from_secs(4);
 const INFO_TIMEOUT: Duration = Duration::from_secs(12);
 const LIST_TIMEOUT: Duration = Duration::from_secs(90);
 
@@ -892,6 +894,31 @@ pub fn get_origin(source: Source) -> Result<(Url, String, String)> {
     Ok((origin, source.username.context("no username")?, source.password.context("no password")?))
 }
 
+/// How many streams the provider allows at a time, if it says so. Asked once.
+pub async fn get_stream_limit(source_id: i64) -> Result<Option<u64>> {
+    static KNOWN: std::sync::Mutex<BTreeMap<i64, Option<u64>>> = std::sync::Mutex::new(BTreeMap::new());
+    let known = || KNOWN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(limit) = known().get(&source_id) {
+        return Ok(*limit);
+    }
+    let Some(mut source) = with_login(sql::get_source_from_id(source_id)?) else {
+        return Ok(None);
+    };
+    let url = build_xtream_url(&mut source)?;
+    let user_agent = get_user_agent_from_source(&source)?;
+    let status = timeout(LIMIT_TIMEOUT, fetch_json::<XtreamStatus>(url, &user_agent))
+        .await
+        .context("Timed out while asking how many streams are allowed")??;
+    let limit = read_limit(&status.user_info.max_connections);
+    known().insert(source_id, limit);
+    Ok(limit)
+}
+
+/// Zero means that there is no limit.
+fn read_limit(value: &serde_json::Value) -> Option<u64> {
+    get_serde_json_u64(value).filter(|x| *x > 0)
+}
+
 pub async fn get_expiry(source_id: i64) -> Result<Option<i64>> {
     let mut source = sql::get_source_from_id(source_id)?;
     let url = build_xtream_url(&mut source)?;
@@ -979,6 +1006,16 @@ mod test_xtream {
         assert!(!same("Heat - 1995", json!({"movie_data": {"name": "Heat (1986)"}})));
         assert!(!same("Heat - 1995", json!({"movie_data": {"name": "Jaws"}, "info": {}})));
         assert!(!same("Heat - 1995", json!({"info": []})));
+    }
+
+    #[test]
+    fn reads_how_many_streams_are_allowed() {
+        use serde_json::json;
+        assert_eq!(super::read_limit(&json!("2")), Some(2));
+        assert_eq!(super::read_limit(&json!(3)), Some(3));
+        for none in [json!("0"), json!(0), json!(null), json!("")] {
+            assert_eq!(super::read_limit(&none), None);
+        }
     }
 
     #[test]

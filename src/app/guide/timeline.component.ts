@@ -172,6 +172,11 @@ export class TimelineComponent implements OnInit, OnDestroy {
     this.glideTo(this.getNow());
   }
 
+  toggleFavorite(event: MouseEvent, channel: Channel) {
+    // The second click of a double one could be on the next channel, when this one has just left the favourites.
+    if (event.detail < 2) this.actions.toggleFavorite(channel);
+  }
+
   showProgramme(channel: Channel, programme: Programme) {
     const modal = this.actions.openModal(ProgrammeModalComponent, "ProgrammeModal", { backdrop: true, size: "md" });
     modal.componentInstance.channel = channel;

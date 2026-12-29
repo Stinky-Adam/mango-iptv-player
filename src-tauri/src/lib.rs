@@ -239,6 +239,7 @@ pub fn run() {
             get_resettable,
             reset_part,
             get_age,
+            get_stream_limit,
             is_show_started,
             get_unfinished,
             get_popular,
@@ -1252,6 +1253,11 @@ async fn get_skips(app: AppHandle, session: u32, channel: Channel, duration: f64
 }
 
 /// The age rating of a film.
+#[tauri::command]
+async fn get_stream_limit(source_id: i64) -> Result<Option<u64>, String> {
+    xtream::get_stream_limit(source_id).await.map_err(map_err_frontend)
+}
+
 #[tauri::command]
 async fn get_age(imdb_id: String) -> Result<Option<age::Age>, String> {
     age::get(&imdb_id).await.map_err(map_err_frontend)
