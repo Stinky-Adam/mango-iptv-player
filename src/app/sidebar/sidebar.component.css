@@ -94,11 +94,10 @@ button {
   color: var(--accent);
 }
 
-/* The same as the others, with a faint glow around it */
-.favourites {
-  box-shadow:
-    0 0 0 1px rgba(245, 161, 61, 0.1),
-    0 0 12px rgba(245, 161, 61, 0.24);
+/* Always gold, also when another page is open */
+.favourites app-icon,
+.favourites.current app-icon {
+  color: #ffc83d;
 }
 
 .categories .current::before {
