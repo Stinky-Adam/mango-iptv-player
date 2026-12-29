@@ -43,7 +43,7 @@
   <button
     class="header"
     title="Show all categories"
-    [class.current]="isView(viewMode.Categories) && category === undefined"
+    [class.current]="isView(viewMode.Categories) && category == null"
     (click)="chooseView.emit(viewMode.Categories)"
   >
     <app-icon name="grid"></app-icon>

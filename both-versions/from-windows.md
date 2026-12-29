@@ -17,7 +17,7 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   `settings.component.html`. Check on the Mac: Cmd + F there goes to the search on Home, as its menu catches it first. Settings that only Windows has
   shouldn't be found.
 - W5, **merge**: the menu on the left: "Hidden" is now in the settings, "History" is a button at the top of Home, and the VPN is above Recordings and
-  Downloads. History and Hidden have a Back button. The categories have a box of their own, with a heading that looks like a button. In a low window the
+  Downloads. History and Hidden have a Back button. The categories have a box of their own, with a heading that opens all of them. In a low window the
   menu can be scrolled.
 - W6, **merge**: "Sports Centre" is now called "Football Centre" everywhere. The release text of 1.1.0 still has the old name, as that version does.
 - W7, **merge**: the pop-up about one programme (`programme-modal.component`) has a new look: the logo of the channel, a badge with when it starts, and how
