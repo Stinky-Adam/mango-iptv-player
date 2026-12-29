@@ -36,6 +36,12 @@ Each change gets the next number and one of these:
 - M11, **merge**: the boxes in the rows of Home and its search were sometimes too high, with an empty strip below "Up Next", when there were more
   channels than fit next to each other. Boxes out of sight counted with a guessed height (`scroll-row.component.css`). The owner saw it on the Mac, but
   Windows has it too: its 1.2.0 doesn't have this fix yet.
+- M12, **merge**: the owner saw two more faults in the rows of Home and its search. A row could go on past its last film or channel, into nothing: its
+  length came from the names without "...". So what is in a row now has a `width` instead of only a flex-basis (`dashboard`, `popular-row`,
+  `continue-row`, `guide-results`, `actor-results` and `search-everywhere`), and `auto-roll.ts` looks again where the end is while it moves. And after
+  a mouse button was let go where the page didn't see it, a row ignored the mouse: no orange outline until the next click. It now lets go at the
+  first movement without a button (`scroll-row.component.ts`, also in `timeline.component.ts` and `reorder.directive.ts`). Check on Windows: the end of
+  every row on Home, auto-scroll, dragging a row, the EPG and the favourites, and the outline afterwards.
 
 ## Done here, from `from-windows.md`
 
@@ -45,4 +51,4 @@ Merged later that day, up to cf98cb3 (version 1.2.0), and tried on the Mac with 
 
 - W1 to W9: all work. Also in the smallest window (760 x 520), with a question on top of a video, and with one on top of another pop-up: Esc and the
   space bar go to the question. Only Cmd + F in the settings needed work (M10). Settings that only Windows has aren't found there.
-- W10: `MangoIPTV.dmg` with version 1.2.0 is made.
+- W10: `MangoIPTV.dmg` with version 1.2.0 is made, and on GitHub.

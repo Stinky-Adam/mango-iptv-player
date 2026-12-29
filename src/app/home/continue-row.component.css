@@ -1,7 +1,8 @@
 .item {
   position: relative;
   display: flex;
-  flex: 0 0 var(--item-width, 19rem);
+  flex: none;
+  width: var(--item-width, 19rem);
   gap: 0.9rem;
   height: var(--item-height, 6.6rem);
   overflow: hidden;

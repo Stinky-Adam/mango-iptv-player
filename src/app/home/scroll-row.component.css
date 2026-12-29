@@ -86,7 +86,8 @@ label input {
   scrollbar-width: none;
 }
 
-/* Inside, so it can move by less than a pixel, which scrolling can't */
+/* Inside, so it can move by less than a pixel, which scrolling can't. What is in it needs a `width`: with only a flex-basis, the row
+   is as long as all the names without "...", and ends with nothing */
 .belt {
   display: flex;
   gap: var(--row-space, 1.15rem);

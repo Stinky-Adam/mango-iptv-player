@@ -69,6 +69,11 @@ export class ReorderDirective implements OnInit, OnDestroy {
   private onMove = (event: PointerEvent) => {
     const { pressed } = this;
     if (!pressed) return;
+    // Let go where the page didn't see it
+    if (!(event.buttons & 1)) {
+      this.onUp();
+      return;
+    }
     if (!this.drag) {
       if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < STARTS_AFTER_PX) return;
       this.start(pressed);

@@ -81,5 +81,6 @@ small {
 }
 
 app-channel-tile {
-  flex: 0 0 9.75rem;
+  flex: none;
+  width: 9.75rem;
 }

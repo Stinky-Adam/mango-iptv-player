@@ -73,11 +73,12 @@ interface Found {
   `,
   styles: `
     app-channel-tile {
-      flex: 0 0 9.75rem;
+      flex: none;
+      width: 9.75rem;
     }
 
     app-channel-tile.live {
-      flex-basis: 14rem;
+      width: 14rem;
     }
 
     .outdated {

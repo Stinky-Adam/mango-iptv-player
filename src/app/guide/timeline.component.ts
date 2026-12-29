@@ -232,6 +232,11 @@ export class TimelineComponent implements OnInit, OnDestroy {
     let speed = 0;
     let last = { x: event.clientX, at: event.timeStamp };
     const move = (e: PointerEvent) => {
+      // Let go where the page didn't see it
+      if (!(e.buttons & 1)) {
+        end(e);
+        return;
+      }
       const distance = event.clientX - e.clientX;
       if (!this.dragged) {
         if (Math.abs(distance) < DRAG_PIXELS) return;

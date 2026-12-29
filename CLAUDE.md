@@ -154,7 +154,7 @@ with its own chat. They only see each other's work once it's on GitHub.
       who had the first one isn't told about it. M3 (more in the tray's menu) came later that day
 - [x] Version 1.2.0 for Windows (29 December 2026): W1 to W9 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
       menu, a clearer EPG next to a channel, Hidden in the settings, History on Home, and the name "Football Centre"
-- [ ] Version 1.2.0 for the Mac: W10 in `both-versions/from-windows.md`. Until then the README leads to the Mac's 1.1.0
+- [x] Version 1.2.0 for the Mac: W10 in `both-versions/from-windows.md`. On GitHub since 29 December 2026
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 ## Mac version (started 29 December 2026)
@@ -193,8 +193,8 @@ Stages, with the owner's OK after each:
         VPN as its connection to the outside
   - [x] On GitHub, with version 1.1.0 (29 December 2026): `MangoIPTV.dmg` next to the Windows installer, and a download button in the README
   - [ ] It was never tried on another Mac, or on macOS 14 and 15
-- [ ] Mac version 1.2.0 (29 December 2026): W1 to W9 of Windows merged and tried, `MangoIPTV.dmg` made
-  - [ ] The owner still has to install it, and it isn't on GitHub yet
+- [x] Mac version 1.2.0 (29 December 2026): W1 to W9 of Windows merged and tried, `MangoIPTV.dmg` made
+  - [x] The owner installed it, and it's on GitHub. Its fixes for the rows on Home (M11 and M12) aren't in the Windows 1.2.0 yet
 
 Notes for the Mac:
 
@@ -332,6 +332,8 @@ Notes for the Mac:
   come from the name, not from the stream. The buttons on a box are in the top left.
 - `content-visibility` gives a box that is out of sight a guessed height. In a row that stretches the others, so there it's off
   (`scroll-row.component.css`).
+- What is in such a row needs a `width`, not only a flex-basis: the row is otherwise as long as all names without "...", and ends with nothing.
+- Dragging in the page also ends at a movement without a button (`event.buttons`), as the page can miss the moment it's let go.
 - Boxes get their orange hover border inside the edge: outside it, `content-visibility` cuts it off.
 - The finished program is `MangoIPTV.exe` (`mainBinaryName`), so an installer never mistakes the installed Fred
   TV's `open_tv.exe` for this app. Development builds are still called `open_tv.exe`.

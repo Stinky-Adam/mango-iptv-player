@@ -161,6 +161,11 @@ export class ScrollRowComponent implements OnInit, AfterViewInit, OnDestroy {
     let last = { x: down.clientX, time: down.timeStamp };
     let speed = 0;
     const move = (event: PointerEvent) => {
+      // Let go where the page didn't see it, such as behind a menu. The row would otherwise ignore the mouse from then on.
+      if (!(event.buttons & 1)) {
+        end(event);
+        return;
+      }
       const moved = event.clientX - down.clientX;
       if (!dragging && Math.abs(moved) < DRAG_FROM) return;
       if (!dragging) {

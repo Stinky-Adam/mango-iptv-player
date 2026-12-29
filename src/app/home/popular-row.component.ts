@@ -46,7 +46,8 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
   `,
   styles: `
     app-channel-tile {
-      flex: 0 0 var(--cover, 9.75rem);
+      flex: none;
+      width: var(--cover, 9.75rem);
     }
     /* A box of its own, so it doesn't look like the start of the list below */
     .box {

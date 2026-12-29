@@ -34,7 +34,8 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 - Choosing "Search" from a menu while a channel filled the window didn't put the cursor in the search box
 - In a very low window, some buttons in the menu on the left couldn't be reached
 - With a pop-up in front of a video, the space bar and Esc went to the video instead of the pop-up
-- On a Mac: the channels on the Home page sometimes had an empty strip at the bottom
+- On a Mac: the channels on the Home page sometimes had an empty strip at the bottom, a row could move on past its last movie, and
+  now and then a row didn't light up under the mouse
 
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
@@ -45,7 +46,7 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 and of `MangoIPTV.dmg`:
 
 ```
-e4252fc84d00eef725305806708d36fd70cbfbdde86a24b07ab644c27d0e542f
+706ec0167dd1c85b65612aae6ae79860970c67c13a0ee3103d17413810e52720
 ```
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player

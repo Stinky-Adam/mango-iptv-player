@@ -92,6 +92,8 @@ export class AutoRoll {
     // Not further after a hiccup than after a normal picture.
     const passed = Math.min(Math.max(time - this.lastTime, 0), 50);
     this.lastTime = time;
+    // It may have become shorter, and would otherwise go on past its last one.
+    this.end = Math.max(this.strip.scrollWidth - this.strip.clientWidth, 0);
     const left = this.direction > 0 ? this.end - this.position : this.position;
     const slowed = Math.max(SLOWEST, SPEED * Math.min(1, left / SLOW_WITHIN));
     const target = this.wanted && time >= this.restUntil ? slowed : 0;
