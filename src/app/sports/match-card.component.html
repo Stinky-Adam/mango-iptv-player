@@ -55,24 +55,29 @@
   }
 
   @if (match.state !== "over") {
-    <div class="channels" [class.playing]="match.state === 'playing'">
-      @for (on of channels; track on.channel.id) {
-        <button [title]="getHint(on)" [class.lesser]="on.kind === 'commentary'" (click)="$event.stopPropagation(); sports.choose(match, on)" (keydown.enter)="$event.stopPropagation()">
-          <span class="logo">
-            @if (smallImage(on.channel.image); as image) {
-              <img [src]="image | picture" alt="" decoding="async" draggable="false" (error)="$any($event.target).hidden = true" />
-            }
-            <app-icon class="tv" name="tv"></app-icon>
-            <app-icon class="play" name="play"></app-icon>
-          </span>
-          <span class="name" [appWholeWords]="getName(on)" [smallest]="0.8"></span>
-        </button>
-      } @empty {
-        <span class="none">{{ sports.explainNoChannels(match) }}</span>
+    <div class="watch">
+      @if (channels.length > 0) {
+        <h4>Where to watch the game</h4>
       }
-      @if (more > 0) {
-        <span class="more" title="Show all channels">+{{ more }}</span>
-      }
+      <div class="channels" [class.playing]="match.state === 'playing'">
+        @for (on of channels; track on.channel.id) {
+          <button [title]="getHint(on)" [class.lesser]="on.kind === 'commentary'" (click)="$event.stopPropagation(); sports.choose(match, on)" (keydown.enter)="$event.stopPropagation()">
+            <span class="logo">
+              @if (smallImage(on.channel.image); as image) {
+                <img [src]="image | picture" alt="" decoding="async" draggable="false" (error)="$any($event.target).hidden = true" />
+              }
+              <app-icon class="tv" name="tv"></app-icon>
+              <app-icon class="play" name="play"></app-icon>
+            </span>
+            <span class="name" [appWholeWords]="getName(on)" [smallest]="0.8"></span>
+          </button>
+        } @empty {
+          <span class="none">{{ sports.explainNoChannels(match) }}</span>
+        }
+        @if (more > 0) {
+          <span class="more" title="Show all channels">+{{ more }}</span>
+        }
+      </div>
     </div>
   }
 </div>

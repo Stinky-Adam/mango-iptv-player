@@ -178,8 +178,8 @@ h2 small {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  gap: 0.8rem;
 }
 
 .cards:not(:last-child) {
