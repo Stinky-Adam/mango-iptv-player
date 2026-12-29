@@ -337,6 +337,10 @@ impl Recording {
     }
 }
 
+#[cfg(target_os = "macos")]
+use crate::mac_system::is_open as is_in_use;
+
+#[cfg(not(target_os = "macos"))]
 fn is_in_use(file: &Path) -> bool {
     use std::os::windows::fs::OpenOptionsExt;
     // Asking for the file without sharing it only works once nothing else has it open.

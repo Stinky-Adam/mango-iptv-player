@@ -130,16 +130,49 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - [x] Version 1.1.0 checked with real channels and put on GitHub (29 December 2026), with the new name, new pictures and patch notes
       (`scripts/github/release-1.1.0.md`)
 - [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
-- [ ] Mac version: on hold (28 December 2026), the owner will probably come back to it. See "Mac version" below
+- [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
-## Mac version (on hold)
+## Mac version (started 29 December 2026)
 
-- Don't start before the owner asks. It has to be made on the owner's Mac, in a branch called `mac`. The Windows app stays as it is.
+- Made on the owner's Mac, in the branch `mac`. The Windows app stays as it is: Mac code goes behind `cfg(target_os = "macos")` or in files of its own.
 - Goal: a copy of the Windows app without what is awkward on a Mac. The video has to play inside the window.
-- First only test one channel inside the window, and report honestly how smooth it is. `embedded.rs` and `video_area.rs` are made for Windows.
-- Leave out: YouTube in Multiview, re-streaming, and casting (at least at first). Decide about Multiview and 4K/HDR after the video test.
+- Leave out: YouTube in Multiview, re-streaming, and casting (at least at first). Decide about Multiview, 4K/HDR and Picture in Picture after
+  the video test.
 - Keep the rest, also the VPN. Its password then goes in the Keychain (`secret.rs`).
 - No paid Apple account: explain "Open Anyway" on the download page.
+
+Stages, with the owner's OK after each:
+
+- [x] Mac stage 1: tools, clone, and the app opens with its normal pages. No video yet. Built and OK (29 December 2026)
+  - [x] Cloned, branch `mac` made, the Mac checked
+  - [x] Tools installed: Node 20 and Rust
+  - [x] First run, and checked that Fred TV's data stayed the same
+  - [x] Tried with the made-up playlist: setup, Home, Live TV, Movies, Series and Settings
+- [ ] Mac stage 2: one real channel inside the window. Report honestly how smooth it is (dropped frames, resizing, full screen, sound)
+- [ ] Mac stage 3: player controls, recording, mini player and the VPN
+- [ ] Mac stage 4: Mac menus and shortcuts, voice search, scheduled recordings, "New version available"
+- [ ] Mac stage 5: a .dmg that works on another Mac, and later GitHub
+
+Notes for the Mac:
+
+- Fred TV's data there, never to be touched: `dev.fredol.open-tv` in `~/Library/Application Support`, `~/Library/Caches` and `~/Library/WebKit`, and
+  `~/Library/Preferences/dev.fredol.open-tv.plist`.
+- This app uses `MangoIPTV` in `~/Library/Application Support` and `~/Library/Caches`, and `~/Movies/MangoIPTV`. The page's own storage is in
+  `~/Library/WebKit`: `com.mangoiptv.desktop` for the packed app, `open_tv` for `tauri dev`. Checked at the first run.
+- Node 20 is in `~/.mangoiptv-tools/node20/bin` and Rust in `~/.cargo/bin`. Neither is on PATH by itself: put both first. No password was needed.
+- Homebrew on this Mac is too old for its macOS and crashes. mpv 0.39, ffmpeg 7.1 and yt-dlp from it still work.
+- Tests: `cargo test` in `src-tauri`. 111 pass on the Mac; the others belong to parts that are only for Windows.
+- To see it as a real app, also for screenshots: `npm run tauri build -- --debug --bundles app --no-sign`. It comes out in
+  `src-tauri/target/debug/bundle/macos`. With test data: `open --env MANGOIPTV_TEST_DATA=demo "<the app>"`, and `scripts/demo/provider.cjs` for the
+  made-up playlist (works with Node 20).
+- The Mac's own versions of Windows files are in `src-tauri/src/mac/`, chosen in `lib.rs` and `vpn/mod.rs` with `path`. `tauri.macos.conf.json` leaves
+  out the DLLs.
+- Still empty, and to be made in their stage: `mac/video_area.rs` (2), `mac/pip.rs` (after 2), `mac/secret.rs` (3: refuses passwords until then),
+  `stay_awake` in `scheduled.rs` (4: the Mac can still fall asleep during a scheduled recording).
+- Made but not tried yet: opening the Finder, moving a file to the Trash.
+- VPN, stage 3: the page's own connections don't go through it on a Mac. `start_for_page` only works for WebView2. Solve that before calling the VPN safe.
+- Texts in the pages still say Windows, PC, File Explorer and Recycle Bin, and the fonts are Windows' own (stage 4).
+- WebKit shows a "?" for a picture that fails, where Windows shows nothing.
 
 ## Notes
 

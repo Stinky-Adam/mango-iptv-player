@@ -29,6 +29,7 @@ mod dev_desktop;
 pub mod downloads;
 pub mod embedded;
 pub mod epg;
+#[cfg_attr(target_os = "macos", path = "mac/explorer.rs")]
 pub mod explorer;
 pub mod guide;
 pub mod home;
@@ -36,10 +37,14 @@ pub mod versions;
 pub mod catch_up;
 pub mod library;
 pub mod log;
+#[cfg(target_os = "macos")]
+#[path = "mac/system.rs"]
+mod mac_system;
 pub mod m3u;
 pub mod media_type;
 pub mod mpv;
 pub mod pictures;
+#[cfg_attr(target_os = "macos", path = "mac/pip.rs")]
 pub mod pip;
 pub mod popular;
 pub mod progress;
@@ -61,6 +66,7 @@ pub mod trim;
 pub mod types;
 pub mod update;
 pub mod utils;
+#[cfg_attr(target_os = "macos", path = "mac/video_area.rs")]
 pub mod video_area;
 pub mod view_type;
 pub mod voice;

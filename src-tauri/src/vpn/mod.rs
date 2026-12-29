@@ -5,6 +5,7 @@ mod openvpn;
 #[cfg(test)]
 pub use openvpn::{TEST_CERTIFICATE, TEST_KEY};
 mod proxy;
+#[cfg_attr(target_os = "macos", path = "../mac/secret.rs")]
 mod secret;
 mod tunnel;
 

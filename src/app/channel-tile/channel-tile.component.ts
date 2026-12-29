@@ -141,6 +141,8 @@ export class ChannelTileComponent implements OnDestroy {
     this.image = undefined;
     const film = this.channel.media_type === MediaType.movie && !this.channel.series_id;
     if (film && !this.askedPoster) this.findPoster(this.channel);
+    // A cover that was put in by `update` tells it outside Angular, so nothing else draws this again.
+    this.changes.detectChanges();
   }
 
   toggleFavorite = () => this.actions.toggleFavorite(this.channel);

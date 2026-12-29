@@ -543,6 +543,10 @@ pub fn delete(id: i64) -> Result<()> {
     crate::progress::forget_file(id)
 }
 
+#[cfg(target_os = "macos")]
+use crate::mac_system::recycle;
+
+#[cfg(not(target_os = "macos"))]
 fn recycle(path: &Path) -> Result<()> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell::{

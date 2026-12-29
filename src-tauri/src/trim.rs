@@ -12,6 +12,7 @@ use tokio::process::Command;
 use crate::{log::log, saved, settings::get_free_space, utils::get_bin};
 
 const FFMPEG: &str = "ffmpeg";
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Seconds. ffmpeg starts looking up to 0.13 seconds before the moment it's given, and would then begin at the place to cut
 /// before the chosen one. Those are further apart than this.
@@ -48,7 +49,8 @@ pub async fn trim(id: i64, start: f64, end: f64, replace: bool, title: &str) -> 
 
 async fn cut(from: &Path, to: &Path, start: f64, end: f64) -> Result<()> {
     let margin = if start > 0.0 { MARGIN } else { 0.0 };
-    let result = Command::new(get_bin(FFMPEG))
+    let mut command = Command::new(get_bin(FFMPEG));
+    command
         .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-n", "-ss"])
         .arg(format!("{:.3}", start + margin))
         .arg("-i")
@@ -58,11 +60,10 @@ async fn cut(from: &Path, to: &Path, start: f64, end: f64) -> Result<()> {
         .args(["-map", "0:v?", "-map", "0:a?", "-map", "0:s?", "-c", "copy", "-avoid_negative_ts", "make_zero"])
         .arg(to)
         .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .await
-        .context("ffmpeg can't be started")?;
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    let result = command.output().await.context("ffmpeg can't be started")?;
     let written = fs::metadata(to).map_or(0, |x| x.len());
     if !result.status.success() || written == 0 {
         log(format!("Failed to trim: {}", String::from_utf8_lossy(&result.stderr)));

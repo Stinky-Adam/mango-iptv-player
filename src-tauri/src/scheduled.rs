@@ -68,6 +68,7 @@ const MOVED_AT_MOST: i64 = 3 * 60 * 60;
 const FFMPEG: &str = "ffmpeg";
 /// Leaves out what is left of a bit of sound when the channel drops out. ffmpeg would stop there.
 const WHOLE_SOUNDS: &str = r"noise=amount=0:drop=lt(size\,16)";
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MISSED: &str = "Missed, as the PC was off or Mango IPTV Player was closed";
 
@@ -307,11 +308,16 @@ fn check(app: &AppHandle) -> Result<Duration> {
 }
 
 /// Starts counting again until Windows puts the PC to sleep. The screen can still go off.
+#[cfg(not(target_os = "macos"))]
 fn stay_awake() {
     use windows_sys::Win32::System::Power::{ES_SYSTEM_REQUIRED, SetThreadExecutionState};
     // SAFETY: only takes a number.
     unsafe { SetThreadExecutionState(ES_SYSTEM_REQUIRED) };
 }
+
+/// Not there yet: stage 4 of the Mac version.
+#[cfg(target_os = "macos")]
+fn stay_awake() {}
 
 fn begin(app: &AppHandle, item: Scheduled) {
     let active = Arc::new(Active {
@@ -606,10 +612,10 @@ fn start_ffmpeg(path: &Path, seconds: i64, address: Option<(&str, &Source, Optio
         .arg(path)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
-        .context("ffmpeg can't be started")
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    command.creation_flags(CREATE_NO_WINDOW);
+    command.spawn().context("ffmpeg can't be started")
 }
 
 /// Sends the channel to ffmpeg until it's over, and opens it again whenever it stops. Nothing when ffmpeg stopped.

@@ -3,6 +3,8 @@
 //! Speakers begin seconds later than they are asked to, and can't be hurried. So the picture waits for the
 //! speaker, never the other way round: the speaker tells which moment it's playing.
 
+// Only Windows uses all of it.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod find;
 mod keeper;
 mod matroska;

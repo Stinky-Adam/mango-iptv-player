@@ -1,6 +1,8 @@
 //! Voice search. Windows itself turns speech into text, on this PC: nothing that is said goes online. It knows ordinary
 //! language, but not the names in a playlist, so what it heard is compared with those afterwards.
 
+// Only Windows uses all of it.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod names;
 #[cfg(target_os = "windows")]
 mod recognizer;
