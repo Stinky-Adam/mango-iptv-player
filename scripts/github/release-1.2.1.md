@@ -29,8 +29,7 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 
 ## Football Centre and favourites
 
-Added to 1.2.1 later on 29 December 2026, and only on Windows so far: the Mac version follows. Did you install 1.2.1 before that? Download it
-again to get these.
+Added to 1.2.1 later on 29 December 2026, for Windows and the Mac. Did you install 1.2.1 before that? Download it again to get these.
 
 - **National teams.** The World Cup, Euros, Nations League, qualifiers and friendlies, up to about four months ahead. Turn on more
   under "Leagues", such as the Africa Cup of Nations.
@@ -60,7 +59,7 @@ a7782f69256b628c284d134e3cd87b568c4dd0195e55fb6887246cadfdde0ca0
 and of `MangoIPTV.dmg`:
 
 ```
-9a9dd634fff1c1a2c763d1b49094da775d459c5e82d3fcbe3d9f0c2be374d4c4
+4872fb83b6f6ea86d9e94cfd0cffee9bae25b092f1d74cfcb9a04f264366f04f
 ```
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player

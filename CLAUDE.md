@@ -219,7 +219,7 @@ Stages, with the owner's OK after each:
   - [x] The final `MangoIPTV.dmg` made from the same commit as Windows (85fd275). Both public downloads checked: they're the tested files
   - [ ] The owner still has to try it with real channels. On the Mac also: an age badge in the app with the VPN on
   - [x] W18 to W24 of Windows (the new Football Centre, favourites in the EPG view) merged into the Mac and tried (29 December 2026)
-  - [ ] They still need a new `MangoIPTV.dmg` (W25). That waits for what Windows finds out about HDR channels being too bright
+  - [x] A new `MangoIPTV.dmg` with them, and with M29, took the place of the first one on GitHub that day, still as 1.2.1 (W25). Made from d99491b
 
 Notes for the Mac:
 
