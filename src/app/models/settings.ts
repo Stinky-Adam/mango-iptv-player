@@ -7,7 +7,7 @@ export const LAST_PAGE = 255;
 /** On the home page, in this order. Each can be turned off. */
 export const HOME_ROWS = [
   { id: "greeting", name: "Greeting", about: "Says hello, with what's new and what's coming up" },
-  { id: "sports", name: "Sports Centre", about: "Opens football fixtures, with the channels that show them" },
+  { id: "sports", name: "Football Centre", about: "Opens football fixtures, with the channels that show them" },
   { id: "continue", name: "Continue watching", about: "Movies and episodes you haven't finished" },
   { id: "favorites", name: "Your favourite channels", about: "With what's on now" },
   { id: "recent", name: "Recently watched channels", about: "The last ones you opened" },
@@ -58,7 +58,7 @@ export class Settings {
   pip_on_minimise = true;
   /** The `HomeRow`s that are turned off, with commas in between. */
   home_hidden: string | null = null;
-  /** Which competitions the Sports Centre shows: those turned off, and with a plus those turned on. The others are as they were at first. */
+  /** Which competitions the Football Centre shows: those turned off, and with a plus those turned on. The others are as they were at first. */
   sports_hidden: string | null = null;
   /** The teams of "My teams" there, as JSON. */
   sports_teams: string | null = null;

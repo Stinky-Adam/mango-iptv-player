@@ -19,7 +19,6 @@ export type TrayChoice =
   | "downloads"
   | "refresh"
   | "settings"
-  // Only in the menu at the top of a Mac's screen.
   | "search"
   | "shortcuts"
   | "update";

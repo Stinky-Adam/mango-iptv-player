@@ -82,6 +82,13 @@ h1 {
   white-space: nowrap;
 }
 
+.to-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0;
+}
+
 .to-categories:hover {
   background: var(--box-hover);
 }

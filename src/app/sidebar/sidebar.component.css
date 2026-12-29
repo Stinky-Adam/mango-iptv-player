@@ -7,6 +7,9 @@
   padding: 1.35rem 0.75rem 0.9rem;
   border-right: 1px solid var(--line);
   background: var(--side);
+  /* In a low window not everything fits */
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .brand {
@@ -43,10 +46,6 @@ nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.gap {
-  height: 0.7rem;
 }
 
 button {
@@ -91,11 +90,10 @@ button {
   color: var(--accent);
 }
 
-/* The same as the others, with a faint glow around it */
-.favourites {
-  box-shadow:
-    0 0 0 1px rgba(245, 161, 61, 0.1),
-    0 0 12px rgba(245, 161, 61, 0.24);
+/* Always gold, also when another page is open */
+.favourites app-icon,
+.favourites.current app-icon {
+  color: var(--gold);
 }
 
 .categories .current::before {
@@ -122,25 +120,58 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* The categories, in a box of their own */
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 9.5rem;
+  margin-top: 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 244, 238, 0.03);
+}
+
+/* Opens all of them. Calm, or it looks as if it's already open */
 .header {
-  margin: 0.9rem 0 0.35rem;
-  padding: 0.25rem 0.7rem;
-  border-radius: 6px;
-  color: var(--faint);
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  background: none;
+  font-size: 0.9rem;
+}
+
+.header app-icon {
+  color: var(--muted);
+}
+
+.header .go {
+  color: var(--muted);
   font-size: 0.8rem;
 }
 
-.header:hover,
+.header:hover {
+  background: rgba(255, 244, 238, 0.06);
+}
+
 .header.current {
-  color: var(--text);
-  background: none;
+  background: var(--box-hover);
+}
+
+.header:hover .go,
+.header.current app-icon {
+  color: var(--accent);
 }
 
 .categories {
   flex: 1;
   min-height: 0;
-  margin-right: -0.75rem;
-  padding-right: 0.75rem;
+  padding: 0.35rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -156,7 +187,7 @@ button {
 .bottom {
   gap: 4px;
   /* The same as above the list */
-  padding-top: 1.15rem;
+  padding-top: 0.9rem;
 }
 
 .pair {
@@ -289,8 +320,7 @@ button {
   .brand strong,
   .label,
   .count,
-  .header,
-  .categories {
+  .list {
     display: none;
   }
 

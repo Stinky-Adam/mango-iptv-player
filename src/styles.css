@@ -36,6 +36,8 @@
   --accent: #f5a13d;
   --accent-hover: #ffb35a;
   --on-accent: #23150a;
+  /* The star of favourites */
+  --gold: #ffc83d;
   --danger: #d9564b;
   --good: #63c08a;
   --recording: #ff5147;
@@ -191,6 +193,14 @@ select:focus-visible {
   --bs-btn-active-bg: var(--danger);
   --bs-btn-disabled-color: #ff9d94;
   --bs-btn-disabled-bg: rgba(217, 86, 75, 0.17);
+}
+
+/* In a pop-up it's the button that does it, so it stands out */
+.modal-footer .btn-danger {
+  --bs-btn-color: white;
+  --bs-btn-bg: #c7402f;
+  --bs-btn-disabled-color: rgba(255, 255, 255, 0.6);
+  --bs-btn-disabled-bg: rgba(199, 64, 47, 0.45);
 }
 
 /* Only a picture */

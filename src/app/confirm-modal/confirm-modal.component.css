@@ -1,0 +1,50 @@
+.modal-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+
+.mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--box-hover);
+  font-size: 1.2rem;
+}
+
+.mark.danger {
+  color: #ff9d94;
+  background: rgba(217, 86, 75, 0.17);
+}
+
+.words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.modal-title {
+  font-size: 1.15rem;
+}
+
+p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+}
+
+/* As wide as each other */
+.modal-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  padding-top: 0;
+}
+
+.modal-footer .btn {
+  min-height: 2.75rem;
+  margin: 0;
+}

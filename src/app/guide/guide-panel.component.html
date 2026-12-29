@@ -21,6 +21,7 @@
 
 @if (now; as programme) {
   <div class="current">
+    <span class="label">On now</span>
     <strong>{{ programme.title }}</strong>
     <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
     <small>{{ formatClock(programme.start) }} to {{ formatClock(programme.stop) }}</small>
@@ -59,7 +60,7 @@
     <p class="notice">Your provider lists these programmes, but refused to play one the last time. Ask them to turn on catch-up for your account. You can still try.</p>
   }
   @for (day of catchUp.past; track day.name) {
-    <h3>{{ day.name }}</h3>
+    <h3 [class.other-day]="day.name !== 'Today'">{{ day.name }}</h3>
     @for (programme of day.programmes; track programme.start) {
       <div class="programme past" [class.opened]="opened === programme" (click)="toggleOpened(programme)">
         <time>{{ formatClock(programme.start) }}</time>
@@ -96,7 +97,7 @@
 }
 
 @for (day of showsPast ? [] : days; track day.name) {
-  <h3>{{ day.name }}</h3>
+  <h3 [class.other-day]="day.name !== 'Today'">{{ day.name }}<small>{{ day.date }}</small></h3>
   @for (programme of day.programmes; track programme.start) {
     <div class="programme" [class.opened]="opened === programme" (click)="toggleOpened(programme)">
       <time>{{ formatClock(programme.start) }}</time>

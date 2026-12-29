@@ -1,7 +1,7 @@
 {
   "productName": "Mango IPTV Player",
   "mainBinaryName": "MangoIPTV",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "identifier": "com.mangoiptv.desktop",
   "build": {
     "frontendDist": "../dist/open-tv/browser",

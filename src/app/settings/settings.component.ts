@@ -7,13 +7,14 @@ import { SECTIONS } from "../sidebar/sidebar.component";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { Router } from "@angular/router";
-import { ask, open } from "@tauri-apps/plugin-dialog";
+import { open } from "@tauri-apps/plugin-dialog";
 import { Source } from "../models/source";
 import { WhatsNewModalComponent } from "../whats-new-modal/whats-new-modal.component";
 import { ErrorService } from "../error.service";
 import { MemoryService } from "../memory.service";
 import { ViewMode } from "../models/viewMode";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
+import { ConfirmService } from "../confirm.service";
 import { ConfirmDeleteModalComponent } from "../confirm-delete-modal/confirm-delete-modal.component";
 import { RefreshService } from "../refresh/refresh.service";
 import { UpdateService } from "../update.service";
@@ -21,6 +22,7 @@ import { VpnService } from "../vpn/vpn.service";
 import { getPage } from "../utils";
 import { applyZoom, ZOOMS } from "../zoom";
 import { SORT_TYPES, SortType, getSortTypeText } from "../models/sortType";
+import { searchSettings } from "./search-settings";
 
 type StartPage = number | "home" | "last" | "favourites";
 
@@ -42,7 +44,12 @@ export class SettingsComponent {
   sources: Source[] = [];
   expiries: Record<number, number> = {};
   sortTypes = SORT_TYPES;
+  /** What is typed in the search box. */
+  query = "";
+  foundNothing = false;
   @ViewChild("mpvParams") mpvParams!: ElementRef;
+  @ViewChild("page") page!: ElementRef<HTMLElement>;
+  @ViewChild("searchBox") searchBox!: ElementRef<HTMLInputElement>;
 
   constructor(
     private router: Router,
@@ -54,6 +61,7 @@ export class SettingsComponent {
     public backup: BackupService,
     public vpn: VpnService,
     public update: UpdateService,
+    private confirm: ConfirmService,
   ) { }
 
   _getSortTypeText(sortType: SortType) {
@@ -71,6 +79,12 @@ export class SettingsComponent {
 
   @HostListener("document:keydown", ["$event"])
   onKeyDown(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && !this.memory.ModalRef) {
+      event.preventDefault();
+      this.searchBox.nativeElement.focus();
+      this.searchBox.nativeElement.select();
+      return;
+    }
     if (
       event.key == "Escape" ||
       event.key == "BrowserBack" ||
@@ -78,6 +92,8 @@ export class SettingsComponent {
     ) {
       if (this.memory.ModalRef) {
         if (!this.memory.ModalRef.componentInstance.busy) this.memory.ModalRef.close("close");
+      } else if (event.key === "Escape" && this.query) {
+        this.endSearch();
       } else {
         this.goBack();
       }
@@ -90,6 +106,18 @@ export class SettingsComponent {
     this.getSettings();
     this.getSources();
     this.getExpiries();
+  }
+
+  search(query: string) {
+    this.query = query.trim();
+    this.foundNothing = !searchSettings(this.page.nativeElement, this.query);
+    getPage().scrollTop = 0;
+  }
+
+  endSearch() {
+    this.searchBox.nativeElement.value = "";
+    this.search("");
+    this.searchBox.nativeElement.focus();
   }
 
   private loaded = false;
@@ -128,6 +156,8 @@ export class SettingsComponent {
   getSources() {
     invoke("get_sources").then((x) => {
       this.sources = x as Source[];
+      // The new ones don't know yet that something is being searched.
+      if (this.query) setTimeout(() => (this.foundNothing = !searchSettings(this.page.nativeElement, this.query)));
       if (this.sources.length == 0) {
         this.memory.AddingAdditionalSource = false;
         this.nav.navigateByUrl("setup");
@@ -191,15 +221,19 @@ export class SettingsComponent {
 
   showWhatsNew() {
     this.memory.AppVersion = "1.9.2";
-    this.memory.ModalRef = this.modal.open(WhatsNewModalComponent, { size: "lg", keyboard: false });
-    const forget = () => (this.memory.ModalRef = undefined);
-    this.memory.ModalRef.result.then(forget, forget);
-    this.memory.ModalRef.componentInstance.name = "WhatsNewModal";
+    const modal = this.modal.open(WhatsNewModalComponent, { size: "lg", keyboard: false });
+    modal.componentInstance.name = "WhatsNewModal";
+    this.memory.addModal(modal);
   }
 
   async goBack() {
     await this.updateSettings();
     this.router.navigateByUrl("");
+  }
+
+  async showHidden() {
+    await this.updateSettings();
+    this.router.navigateByUrl("", { state: { view: ViewMode.Hidden } });
   }
 
   async updateSettings() {
@@ -244,21 +278,21 @@ export class SettingsComponent {
   }
 
   async nuke() {
-    this.memory.ModalRef = this.modal.open(ConfirmDeleteModalComponent, {
+    const modal = this.modal.open(ConfirmDeleteModalComponent, {
       backdrop: "static",
       size: "md",
       keyboard: false,
     });
-    this.memory.ModalRef.result.then((_) => (this.memory.ModalRef = undefined));
-    this.memory.ModalRef.componentInstance.name = "ConfirmDeleteModal";
+    modal.componentInstance.name = "ConfirmDeleteModal";
+    this.memory.addModal(modal);
   }
 
   async clearHistory() {
-    const sure = await ask("This empties your history, and forgets how far you got in movies and episodes. It can't be undone.", {
-      title: "Mango IPTV Player",
-      kind: "warning",
-      okLabel: "Clear history",
-      cancelLabel: "Keep it",
+    const sure = await this.confirm.ask({
+      title: "Clear your history?",
+      text: "It also forgets how far you got in movies and episodes. It can't be undone.",
+      ok: "Clear history",
+      cancel: "Keep it",
     });
     if (!sure) return;
     await this.memory.tryIPC(

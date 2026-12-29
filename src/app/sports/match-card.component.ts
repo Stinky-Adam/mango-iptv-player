@@ -31,11 +31,11 @@ export class MatchCardComponent {
     return this.match.state === "playing" || this.match.state === "over";
   }
 
-  /** Such as "In 2 hr 5 min". */
+  /** Such as "Kick off in 2 hr 5 min". */
   get countdown(): string {
     const left = this.match.start - this.guide.time;
     if (left <= 0) return "Starting";
-    return left < DAY && !this.match.time_unknown ? `In ${formatLength(left)}` : "";
+    return left < DAY && !this.match.time_unknown ? `Kick off in ${formatLength(left)}` : "";
   }
 
   get channels(): MatchChannel[] {

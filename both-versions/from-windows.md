@@ -5,7 +5,33 @@ What **merge**, **make** and **ask** mean is in `from-mac.md`.
 
 ## For the Mac
 
-Nothing yet. Version 1.1.0 is where the Mac version started.
+Version 1.1.0 is where the Mac version started. These came after it, on 29 December 2026:
+
+- W1, **merge**: "Search", "Shortcuts" and "Check for Updates" in the menu of the icon next to the clock (`TRAY_MENU` in `lib.rs`). The Mac's icon
+  uses the same list, so it gets them too.
+- W2, **merge**: "Search" from a menu while a video fills the window now also puts the cursor in the search box (`doTrayChoice` in
+  `home.component.ts`). Check on the Mac: Cmd + F while a channel plays.
+- W3, **merge**: the EPG next to a channel (`guide-panel.component`): what's on now has its own box, another day starts with a clear bar, and the bell and
+  record buttons no longer cover the name of a programme.
+- W4, **merge**: a search box in the settings (`search-settings.ts`), also with Ctrl + F. What else people may type is in `data-words`, in
+  `settings.component.html`. Check on the Mac: Cmd + F there goes to the search on Home, as its menu catches it first. Settings that only Windows has
+  shouldn't be found.
+- W5, **merge**: the menu on the left: "Hidden" is now in the settings, "History" is a button at the top of Home, and the VPN is above Recordings and
+  Downloads. History and Hidden have a Back button. The categories have a box of their own, with a heading that opens all of them.
+  The star of Favourites is gold (`--gold`), also on Home and on the channels. Favourites follows right after Series, without the glow.
+  In a low window the menu can be scrolled.
+- W6, **merge**: "Sports Centre" is now called "Football Centre" everywhere. The release text of 1.1.0 still has the old name, as that version does.
+- W7, **merge**: the pop-up about one programme (`programme-modal.component`) has a new look: the logo of the channel, a badge with when it starts, and how
+  far it is when it's on now.
+- W8, **merge**: a match in the Football Centre says "Kick off in 5 hr" instead of "In 5 hr" (`match-card.component.ts`).
+- W9, **merge**: questions such as "Delete this recording?" are asked in the app's own style (`confirm.service.ts`, `confirm-modal/`) instead of in a
+  Windows box, with a red button. Only the question when quitting from the tray's menu is still the computer's own, as the window can be closed then.
+  `memory.service.ts` now knows which pop-up is on top (`addModal`), and the player leaves the keys alone while there is one.
+- W10, **make**: version 1.2.0. On Windows it has W1 to W9, and it's on GitHub since 29 December 2026 without a file for the Mac. For the Mac: merge
+  `main`, check W1 to W9, make `MangoIPTV.dmg` with version 1.2.0 and add it to the release `v1.2.0`. Until then, the two links to the Mac's file in
+  the README go to version 1.1.0, with a line that says so. After that: back to `releases/latest/download/MangoIPTV.dmg`, that line out, and the Mac's
+  part of `release-1.2.0.md` (how to install it, and its SHA-256), like in `release-1.1.0.md`. Its app won't tell people about 1.2.0 before the
+  file is there.
 
 ## Done here, from `from-mac.md`
 
@@ -19,4 +45,11 @@ Merged on 29 December 2026, up to 688b0ac. Checked on Windows 10 with real chann
 - Not in the list, but shared too: covers are drawn again when their picture fails (`channel-tile.component.ts`). Fast scrolling through 1,180 of them
   stayed smooth.
 
-M3 is still open: the owner has to decide.
+Merged later that day, up to 813c0b9:
+
+- M7: the new code, laid out like the installed app, started mpv, ffmpeg and yt-dlp from its own `deps` folder, with others on the PATH.
+- M8: the texts about Windows are right, and both download buttons work.
+- M9: "120" of the sleep timer is there. Nothing is cut off in the settings, subtitles and speaker menus, down to the smallest window (760 x 520).
+  The speaker menu had no scroll bar even there. In Multiview at that size, the settings menu goes 5 pixels past the edge, with every word still there.
+
+- M3: the owner said yes on 29 December 2026. It's W1 above. Each choice works with the window open, minimised and closed, and while a channel plays.

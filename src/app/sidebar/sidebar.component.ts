@@ -37,10 +37,6 @@ export class SidebarComponent {
     { page: "recordings", name: "Recordings", icon: "record" },
     { page: "downloads", name: "Downloads", icon: "download" },
   ];
-  views: { view: ViewMode; name: string; icon: IconName }[] = [
-    { view: ViewMode.History, name: "History", icon: "history" },
-    { view: ViewMode.Hidden, name: "Hidden", icon: "hidden" },
-  ];
   viewMode = ViewMode;
   groups: CategoryGroup<Category>[] = [];
   /** Titles of the groups that are unfolded. */

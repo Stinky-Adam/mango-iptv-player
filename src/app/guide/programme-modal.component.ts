@@ -3,7 +3,7 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { ChannelActionsService } from "../channel-actions.service";
 import { Channel } from "../models/channel";
 import { Programme } from "../models/library";
-import { describeChannel } from "../names";
+import { describeChannel, getInitials } from "../names";
 import { CatchUpService } from "./catch-up.service";
 import { formatClock, formatDay, formatLength, GuideService } from "./guide.service";
 import { ReminderService } from "./reminder.service";
@@ -21,6 +21,8 @@ export class ProgrammeModalComponent implements OnInit {
   formatClock = formatClock;
   formatDay = formatDay;
   formatLength = formatLength;
+  /** The channel's logo, until it turns out not to work. */
+  image?: string;
 
   constructor(
     public activeModal: NgbActiveModal,
@@ -32,11 +34,16 @@ export class ProgrammeModalComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.image = this.channel.image || undefined;
     this.reminders.load();
   }
 
   get channelName(): string {
     return describeChannel(this.channel.name).title;
+  }
+
+  get initials(): string {
+    return getInitials(this.channelName);
   }
 
   get isOn(): boolean {

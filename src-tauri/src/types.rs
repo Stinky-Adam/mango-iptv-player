@@ -122,7 +122,7 @@ pub struct Settings {
     pub pip_on_minimise: Option<bool>,
     /// The rows that are turned off on the home page, with commas in between.
     pub home_hidden: Option<String>,
-    /// Which competitions the Sports Centre shows, see `is_shown` in sports/mod.rs.
+    /// Which competitions the Football Centre shows, see `is_shown` in sports/mod.rs.
     pub sports_hidden: Option<String>,
     /// The owner's own teams, as JSON.
     pub sports_teams: Option<String>,

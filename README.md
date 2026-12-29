@@ -13,11 +13,12 @@
 
 <p align="center">
   <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
-  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
+  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.1.0/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
 </p>
 
 <p align="center">Free and open source · No ads, no account<br />
-  Windows 10 and 11 (64-bit) · Macs with an Apple chip (M1 or newer), macOS 14 or newer</p>
+  Windows 10 and 11 (64-bit) · Macs with an Apple chip (M1 or newer), macOS 14 or newer<br />
+  The Mac still has version 1.1. Version 1.2 is on its way</p>
 
 <p align="center">
   <img src="screenshots/home.jpg" alt="The Home page, with today's football, what you were watching and your favourite channels" />
@@ -27,7 +28,7 @@
 
 - **Everything plays inside the app.** No separate player window. Shrink the video to a corner and keep browsing.
 - **Pause and rewind live TV.** Missed something? Go back 10 seconds, or jump to live again.
-- **Football, and where to watch it.** The Sports Centre finds the channel for each match in your own playlist.
+- **Football, and where to watch it.** The Football Centre finds the channel for each match in your own playlist.
 - **Missed it? Play it from the start.** Catch-up goes back in time, on channels where your provider offers that.
 - **Two channels at once.** Multiview puts them side by side, each with its own volume.
 - **A real TV guide.** See what's on now on every channel, or drag through the whole evening.
@@ -38,7 +39,7 @@
 
 <table>
   <tr>
-    <td colspan="2"><img src="screenshots/sports-centre.jpg" alt="The Sports Centre, with live scores and the channels of each match" /><br /><b>Sports Centre.</b> Fixtures, live scores, tables and line-ups of 20 leagues and cups. Click a channel to watch the match, or record it.</td>
+    <td colspan="2"><img src="screenshots/football-centre.jpg" alt="The Football Centre, with live scores and the channels of each match" /><br /><b>Football Centre.</b> Fixtures, live scores, tables and line-ups of 20 leagues and cups. Click a channel to watch the match, or record it.</td>
   </tr>
   <tr>
     <td width="50%"><img src="screenshots/player.jpg" alt="The player" /><br /><b>The player.</b> Pause, rewind, record and cast. The buttons fade away while you watch.</td>
@@ -76,7 +77,7 @@
 - A Home page with your favourites, what you were watching, and what's popular or new in your playlist
 - One search for channels, movies, series, actors and what's in the TV guide. Click an actor to see what else they're in
 - Voice search: click the microphone and say what you want to watch
-- A Sports Centre with your own leagues and favourite teams, and a button that hides the scores
+- A Football Centre with your own leagues and favourite teams, and a button that hides the scores
 - Favourites in your own order, history, categories, reminders, and hiding what you never watch
 
 **Keeping it**
@@ -89,6 +90,7 @@
 - A built-in VPN connection that only this app uses, with the WireGuard or OpenVPN file of your own VPN provider.
   (YouTube videos and the football fixtures don't go through it.)
 - A backup of everything in one file, and a refresh button that shows what changed
+- A search box in the settings
 
 ## Install it
 
@@ -104,7 +106,7 @@
 
 It needs a Mac with an Apple chip (M1 or newer: the Apple menu > **About This Mac** shows it after "Chip") and macOS 14 or newer.
 
-1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg)
+1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.1.0/MangoIPTV.dmg)
    and open the file.
 2. Drag **Mango IPTV Player** to **Applications**, and open it from there.
 3. Your Mac stops it, because this free app has no paid Apple certificate. Only do the next step if you downloaded it from this
@@ -172,7 +174,7 @@ features use another service:
 - The list of what is popular right now comes from Cinemeta. Nothing is sent for that: the app itself looks
   for those movies and series in your playlist.
 - Football fixtures, scores and club badges come from ESPN. It isn't told anything about you or your playlist, but like
-  any website it can see your internet address: ESPN refuses VPNs, so the fixtures don't go through yours. Turn off "Sports Centre"
+  any website it can see your internet address: ESPN refuses VPNs, so the fixtures don't go through yours. Turn off "Football Centre"
   with "Edit Homepage" and nothing is fetched.
 - Once a day, the app asks GitHub whether there is a new version. It never installs one by itself.
 - When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that

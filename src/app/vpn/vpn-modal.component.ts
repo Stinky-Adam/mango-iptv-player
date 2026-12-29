@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnInit } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
-import { ask } from "@tauri-apps/plugin-dialog";
+import { ConfirmService } from "../confirm.service";
 import { formatSize } from "../saved/saved.service";
 import { formatSpeed, getCountry, VpnFile, VpnService } from "./vpn.service";
 import { forThisComputer } from "../platform";
@@ -35,6 +35,7 @@ export class VpnModalComponent implements OnInit {
     public activeModal: NgbActiveModal,
     public vpn: VpnService,
     private element: ElementRef<HTMLElement>,
+    private confirm: ConfirmService,
   ) {}
 
   ngOnInit() {
@@ -163,11 +164,11 @@ export class VpnModalComponent implements OnInit {
   }
 
   async remove(file: VpnFile) {
-    const sure = await ask(`Remove "${file.name}" from Mango IPTV Player? You can add its file again later.`, {
-      title: "Mango IPTV Player",
-      kind: "warning",
-      okLabel: "Remove",
-      cancelLabel: "Keep",
+    const sure = await this.confirm.ask({
+      title: `Remove "${file.name}"?`,
+      text: "You can add its file again later.",
+      ok: "Remove",
+      cancel: "Keep",
     });
     if (sure) await this.vpn.remove(file.id);
   }

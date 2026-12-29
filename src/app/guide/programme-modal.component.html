@@ -1,19 +1,29 @@
-<div class="modal-header">
-  <h4 class="modal-title selectable">{{ programme.title }}</h4>
+<div class="top">
+  <div class="logo">
+    @if (image) {
+      <img [src]="image | picture" alt="" draggable="false" (error)="image = undefined" />
+    } @else {
+      <span>{{ initials }}</span>
+    }
+  </div>
+  <div class="who">
+    <span class="channel">{{ channelName }}</span>
+    <span class="status" [class.on]="isOn" [class.over]="isOver">{{ status }}</span>
+  </div>
   <button class="round" title="Close (Esc)" (click)="activeModal.close('close')"><app-icon name="close"></app-icon></button>
 </div>
 <div class="modal-body">
-  <p class="status" [class.on]="isOn">{{ status }}</p>
-  @if (isOn) {
-    <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
-  }
-  <dl>
-    <div><dt>Starts</dt><dd>{{ formatClock(programme.start) }}</dd></div>
-    <div><dt>Ends</dt><dd>{{ formatClock(programme.stop) }}</dd></div>
-    <div><dt>Length</dt><dd>{{ formatLength(programme.stop - programme.start) }}</dd></div>
-    <div><dt>Day</dt><dd>{{ formatDay(programme.start) }}</dd></div>
-    <div><dt>Channel</dt><dd>{{ channelName }}</dd></div>
-  </dl>
+  <h4 class="modal-title selectable">{{ programme.title }}</h4>
+  <div class="when" [class.on]="isOn">
+    @if (isOn) {
+      <time>{{ formatClock(programme.start) }}</time>
+      <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
+      <time>{{ formatClock(programme.stop) }}</time>
+    } @else {
+      <time>{{ formatClock(programme.start) }} to {{ formatClock(programme.stop) }}</time>
+    }
+    <small>{{ formatDay(programme.start) }} · {{ formatLength(programme.stop - programme.start) }}</small>
+  </div>
   @if (programme.description) {
     <p class="description selectable">{{ programme.description }}</p>
   } @else {

@@ -29,6 +29,7 @@ import { RatingComponent } from "./channel-tile/rating.component";
 import { SeenDirective } from "./channel-tile/seen.directive";
 import { WholeWordsDirective } from "./channel-tile/whole-words.directive";
 import { RefreshModalComponent } from './refresh/refresh-modal.component';
+import { ConfirmModalComponent } from './confirm-modal/confirm-modal.component';
 import { ConfirmDeleteModalComponent } from './confirm-delete-modal/confirm-delete-modal.component';
 import { SavedFilesComponent } from "./saved/saved-files.component";
 import { DownloadModalComponent } from "./saved/download-modal.component";
@@ -95,6 +96,7 @@ import { VpnService } from "./vpn/vpn.service";
     GroupNameExistsValidator,
     DeleteGroupModalComponent,
     ImportModalComponent,
+    ConfirmModalComponent,
     ConfirmDeleteModalComponent,
     ProgrammeModalComponent,
     SavedFilesComponent,

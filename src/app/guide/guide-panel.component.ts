@@ -7,9 +7,16 @@ import { Channel } from "../models/channel";
 import { Programme, Schedule } from "../models/library";
 import { ChannelName, describeChannel, getInitials } from "../names";
 import { CatchUpService } from "./catch-up.service";
-import { formatClock, formatDay, GuideService } from "./guide.service";
+import { formatClock, formatDay, GuideService, SHORT_DAY } from "./guide.service";
 import { ReminderService } from "./reminder.service";
 import { ScheduleService } from "./schedule.service";
+
+interface Day {
+  name: string;
+  /** When the name doesn't say it. */
+  date: string;
+  programmes: Programme[];
+}
 
 /** Slides in on the right with what a channel shows now and later. */
 @Component({
@@ -23,7 +30,7 @@ export class GuidePanelComponent implements OnInit, OnDestroy {
   initials = "";
   image?: string;
   loading = true;
-  days: { name: string; programmes: Programme[] }[] = [];
+  days: Day[] = [];
   opened?: Programme;
   formatClock = formatClock;
   /** The channel is already playing next to it. */
@@ -96,11 +103,13 @@ export class GuidePanelComponent implements OnInit, OnDestroy {
   }
 
   private splitDays() {
-    const days: { name: string; programmes: Programme[] }[] = [];
+    const days: Day[] = [];
     for (const programme of this.programmes) {
       if (programme.start <= Date.now() / 1000) continue;
       const name = formatDay(programme.start);
-      if (days[days.length - 1]?.name !== name) days.push({ name, programmes: [] });
+      if (days[days.length - 1]?.name !== name) {
+        days.push({ name, date: name === "Tomorrow" ? SHORT_DAY.format(programme.start * 1000) : "", programmes: [] });
+      }
       days[days.length - 1].programmes.push(programme);
     }
     return days;

@@ -1,4 +1,6 @@
 :host {
+  /* The buttons next to a programme get smaller in a narrow one */
+  container-type: inline-size;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -56,7 +58,22 @@ h2 {
   font: 600 1.35rem/1.2 var(--heading);
 }
 
+.current {
+  padding: 0.85rem 0.95rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--box);
+}
+
+.current .label {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+
 .current strong {
+  display: block;
   font-size: 1.05rem;
 }
 
@@ -81,7 +98,7 @@ small,
 }
 
 .current p {
-  margin-top: 0.6rem;
+  margin: 0.6rem 0 0;
   color: #ddd5d3;
   font-size: 0.92rem;
   line-height: 1.55;
@@ -156,8 +173,27 @@ h3 {
   font-weight: 400;
 }
 
+/* Another day than today, so nobody takes its programmes for today's */
+h3.other-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.6rem;
+  margin: 1.75rem -0.6rem 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--box-hover);
+  font: 600 1rem/1.3 var(--heading);
+}
+
+h3 small {
+  font: 400 0.82rem/1.3 var(--font);
+}
+
 .programme {
-  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 0.9rem;
@@ -199,26 +235,32 @@ time {
   opacity: 0;
 }
 
-/* Over the end of the title, so long ones get all the room until then */
+/* Always has its own place, so the buttons never cover a title, and nothing moves when they appear */
 .actions {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
   display: flex;
-  border-radius: 8px;
+  flex-shrink: 0;
+  margin: 0 -0.3rem 0 -0.5rem;
 }
 
-.programme:hover .actions,
-.actions:focus-within {
-  background: linear-gradient(var(--box-hover), var(--box-hover)), var(--raised);
+@container (max-width: 21rem) {
+  .programme {
+    gap: 0.65rem;
+  }
+
+  .actions .bell {
+    width: 1.7rem;
+    font-size: 0.9rem;
+  }
 }
 
-.programme:has(.on) .text {
-  padding-right: 2.2rem;
-}
+@container (max-width: 14rem) {
+  .actions {
+    flex-direction: column;
+  }
 
-.programme:has(.on:not(.record)) .text {
-  padding-right: 4.2rem;
+  .actions .bell {
+    height: 1.6rem;
+  }
 }
 
 .record.on {

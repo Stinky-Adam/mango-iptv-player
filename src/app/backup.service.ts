@@ -1,6 +1,7 @@
 import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
-import { ask, open, save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { ConfirmService } from "./confirm.service";
 import { ErrorService } from "./error.service";
 import { MemoryService } from "./memory.service";
 import { getDateFormatted } from "./utils";
@@ -14,6 +15,7 @@ export class BackupService {
   constructor(
     private memory: MemoryService,
     private error: ErrorService,
+    private confirm: ConfirmService,
   ) {}
 
   async create() {
@@ -31,10 +33,13 @@ export class BackupService {
   async restore() {
     const path = await open({ title: "Open a backup", multiple: false, directory: false, filters: FILTERS });
     if (!path) return;
-    const sure = await ask(
-      "This replaces your playlists, favourites, history and settings with the ones in the backup. The app then starts again.",
-      { title: "Mango IPTV Player", kind: "warning", okLabel: "Use this backup", cancelLabel: "Cancel" },
-    );
+    const sure = await this.confirm.ask({
+      title: "Use this backup?",
+      text: "It replaces your playlists, favourites, history and settings with the ones in the backup. The app then starts again.",
+      ok: "Use this backup",
+      icon: "refresh",
+      danger: false,
+    });
     if (!sure) return;
     try {
       await invoke("restore_backup", { path });

@@ -1,70 +1,177 @@
-.modal-header {
+/* The channel, in the same glow as the top of every page */
+.top {
+  display: flex;
   align-items: flex-start;
   gap: 1rem;
+  padding: 1.25rem 1.25rem 1.1rem 1.5rem;
+  border-radius: 15px 15px 0 0;
+  background: linear-gradient(color-mix(in oklab, var(--glow) 72%, var(--raised)), var(--raised));
 }
 
-.modal-title {
+.logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 6.25rem;
+  height: 3.75rem;
+  padding: 0.5rem;
+  border-radius: 10px;
+  background: rgba(12, 8, 10, 0.38);
+}
+
+.logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45));
+}
+
+.logo span {
+  color: var(--muted);
+  font: 600 1.4rem/1 var(--heading);
+}
+
+.who {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.4rem;
   min-width: 0;
+  min-height: 3.75rem;
+}
+
+.channel {
   overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.status {
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  color: var(--accent);
+  background: rgba(245, 161, 61, 0.16);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.status.on {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.status.over {
+  color: var(--muted);
+  background: var(--box);
 }
 
 .round {
   flex-shrink: 0;
 }
 
-.status {
-  color: var(--muted);
+.modal-title {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
 }
 
-.status.on {
-  color: var(--accent);
+/* From when until when */
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.9rem;
+  margin: 1.1rem 0 1.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: var(--box);
+}
+
+/* With how far it is in between */
+.when.on {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+}
+
+time {
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .line {
-  height: 3px;
-  margin-top: 0.6rem;
+  height: 4px;
   border-radius: 2px;
   background: var(--line);
 }
 
 .line span {
+  position: relative;
   display: block;
   height: 100%;
   border-radius: 2px;
   background: var(--accent);
 }
 
-dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem 1.9rem;
-  margin: 1.1rem 0;
+/* Where it is now */
+.line span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(50%, -50%);
 }
 
-dt {
-  color: var(--faint);
-  font-size: 0.8rem;
-  font-weight: 400;
+.when small {
+  color: var(--muted);
 }
 
-dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
+.on small {
+  grid-column: 1 / -1;
+  text-align: center;
 }
 
 .description {
-  max-height: 45vh;
+  /* Leaves room for the buttons in a low window */
+  max-height: clamp(5rem, 100vh - 28rem, 40vh);
+  margin: 0;
   overflow-y: auto;
+  color: #ddd5d3;
   line-height: 1.6;
 }
 
 .none {
+  margin: 0;
   color: var(--muted);
 }
 
-.over {
+p.over {
   margin-top: 0.9rem;
+}
+
+/* Two next to each other. With three, the most important one gets the first line */
+.modal-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  padding-top: 0.25rem;
+}
+
+.modal-footer .btn {
+  justify-content: center;
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.modal-footer:has(.btn:nth-of-type(3)) .btn-primary {
+  grid-column: 1 / -1;
+  order: -1;
 }
 
 .dot {

@@ -1,0 +1,19 @@
+<div class="modal-body">
+  <span class="mark" [class.danger]="question.danger"><app-icon [name]="question.icon"></app-icon></span>
+  <div class="words">
+    <h4 class="modal-title">{{ question.title }}</h4>
+    <p>{{ question.text }}</p>
+  </div>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" (click)="activeModal.close(false)" ngbAutofocus>{{ question.cancel }}</button>
+  <button
+    type="button"
+    class="btn"
+    [class.btn-danger]="question.danger"
+    [class.btn-primary]="!question.danger"
+    (click)="activeModal.close(true)"
+  >
+    {{ question.ok }}
+  </button>
+</div>

@@ -144,14 +144,17 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [x] Version 1.1: renamed to "Mango IPTV Player" in the app, installer, README and pictures
 - [x] Version 1.1: voice search, with a microphone next to the search box
 - [x] Version 1.1: mini player can be resized by its corner, and Picture in Picture
-- [x] Version 1.1: Sports Centre, opened with a button on Home: football fixtures with their channels, scores, tables and details of each match, of 20 leagues and cups
-- [ ] Sports Centre: check the channels of FA Cup, Champions League and Europa League matches once they're in the guide (FA Cup from 8 January 2027),
+- [x] Version 1.1: Football Centre, opened with a button on Home: football fixtures with their channels, scores, tables and details of each match, of 20 leagues and cups
+- [ ] Football Centre: check the channels of FA Cup, Champions League and Europa League matches once they're in the guide (FA Cup from 8 January 2027),
       and the live scores during a match
 - [x] Version 1.1.0 checked with real channels and put on GitHub (29 December 2026), with the new name, new pictures and patch notes
       (`scripts/github/release-1.1.0.md`)
 - [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
 - [x] The Mac's changes merged into Windows and checked (29 December 2026). They're in a new installer of 1.1.0, as the owner wanted to keep that number:
-      who had the first one isn't told about it. M3 (more in the tray's menu) is for the owner to decide
+      who had the first one isn't told about it. M3 (more in the tray's menu) came later that day
+- [x] Version 1.2.0 for Windows (29 December 2026): W1 to W9 in `both-versions/from-windows.md`: a search box in the settings, more in the tray's
+      menu, a clearer EPG next to a channel, Hidden in the settings, History on Home, and the name "Football Centre"
+- [ ] Version 1.2.0 for the Mac: W10 in `both-versions/from-windows.md`. Until then the README leads to the Mac's 1.1.0
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 ## Mac version (started 29 December 2026)
@@ -272,7 +275,7 @@ Notes for the Mac:
 - The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that. Made-up football
   comes from `sports.js`, so no real clubs are in them.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
-  with that name, as the download button on the page points to it.
+  with that name, as the download button on the page points to it. The Mac's is `MangoIPTV.dmg`: every new version needs both files.
 - Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv-player`, as it may otherwise pick
   the original project. Upload the installer to a draft first, and only then publish it. Ask the owner before every upload.
 
@@ -405,6 +408,8 @@ Notes for the Mac:
   looks 0.13 seconds early, hence `MARGIN`. A replaced original goes to the Recycle Bin.
 - A recording's title is tidied like a channel's name, unless `named` is set (renamed or trimmed). Renaming changes the file too.
 - `npm run tauri dev -- --no-watch` doesn't restart the app with every change of the Rust code.
+- Searching the settings (`search-settings.ts`) hides what doesn't match instead of removing it. Give a new setting `data-words`: other words for it.
+- Another page can open a list on the main page with `navigateByUrl("", { state: { view } })` (`asked` in `home.component.ts`), as the settings do for Hidden.
 - The Categories button next to the title is always there, and the title is never cut off: the search moves down instead.
 - The logo is `src-tauri/app-icon.png`. After changing it, run `npx tauri icon src-tauri/app-icon.png`,
   and copy `icon.ico` to `src/favicon.ico` and a small PNG to `src/assets/logo.png`. The system tray has its own icon,
@@ -505,7 +510,7 @@ Notes for the Mac:
 - Its page only has buttons: the app's own page does what they ask (`pip-action`) and tells what to show (`tellPip`). It never takes the focus.
 - It also opens by itself when the app is minimised (setting `pip_on_minimise`), and then goes back when the app returns. Opened with its button,
   it stays. Not with YouTube, whose player is part of the page.
-- Sports Centre (`src-tauri/src/sports/`, `src/app/sports/`): not in the sidebar, as the owner asked "for now". Its button on Home is a row of
+- Football Centre (`src-tauri/src/sports/`, `src/app/sports/`): not in the sidebar, as the owner asked "for now". Its button on Home is a row of
   `HOME_ROWS` ("sports"). The page is open while `SportsService.shown` is set.
 - Its leagues are in `COMPETITIONS` (`sports/mod.rs`): add a line for a new one, with ESPN's id and the number of its logo. Which ones are shown, and
   "My teams", is chosen with its Edit button (`edit-sports-modal.component`), saved as `sports_hidden` (see `is_shown`: also what was turned on, with a
@@ -523,6 +528,8 @@ Notes for the Mac:
   channels first, then the clubs' own, from abroad, and commentary. The guide goes about 3 days ahead (`get_end` in `guide.rs`, UK channels only).
 - To check the feed: `cargo test real_feed -- --ignored`.
 - Open every pop-up with `openModal` of `ChannelActionsService`: with `NgbModal` itself, Esc also closes what is behind it.
+- Ask "are you sure" with `ConfirmService` (`confirm.service.ts`), never with Tauri's `ask`: the owner doesn't want Windows boxes. Only `ask_to_quit` in
+  `lib.rs` still does, as the window can be closed then. Tell `memory.addModal` about every pop-up, so Esc closes the one on top.
 - When the page loads again (F5), whatever was playing is stopped (`on_page_load` in `lib.rs`).
 - Window events come from both windows, so look at the label first (`on_window_event` in `lib.rs`).
 - `explorer.rs` opens folders in front of the app, also when the app stays on top.

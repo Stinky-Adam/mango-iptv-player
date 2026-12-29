@@ -19,6 +19,19 @@ export class MemoryService {
   ) {
     invoke("is_container").then((val) => (this.IsContainer = val as boolean));
   }
+
+  /** The pop-up that is on top. */
+  get ModalRef(): NgbModalRef | undefined {
+    return this.modals.at(-1);
+  }
+
+  /** Until it closes. A question can be on top of another pop-up. */
+  addModal(modal: NgbModalRef) {
+    this.modals.push(modal);
+    const forget = () => (this.modals = this.modals.filter((x) => x !== modal));
+    modal.result.then(forget, forget);
+  }
+
   public Sources: Map<number, Source> = new Map();
   public currentContextMenu?: MatMenuTrigger;
   public Loading = false;
@@ -28,7 +41,7 @@ export class MemoryService {
   public Playing: Set<string> = new Set();
   public CustomSourceIds: Set<number> = new Set();
   public XtreamSourceIds: Set<number> = new Set();
-  public ModalRef?: NgbModalRef;
+  private modals: NgbModalRef[] = [];
   public Watched_epgs: Set<string> = new Set();
   public LoadingNotification: boolean = false;
   public AppVersion?: string;
