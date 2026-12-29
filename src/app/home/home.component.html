@@ -130,7 +130,7 @@
           </button>
         }
         @if (canReorder) {
-          <span class="hint">Drag to change the order</span>
+          <span class="hint">{{ timeline && canShowTimeline ? "Drag a channel by its name to change the order" : "Drag to change the order" }}</span>
         }
       </div>
     }
@@ -201,6 +201,10 @@
       <app-timeline
         [class.outdated]="outdated"
         [channels]="channels"
+        [canReorder]="canReorder"
+        (moveRow)="moveChannel($event)"
+        (dropped)="saveOrder()"
+        (cancelled)="undoDrag()"
         (play)="open($event)"
         (menu)="channelMenu.open($event.event, $event.channel)"
       ></app-timeline>

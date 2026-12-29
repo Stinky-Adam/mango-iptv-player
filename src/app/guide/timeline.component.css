@@ -17,6 +17,13 @@
   contain-intrinsic-size: auto 3.75rem;
 }
 
+/* While it's dragged, on top of the others */
+.row.reorder-copy {
+  margin: 0;
+  background: var(--raised-hover);
+  content-visibility: visible;
+}
+
 .times {
   position: sticky;
   top: 4.7rem;

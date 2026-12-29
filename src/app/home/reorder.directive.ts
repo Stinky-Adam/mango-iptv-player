@@ -7,6 +7,8 @@ const SLIDE_MS = 190;
 /** This close to the top or bottom, the page scrolls along. */
 const SCROLL_ZONE_PX = 90;
 const SCROLL_SPEED = 16;
+/** What the EPG places its programmes with. The copy isn't inside it, so it needs them itself. */
+const KEPT_STYLES = ["--view", "--line"];
 
 interface Drag {
   item: HTMLElement;
@@ -20,7 +22,10 @@ interface Drag {
   frame: number;
 }
 
-/** Lets the children of a grid or list be dragged into another order, also in a pop-up. The rest makes room while dragging. */
+/**
+ * Lets the children of a grid or list be dragged into another order, also in a pop-up. The rest makes room while dragging.
+ * When a part of them has `data-grip`, they can only be dragged by that part.
+ */
 @Directive({ selector: "[appReorder]" })
 export class ReorderDirective implements OnInit, OnDestroy {
   /** Whether it's allowed now. */
@@ -55,9 +60,11 @@ export class ReorderDirective implements OnInit, OnDestroy {
 
   private onDown = (event: PointerEvent) => {
     const target = event.target as HTMLElement;
-    if (!this.appReorder || event.button !== 0 || target.closest("button")) return;
+    if (!this.appReorder || event.button !== 0) return;
     const item = this.items.find((x) => x.contains(target));
     if (!item) return;
+    const grip = item.querySelector("[data-grip]");
+    if (grip ? !grip.contains(target) : target.closest("button")) return;
     this.pressed = { item, x: event.clientX, y: event.clientY };
     window.addEventListener("pointermove", this.onMove);
     window.addEventListener("pointerup", this.onUp);
@@ -89,6 +96,8 @@ export class ReorderDirective implements OnInit, OnDestroy {
     const copy = item.cloneNode(true) as HTMLElement;
     copy.classList.add("reorder-copy");
     Object.assign(copy.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+    const style = getComputedStyle(item);
+    KEPT_STYLES.forEach((x) => copy.style.setProperty(x, style.getPropertyValue(x)));
     document.body.append(copy);
     document.body.classList.add("reordering");
     item.classList.add("reorder-place");

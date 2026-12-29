@@ -50,6 +50,11 @@ interface Row {
 export class TimelineComponent implements OnInit, OnDestroy {
   @Output() play = new EventEmitter<Channel>();
   @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
+  /** Whether the channels can be dragged into another order, by their names. Next to those, dragging goes through the day. */
+  @Input() canReorder = false;
+  @Output() moveRow = new EventEmitter<{ from: number; to: number }>();
+  @Output() dropped = new EventEmitter<void>();
+  @Output() cancelled = new EventEmitter<void>();
   rows: Row[] = [];
   times: { label: string; left: number }[] = [];
   /** The time at the left edge. */

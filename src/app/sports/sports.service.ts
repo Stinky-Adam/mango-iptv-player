@@ -11,6 +11,7 @@ import { ErrorService } from "../error.service";
 import { getPage } from "../utils";
 import { EditSportsModalComponent } from "./edit-sports-modal.component";
 import { MatchModalComponent } from "./match-modal.component";
+import { TeamsModalComponent } from "./teams-modal.component";
 
 /** These match src-tauri/src/sports/espn.rs */
 export interface Team {
@@ -202,17 +203,25 @@ export class SportsService {
     return this.wantsMine && this.teams.length > 0;
   }
 
-  /** Without teams it first asks which ones. */
-  async toggleMine() {
-    const on = !this.onlyMine;
-    if (on && this.teams.length === 0) await this.edit();
-    this.wantsMine = on && this.teams.length > 0;
+  toggleMine() {
+    this.wantsMine = !this.onlyMine;
     localStorage.setItem(MINE_KEY, String(this.wantsMine));
   }
 
+  /** Choosing the first ones also shows only their matches. Resolves when the pop-up has closed. */
+  async chooseTeams() {
+    const first = this.teams.length === 0;
+    await this.openEditor(TeamsModalComponent, "TeamsModal");
+    if (first && this.teams.length > 0 && !this.onlyMine) this.toggleMine();
+  }
+
   /** Resolves when the pop-up has closed. */
-  async edit() {
-    const modal = this.actions.openModal(EditSportsModalComponent, "EditSportsModal", { backdrop: true, size: "lg", scrollable: true });
+  async chooseLeagues() {
+    await this.openEditor(EditSportsModalComponent, "EditSportsModal");
+  }
+
+  private async openEditor(component: unknown, name: string) {
+    const modal = this.actions.openModal(component, name, { backdrop: true, size: "lg", scrollable: true });
     await modal.result.catch(() => undefined);
   }
 

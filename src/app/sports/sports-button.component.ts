@@ -6,7 +6,10 @@ const MAX_SHOWN = 3;
 /** The first page has to be there before this is fetched. */
 const LOAD_AFTER_MS = 1200;
 /** Without the Championship and the like, unless there is nothing else. */
-const BIGGEST = new Set(["eng.1", "uefa.champions", "uefa.europa", "eng.fa", "eng.league_cup"]);
+const BIGGEST = new Set([
+  ...["eng.1", "uefa.champions", "uefa.europa", "eng.fa", "eng.league_cup"],
+  ...["fifa.world", "uefa.euro", "uefa.nations", "fifa.worldq.uefa", "uefa.euroq"],
+]);
 
 /** On the home page: opens the Football Centre, and shows what is on first. */
 @Component({

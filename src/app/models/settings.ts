@@ -62,7 +62,7 @@ export class Settings {
   home_order: string | null = null;
   /** Which competitions the Football Centre shows: those turned off, and with a plus those turned on. The others are as they were at first. */
   sports_hidden: string | null = null;
-  /** The teams of "My teams" there, as JSON. */
+  /** The favourite teams there, as JSON. */
   sports_teams: string | null = null;
   /** For the greeting on the home page. Null when it was never asked, empty when there is none. */
   first_name: string | null = null;

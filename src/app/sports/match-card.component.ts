@@ -2,11 +2,10 @@ import { Component, EventEmitter, Input, Output } from "@angular/core";
 import { formatClock, formatLength, GuideService } from "../guide/guide.service";
 import { ScheduleService } from "../guide/schedule.service";
 import { smallImage } from "../names";
-import { CHANNEL_KINDS, getChannelName, Match, MatchChannel, Moment, SportsService, Team } from "./sports.service";
+import { CHANNEL_KINDS, getChannelName, Match, MatchChannel, SportsService, Team } from "./sports.service";
 
 /** More of them would leave no room for their names. */
 const MAX_CHANNELS = 2;
-const MAX_MOMENTS = 5;
 const DAY = 24 * 60 * 60;
 
 /** One match, with the channels that show it. */
@@ -61,21 +60,7 @@ export class MatchCardComponent {
     return [on.channel.name, CHANNEL_KINDS[on.kind]].filter(Boolean).join(" · ");
   }
 
-  getMoments(home: boolean): string[] {
-    return describeMoments(this.match.moments.filter((x) => x.home === home)).slice(0, MAX_MOMENTS);
-  }
-
   isBehind(team: Team, other: Team): boolean {
     return this.match.state === "over" && other.winner && !team.winner;
   }
-}
-
-/** Such as "Haaland 12', 45' (pen)". Everybody once. */
-export function describeMoments(moments: Moment[]): string[] {
-  const found = new Map<string, string[]>();
-  for (const { player, kind, minute } of moments) {
-    const extra = { "own-goal": " (own goal)", penalty: " (pen)", "missed-penalty": " (missed pen)", red: " (red card)" }[kind as string];
-    found.set(player, [...(found.get(player) ?? []), `${minute}${extra ?? ""}`]);
-  }
-  return [...found].map(([player, minutes]) => `${player} ${minutes.join(", ")}`);
 }

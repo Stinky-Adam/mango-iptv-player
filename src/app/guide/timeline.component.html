@@ -14,53 +14,56 @@
   </div>
 </div>
 
-@for (row of rows; track row.channel.id) {
-  <div class="row">
-    <button
-      class="channel"
-      data-tile
-      [title]="'Watch ' + row.channel.name"
-      (click)="play.emit(row.channel)"
-      (contextmenu)="menu.emit({ event: $event, channel: row.channel })"
-    >
-      <span class="logo">
-        @if (row.image) {
-          <img [src]="row.image | picture" alt="" loading="lazy" draggable="false" (error)="row.image = undefined" />
-        } @else {
-          {{ row.initials }}
-        }
-      </span>
-      <span class="name" [appWholeWords]="row.title" [smallest]="0.8"></span>
-      @if (row.channel.edited || catchUp.find(row.channel)) {
-        <span class="marks">
-          @if (row.channel.edited) {
-            <app-icon class="edited" name="edit"></app-icon>
-          }
-          @if (catchUp.find(row.channel)) {
-            <app-icon class="catch-up" [class.refused]="catchUp.isRefused(row.channel)" name="history" [title]="catchUp.getHint(row.channel)"></app-icon>
+<div [appReorder]="canReorder" (move)="moveRow.emit($event)" (dropped)="dropped.emit()" (cancelled)="cancelled.emit()">
+  @for (row of rows; track row.channel.id) {
+    <div class="row">
+      <button
+        class="channel"
+        data-tile
+        data-grip
+        [title]="'Watch ' + row.channel.name"
+        (click)="play.emit(row.channel)"
+        (contextmenu)="menu.emit({ event: $event, channel: row.channel })"
+      >
+        <span class="logo">
+          @if (row.image) {
+            <img [src]="row.image | picture" alt="" loading="lazy" draggable="false" (error)="row.image = undefined" />
+          } @else {
+            {{ row.initials }}
           }
         </span>
-      }
-    </button>
-    <div class="track">
-      @for (block of row.blocks; track block.start) {
-        <button
-          class="block"
-          [class.on]="isOn(block)"
-          [class.over]="isOver(block)"
-          [class.playable]="isOver(block) && catchUp.canPlay(row.channel, block)"
-          [style.--left]="block.left"
-          [style.--right]="block.right"
-          [title]="getHint(row.channel, block)"
-          (click)="showProgramme(row.channel, block)"
-        >
-          <span>{{ block.title }}</span>
-          <small>{{ formatClock(block.start) }}</small>
-        </button>
-      } @empty {
-        <span class="none">{{ row.event ?? "No guide" }}</span>
-      }
-      <i></i>
+        <span class="name" [appWholeWords]="row.title" [smallest]="0.8"></span>
+        @if (row.channel.edited || catchUp.find(row.channel)) {
+          <span class="marks">
+            @if (row.channel.edited) {
+              <app-icon class="edited" name="edit"></app-icon>
+            }
+            @if (catchUp.find(row.channel)) {
+              <app-icon class="catch-up" [class.refused]="catchUp.isRefused(row.channel)" name="history" [title]="catchUp.getHint(row.channel)"></app-icon>
+            }
+          </span>
+        }
+      </button>
+      <div class="track">
+        @for (block of row.blocks; track block.start) {
+          <button
+            class="block"
+            [class.on]="isOn(block)"
+            [class.over]="isOver(block)"
+            [class.playable]="isOver(block) && catchUp.canPlay(row.channel, block)"
+            [style.--left]="block.left"
+            [style.--right]="block.right"
+            [title]="getHint(row.channel, block)"
+            (click)="showProgramme(row.channel, block)"
+          >
+            <span>{{ block.title }}</span>
+            <small>{{ formatClock(block.start) }}</small>
+          </button>
+        } @empty {
+          <span class="none">{{ row.event ?? "No guide" }}</span>
+        }
+        <i></i>
+      </div>
     </div>
-  </div>
-}
+  }
+</div>

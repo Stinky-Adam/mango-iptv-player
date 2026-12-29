@@ -163,6 +163,9 @@ with its own chat. They only see each other's work once it's on GitHub.
       channel names got one, and of those that could be compared (243 and 158) none was wrong
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
+- [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
+      EPG view, and a faster Football Centre with national teams and favourite teams. A copy from before: `data\backup-before-1.2.1-again`
+
 ## Mac version (started 29 December 2026)
 
 - Made on the owner's Mac, in the branch `mac`. The Windows app stays as it is: Mac code goes behind `cfg(target_os = "macos")` or in files of its own.
@@ -381,7 +384,8 @@ Notes for the Mac:
   paused and hidden until all of it is in, and then starts 15 seconds from its end. Not when recording, or turned off.
 - Clicking a programme in the EPG timeline opens a pop-up about only that one (`programme-modal.component`).
 - Which view the channels have (boxes or EPG) is `shows-guide` in the page's storage, shared by Live TV and the favourites. Until something is
-  chosen it's the EPG, if there is a guide. Favourites can only be put in another order in the boxes.
+  chosen it's the EPG, if there is a guide. Favourites can be dragged into another order in both. In the EPG that
+  goes by the channel's name (`data-grip` in `reorder.directive.ts`), as dragging the programmes goes through the day.
 - TV guides that someone added (`extra_guide.rs`, table `added_guides`) are in `guide.sqlite` with a key below 0: -7 is the first one of playlist 7,
   -1000007 the second (`get_playlist` gives the 7). `find_link` in `guide.rs` first takes what was chosen in "Edit info", then the provider's, then
   the added ones in order. Only what belongs to a channel is kept, but `guide_lists` has the names of all channels in every guide, to search. Their
@@ -551,10 +555,11 @@ Notes for the Mac:
   it stays. Not with YouTube, whose player is part of the page.
 - Football Centre (`src-tauri/src/sports/`, `src/app/sports/`): not in the sidebar, as the owner asked "for now". Its button on Home is a row of
   `HOME_ROWS` ("sports"). The page is open while `SportsService.shown` is set.
-- Its leagues are in `COMPETITIONS` (`sports/mod.rs`): add a line for a new one, with ESPN's id and the number of its logo. Which ones are shown, and
-  "My teams", is chosen with its Edit button (`edit-sports-modal.component`), saved as `sports_hidden` (see `is_shown`: also what was turned on, with a
+- Its leagues are in `COMPETITIONS` (`sports/mod.rs`): add a line for a new one, with ESPN's id and the number of its logo. Which ones are shown
+  is chosen with its button "Leagues" (`edit-sports-modal.component`), and the favourite teams in a pop-up of their own (`teams-modal.component`): the owner
+  doesn't want those two mixed. Saved as `sports_hidden` (see `is_shown`: also what was turned on, with a
   plus) and `sports_teams`. Only what is shown is fetched. The owner didn't want the Scottish Premiership (off at first), nor buttons for each league.
-  Everything on the page comes from `SportsService.visible`, also on the Home button. The switch "My teams" is `sports-only-mine` in the page's storage.
+  Everything on the page comes from `SportsService.visible`, also on the Home button. The switch "Favourite teams" is `sports-only-mine` in the page's storage.
 - The guide writes foreign teams in its own language: what else they are called is in `ALSO` (`channels.rs`). In December 2026 only Portugal and
   Saudi Arabia played, so look at Spain, Germany and Italy again in January.
 - Everything there comes from ESPN's own addresses (`espn.rs`): free, without a key, but not official, so they can change or stop. Matches are asked
@@ -562,6 +567,11 @@ Notes for the Mac:
   while a match is on and the page or its button is visible. What was known stays when it can't be reached.
 - ESPN refuses the addresses of VPNs (403). So `get_client` in `sports/mod.rs` goes around the VPN: the owner agreed (29 December 2026). The badges
   do go through it. The VPN pop-up and the README say so. Don't add others without asking.
+- National teams (`INTERNATIONAL` in `sports/mod.rs`) are shown 135 days ahead, the others 35, as they sometimes don't play for four months. Only men's
+  football: `OTHER` in `channels.rs` leaves out women's programmes. Nobody has seen yet whether channels are found for a real one: England plays Norway in
+  the Nations League on 27 and 30 March 2027.
+- Its page only draws the first days, and adds more while scrolling (`daysShown` in `sports-page.component`). `innerText` is empty for days out of sight, as
+  those have `content-visibility`: use `textContent` in tests.
 - Badges (`badge.component`): first ESPN's version for dark backgrounds, then the normal one, then the team's first letters.
 - Which channels show a match (`channels.rs`) comes from the playlist's own guide: both teams have to be in the programme, around the kick-off. UK
   channels first, then the clubs' own, from abroad, and commentary. The guide goes about 3 days ahead (`get_end` in `guide.rs`, UK channels only).

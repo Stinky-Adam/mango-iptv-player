@@ -184,7 +184,7 @@ fn time(value: &Value) -> Option<i64> {
 
 /// "third-round" is Third round.
 fn tidy(slug: &str) -> String {
-    let words = slug.replace('-', " ");
+    let words = slug.replace('-', " ").replace("promotionrelegation", "promotion or relegation");
     let mut letters = words.chars();
     letters.next().map(|x| x.to_uppercase().collect::<String>() + letters.as_str()).unwrap_or_default()
 }

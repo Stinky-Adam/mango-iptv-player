@@ -27,6 +27,8 @@ const DAY: i64 = 24 * HOUR;
 /// How much is shown, before and after now.
 const PAST: i64 = 14 * DAY;
 const FUTURE: i64 = 35 * DAY;
+/// National teams sometimes don't play for four months.
+const FUTURE_INTERNATIONAL: i64 = 135 * DAY;
 /// How often everything is fetched again. Matches move to another day for television.
 const KEEP_MATCHES: i64 = 3 * HOUR;
 /// The same for the scores, while a match is played.
@@ -55,12 +57,13 @@ pub struct Competition {
 
 const BRITAIN: &str = "England and Scotland";
 const EUROPE_CUPS: &str = "European cups";
+const INTERNATIONAL: &str = "International";
 const EUROPE: &str = "Rest of Europe";
 const WORLD: &str = "Rest of the world";
 
 /// In the order in which the page shows them.
 #[rustfmt::skip]
-const COMPETITIONS: [Competition; 20] = [
+const COMPETITIONS: [Competition; 30] = [
     Competition { id: "eng.1", name: "Premier League", country: "England", area: BRITAIN, logo: 23, table: true, at_first: true },
     Competition { id: "uefa.champions", name: "Champions League", country: "", area: EUROPE_CUPS, logo: 2, table: true, at_first: true },
     Competition { id: "uefa.europa", name: "Europa League", country: "", area: EUROPE_CUPS, logo: 2310, table: true, at_first: true },
@@ -69,6 +72,16 @@ const COMPETITIONS: [Competition; 20] = [
     Competition { id: "eng.league_cup", name: "Carabao Cup", country: "England", area: BRITAIN, logo: 41, table: false, at_first: true },
     Competition { id: "eng.2", name: "Championship", country: "England", area: BRITAIN, logo: 24, table: true, at_first: true },
     Competition { id: "sco.1", name: "Scottish Premiership", country: "Scotland", area: BRITAIN, logo: 45, table: true, at_first: false },
+    Competition { id: "fifa.world", name: "World Cup", country: "", area: INTERNATIONAL, logo: 4, table: true, at_first: true },
+    Competition { id: "uefa.euro", name: "Euros", country: "", area: INTERNATIONAL, logo: 74, table: true, at_first: true },
+    Competition { id: "uefa.nations", name: "Nations League", country: "Europe", area: INTERNATIONAL, logo: 2395, table: true, at_first: true },
+    Competition { id: "fifa.worldq.uefa", name: "World Cup qualifiers", country: "Europe", area: INTERNATIONAL, logo: 67, table: true, at_first: true },
+    Competition { id: "uefa.euroq", name: "Euro qualifiers", country: "Europe", area: INTERNATIONAL, logo: 56, table: true, at_first: true },
+    Competition { id: "fifa.friendly", name: "International friendlies", country: "", area: INTERNATIONAL, logo: 53, table: false, at_first: true },
+    Competition { id: "conmebol.america", name: "Copa América", country: "South America", area: INTERNATIONAL, logo: 83, table: true, at_first: false },
+    Competition { id: "caf.nations", name: "Africa Cup of Nations", country: "Africa", area: INTERNATIONAL, logo: 76, table: true, at_first: false },
+    Competition { id: "afc.asian.cup", name: "Asian Cup", country: "Asia", area: INTERNATIONAL, logo: 2243, table: true, at_first: false },
+    Competition { id: "concacaf.gold", name: "Gold Cup", country: "North America", area: INTERNATIONAL, logo: 59, table: true, at_first: false },
     Competition { id: "esp.1", name: "La Liga", country: "Spain", area: EUROPE, logo: 15, table: true, at_first: true },
     Competition { id: "ger.1", name: "Bundesliga", country: "Germany", area: EUROPE, logo: 10, table: true, at_first: true },
     Competition { id: "ita.1", name: "Serie A", country: "Italy", area: EUROPE, logo: 12, table: true, at_first: true },
@@ -84,6 +97,11 @@ const COMPETITIONS: [Competition; 20] = [
 ];
 
 impl Competition {
+    /// How far ahead its matches are shown.
+    fn get_future(&self) -> i64 {
+        if self.area == INTERNATIONAL { FUTURE_INTERNATIONAL } else { FUTURE }
+    }
+
     /// `choices` has the ones that were turned off, and with a plus those that were turned on. The others are as they were at first, so new
     /// ones can be added later.
     fn is_shown(&self, choices: &str) -> bool {
@@ -154,7 +172,7 @@ pub async fn get(again: bool, choices: &str) -> Result<Sports> {
     let mut tasks = JoinSet::new();
     for (place, competition) in COMPETITIONS.iter().enumerate().filter(|(_, x)| x.is_shown(choices)) {
         let client = client.clone();
-        tasks.spawn(async move { (place, renew(&client, competition.id, now, again).await) });
+        tasks.spawn(async move { (place, renew(&client, competition, now, again).await) });
     }
     let mut all: Vec<(usize, Known)> = tasks.join_all().await;
     all.sort_by_key(|(place, _)| *place);
@@ -185,8 +203,9 @@ pub async fn get(again: bool, choices: &str) -> Result<Sports> {
 }
 
 /// Fetches what is too old. When that fails, what there was stays.
-async fn renew(client: &Client, competition: &str, now: i64, again: bool) -> Known {
-    let mut known = recall_known(competition);
+async fn renew(client: &Client, competition: &Competition, now: i64, again: bool) -> Known {
+    let id = competition.id;
+    let mut known = recall_known(id);
     if !again && now - known.failed < TRY_AGAIN_AFTER {
         return known;
     }
@@ -195,16 +214,16 @@ async fn renew(client: &Client, competition: &str, now: i64, again: bool) -> Kno
             known = Known { matches, fetched: now, scored: now, failed: 0 };
         })
     } else if now - known.scored >= KEEP_SCORES && known.matches.iter().any(|x| is_due(x, now)) {
-        fetch_scores(client, competition, &mut known.matches, now).await.map(|_| known.scored = now)
+        fetch_scores(client, id, &mut known.matches, now).await.map(|_| known.scored = now)
     } else {
         return known;
     };
     if let Err(e) = result {
-        log(format!("No new matches of {competition}: {e:#}"));
+        log(format!("No new matches of {id}: {e:#}"));
         known.failed = now;
     }
-    if let Err(e) = cache::remember(&get_key(competition), &known) {
-        log(format!("The matches of {competition} can't be kept: {e:#}"));
+    if let Err(e) = cache::remember(&get_key(id), &known) {
+        log(format!("The matches of {id} can't be kept: {e:#}"));
     }
     known
 }
@@ -214,14 +233,16 @@ fn is_due(x: &Match, now: i64) -> bool {
     !x.is_over() && x.start <= now + 5 * MINUTE && now < x.start + LONGEST_MATCH
 }
 
-async fn fetch_matches(client: &Client, competition: &str, now: i64) -> Result<Vec<Match>> {
+async fn fetch_matches(client: &Client, competition: &Competition, now: i64) -> Result<Vec<Match>> {
+    let id = competition.id;
+    let last = now + competition.get_future();
     let mut found: HashMap<String, Match> = HashMap::new();
     // Only whole months or single days work: asking for a longer time gives an error.
-    for month in get_months(now - PAST, now + FUTURE) {
-        let page = fetch(client, &format!("{SITE}/{competition}/scoreboard?limit=500&dates={month}")).await?;
-        found.extend(espn::read_matches(&page, competition)?.into_iter().map(|x| (x.id.clone(), x)));
+    for month in get_months(now - PAST, last) {
+        let page = fetch(client, &format!("{SITE}/{id}/scoreboard?limit=500&dates={month}")).await?;
+        found.extend(espn::read_matches(&page, id)?.into_iter().map(|x| (x.id.clone(), x)));
     }
-    Ok(found.into_values().filter(|x| x.start > now - PAST && x.start < now + FUTURE).collect())
+    Ok(found.into_values().filter(|x| x.start > now - PAST && x.start < last).collect())
 }
 
 async fn fetch_scores(client: &Client, competition: &str, matches: &mut [Match], now: i64) -> Result<()> {
@@ -343,7 +364,7 @@ mod test_sports {
         let now = Utc::now().timestamp();
         let fills = std::env::var("MANGOIPTV_TEST_DATA").is_ok();
         for x in COMPETITIONS {
-            let matches = fetch_matches(&client, x.id, now).await.unwrap();
+            let matches = fetch_matches(&client, &x, now).await.unwrap();
             if fills {
                 let known = Known { matches: matches.clone(), fetched: now, scored: now, ..Default::default() };
                 cache::remember(&get_key(x.id), &known).unwrap();

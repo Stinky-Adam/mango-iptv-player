@@ -1,0 +1,86 @@
+.modal-title {
+  flex: 1;
+}
+
+h6 {
+  margin: 0.9rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+p {
+  margin: 0 0 0.7rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Stays in sight while the teams scroll, and also covers the space above it */
+.find {
+  position: sticky;
+  top: -0.6rem;
+  margin-top: -0.6rem;
+  padding-top: 0.6rem;
+  z-index: 1;
+  padding-bottom: 0.4rem;
+  background: var(--raised);
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.8rem;
+}
+
+.chosen button,
+.teams button {
+  --badge: 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.42rem 0.65rem;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--box);
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.chosen button:hover,
+.teams button:hover,
+.teams .current {
+  background: var(--box-hover);
+}
+
+.chosen app-icon {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.teams > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.4rem;
+}
+
+.teams > p {
+  margin-top: 1rem;
+}
+
+.teams button span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teams button app-icon {
+  color: var(--faint);
+}
+
+.teams .current app-icon {
+  color: var(--accent);
+}

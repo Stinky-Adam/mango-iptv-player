@@ -50,6 +50,21 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   It counted as an answer: "Reset progress" of a series then said "Failed to reset", and "Edit info" lost its pencil until the next refresh of the list.
 - W17, **merge**: a movie in "Continue watching" had no "Reset progress" in its right-click menu, unless its cover had been on the screen
   (`channel-menu.component.ts`).
+- W18, **merge**, after 1.2.1: favourites can be put in another order in the EPG view too, by dragging a channel's name. It only worked in the boxes. Dragging
+  the programmes still goes through the day (`timeline.component`, `reorder.directive.ts` with `data-grip`, `home.component`).
+- W19, **merge**: the Football Centre shows the first 7 days with matches, and adds later ones while scrolling (`sports-page.component`). All 429 matches at
+  once made it slow on small PCs: opening now takes 0.4 instead of 1.2 seconds with the processor slowed down 4 times.
+- W20, **merge**: the channel buttons on the matches have a bigger logo in a box of its own and are equally wide, and those of live matches are orange, with
+  a play sign under the mouse (`match-card.component`).
+- W21, **merge**: "My teams" in the Football Centre is now "Select favourite teams", which opens a pop-up with only teams (`teams-modal.component`, new). With a
+  team chosen it's "Favourite teams", which shows only their matches or all again, with a pencil to change them. "Edit" is now "Leagues", with only those.
+- W22, **merge**: "Where to watch the game" above the channels of a match in the Football Centre, and smaller boxes (`match-card.component`).
+- W23, **merge**: the boxes no longer show the last 5 results and the goalscorers. Those are in the pop-up of the match (`match-card.component`).
+- W24, **merge**: national teams in the Football Centre: World Cup, Euros, Nations League, both European qualifiers and friendlies, and four more that are off at
+  first. Their matches are shown 135 days ahead (`sports/mod.rs`), country names of TV guides are known (`sports/channels.rs`), and "National teams" are
+  together in the pop-up with favourite teams. 136 tests pass.
+- W25, **make**: W18 to W24 are in the Windows installer of 1.2.1, which was replaced with the same number (29 December 2026). The Mac needs a new
+  `MangoIPTV.dmg` with them, also as 1.2.1. Then change its checksum in `scripts/github/release-1.2.1.md`, and take out there that they are only on Windows.
 
 ## Done here, from `from-mac.md`
 

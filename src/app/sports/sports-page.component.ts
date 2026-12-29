@@ -54,6 +54,10 @@ const TABS: { id: Tab; name: string }[] = [
   { id: "tables", name: "Tables" },
 ];
 
+/** Days with matches. All of them at once make the page slow on small PCs, so the later ones come while scrolling. */
+const DAYS_AT_FIRST = 7;
+const MORE_DAYS = 4;
+
 /** Football: what is on, on which channel, and how it went. */
 @Component({
   selector: "app-sports-page",
@@ -73,6 +77,8 @@ export class SportsPageComponent implements OnInit, OnDestroy {
   tableFailed = false;
   /** What the days were made of, as that takes some work. */
   private made?: { matches: Match[]; key: string; days: Day[] };
+  /** How many days are on the page. */
+  daysShown = DAYS_AT_FIRST;
 
   constructor(public sports: SportsService) {}
 
@@ -101,25 +107,42 @@ export class SportsPageComponent implements OnInit, OnDestroy {
     return this.made.days;
   }
 
+  showMore() {
+    this.daysShown += MORE_DAYS;
+  }
+
   choose(competition: string) {
     this.chosen = competition;
     localStorage.setItem(TABLE_KEY, competition);
     this.goUp();
   }
 
-  async edit() {
-    await this.sports.edit();
+  async chooseLeagues() {
+    await this.sports.chooseLeagues();
     if (this.tab === "tables") this.loadTable();
   }
 
-  async toggleMine() {
-    await this.sports.toggleMine();
+  toggleMine() {
+    this.sports.toggleMine();
+    this.goToStart();
+  }
+
+  /** Only goes back to the top when other matches are shown now. */
+  async chooseTeams() {
+    const getFilter = () => this.sports.onlyMine && this.sports.teams.map((x) => x.id).join();
+    const before = getFilter();
+    await this.sports.chooseTeams();
+    if (getFilter() !== before) this.goToStart();
+  }
+
+  private goToStart() {
+    this.daysShown = DAYS_AT_FIRST;
     getPage().scrollTo({ top: 0 });
   }
 
   get nothing(): string {
-    if (this.sports.shownCompetitions.length === 0) return "Every league is turned off. Choose some with Edit.";
-    const who = this.sports.onlyMine ? "None of your teams" : "Nobody";
+    if (this.sports.shownCompetitions.length === 0) return 'Every league is turned off. Choose some with "Leagues".';
+    const who = this.sports.onlyMine ? "None of your favourite teams" : "Nobody";
     return this.tab === "results" ? `${who} played in the last two weeks.` : `${who} plays in the coming weeks.`;
   }
 
@@ -129,6 +152,7 @@ export class SportsPageComponent implements OnInit, OnDestroy {
   }
 
   private goUp() {
+    this.daysShown = DAYS_AT_FIRST;
     getPage().scrollTo({ top: 0 });
     if (this.tab === "tables") this.loadTable();
   }

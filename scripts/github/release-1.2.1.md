@@ -27,6 +27,19 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 - **Age ratings** on the page of a movie, when they're known.
 - **A welcome tour** for new users. "Replay" in the settings shows it again.
 
+## Football Centre and favourites
+
+Added to 1.2.1 later on 29 December 2026, and only on Windows so far: the Mac version follows. Did you install 1.2.1 before that? Download it
+again to get these.
+
+- **National teams.** The World Cup, Euros, Nations League, qualifiers and friendlies, up to about four months ahead. Turn on more
+  under "Leagues", such as the Africa Cup of Nations.
+- **Favourite teams** have their own list, and one click shows only their matches.
+- **Where to watch the game:** clearer channel buttons with bigger logos, in smaller and calmer boxes. Click a match for its goalscorers and
+  the last results of both teams.
+- **Opens faster**, also on small PCs.
+- **Your own order for favourites in the EPG view too:** drag a channel by its name.
+
 ## Better
 
 - **Channels open faster.**
@@ -41,7 +54,7 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
 ```
-4645598fe30d8bedffb5ce6b690b7c6d574ca9e58dc606c8e733f83cc0ccf7f6
+a7782f69256b628c284d134e3cd87b568c4dd0195e55fb6887246cadfdde0ca0
 ```
 
 and of `MangoIPTV.dmg`:
