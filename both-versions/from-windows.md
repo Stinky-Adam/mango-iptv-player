@@ -42,6 +42,10 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   choosing a file works on the Mac, also a `.xml.gz`. New in `Cargo.toml`: `flate2`, which was already used by others. The database gets a new
   table, so versions before this one can't open it anymore.
   Once the Mac has it, take out "soon on the Mac" in `README.md` (twice), and the two lines in `release-1.2.0.md`.
+- W14, **merge**: age ratings also show with a VPN on. Wikidata refuses programs from a VPN that don't say how to reach their maker, so it now gets the
+  address of the GitHub page (`DESCRIPTION` in `age.rs`). The owner agreed. The README says so, under Privacy.
+- W15, **merge**: making the window wider while a row on Home was scrolling near its end left up to 150 empty pixels for some seconds. Resizing now stops
+  the row (`auto-roll.ts`).
 
 ## Done here, from `from-mac.md`
 
@@ -83,7 +87,8 @@ and the VPN on:
 - M18: HD channels open in 1.4 seconds on average, in 1.2.0 it was 2.6. 4K with HDR (HLG and PQ, dxva2) in 1.9 to 2.7: 0 to 3 dropped frames. Captions of
   American TV, rewinding, pausing, recording, Multiview and a film work. Of the channels that were tried, none had more than one sound track.
 - M19, M20, M22, M24, M25: work. What was edited is still there after a refresh.
-- M21: with the VPN on, no age rating ever shows here: Wikidata answers 403, "Please respect our robots policy". Without the VPN it works. The owner has to
-  choose what to do.
+- M21: works, with W14.
 - M23: a guide from a file (C:\...) that was added in 1.2.0 is still there, and only its name shows. A second one, choosing one for a channel, and
   removing the chosen one work. `get_name` has a test for Windows paths now (`extra_guide.rs`): the only change in shared code.
+- M27: rows start again after about 4.5 seconds, turn at both ends, stop without a jump at 100%, 125% and 150%, get their covers, and rest while another
+  program is in front. `document.hasFocus()` is true in WebView2 while the app is in front. One thing was wrong: see W15.

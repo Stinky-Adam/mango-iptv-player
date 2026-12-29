@@ -215,7 +215,8 @@ features use another service:
   database based on IMDb.
 - The photos of actors, and what else they are in, are looked up by name or IMDb number on TVmaze and
   Cinemeta.
-- The age ratings of movies come from Wikidata, which only gets the movie's IMDb number.
+- The age ratings of movies come from Wikidata, which gets the movie's IMDb number and, as it asks of every app, the
+  address of this page.
 - The channel logos to choose from come from iptv-org's list. The app fetches the whole list, so what you search for isn't sent.
   A logo itself comes from wherever that list says it is.
 - The list of what is popular right now comes from Cinemeta. Nothing is sent for that: the app itself looks

@@ -211,7 +211,7 @@ Stages, with the owner's OK after each:
   - [x] Built, tried with made-up channels, and `MangoIPTV.dmg` made. The finished app also opened a database of 1.2.0. The database changes
     (`minutes_before`, `edits` and `added_guides`); a copy from before: `backup-before-1.2.1` in the data folder
   - [x] Merged into Windows and tried there with real channels (29 December 2026): see the end of `both-versions/from-windows.md`
-  - [ ] Age ratings don't show with the VPN on: Wikidata refuses programs from a VPN that don't say how to reach the maker. The owner has to choose
+  - [x] Age ratings with the VPN on: the app now gives Wikidata the address of the GitHub page, with the owner's OK (29 December 2026)
   - [ ] It's a draft on GitHub (`v1.2.1`) until the Windows installer is in it too (M26)
   - [ ] The owner still has to try it with real channels
 
@@ -579,7 +579,8 @@ Notes for the Mac:
   and then sends a purple picture. tv-logo/tv-logos has more, but wants apps to ask first. TMDB needs a key, so titles go by IMDb's number (Cinemeta).
 - `groups.hidden` is 0 (shown), 1 (hidden for every kind) or a sum of `2 << media_type`. Lists leave out hidden categories with `in_shown_group` in `sql.rs`.
 - Buttons and switches use `--button` (orange), other accents `--accent` (mango).
-- Age ratings (`age.rs`) come from Wikidata: British, or else American. The BBFC's own symbols may not be used without its permission.
+- Age ratings (`age.rs`) come from Wikidata: British, or else American. From a VPN it refuses programs that don't say how to reach their maker (403),
+  hence the GitHub page in `DESCRIPTION`. Only there: TVmaze and the others don't get it. The BBFC's own symbols may not be used without its permission.
 - Opening a channel: development builds print `[embedded timing]` lines, and `MANGOIPTV_MPV="name=value;..."` tries options of mpv without building.
 - The installer: `scripts/build-installer.ps1` (5 minutes the first time), with `tauri.installer.conf.json` on top of `tauri.conf.json`. It comes out in
   `src-tauri/target/installer/release/bundle/nsis`. What goes in it is in `src-tauri/lib/deps` and `lib/runtime` (not in git, see the README). Write new
