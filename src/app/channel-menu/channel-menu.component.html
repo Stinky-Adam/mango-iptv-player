@@ -33,10 +33,7 @@
         </button>
       }
       @if (resettable; as one) {
-        <button mat-menu-item (click)="actions.resetProgress(one)">{{ episode ? "Reset this episode" : "Reset progress" }}</button>
-      }
-      @if (started) {
-        <button mat-menu-item (click)="actions.resetProgress(channel)">Reset the whole show</button>
+        <button mat-menu-item (click)="actions.resetProgress(one)">Reset progress</button>
       }
       @if (actions.canEditInfo(channel)) {
         <button mat-menu-item (click)="actions.editInfo(channel)">Edit info</button>

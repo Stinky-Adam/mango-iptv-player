@@ -58,7 +58,7 @@ Each change gets the next number and one of these:
   the app asked mpv for its version at the first channel (`warm_up`), and it waits shorter for stored video. Check on Windows: 4K, HDR, a channel with
   more than one sound track or subtitles, and rewinding.
 - M19, **merge**: "Reset progress" for a movie, an episode or a whole show: right-click, also in "Continue watching", and a button on its page
-  (`progress.rs`, `channel-menu`). The orange border there goes around the picture too (`continue-row.component.css`).
+  (`progress.rs`, `channel-menu`). Changed in M28. The orange border there goes around the picture too (`continue-row.component.css`).
 - M20, **merge**: the big buttons and the switches are a real orange (`--button` in `styles.css`), as the owner asked.
 - M21, **merge**: the age rating on a movie's page, from Wikidata, by its number on IMDb (`age.rs`, `age.component.ts`). For series there is no good free
   source. The official symbols of the BBFC need its permission, so it's a badge of our own.
@@ -80,6 +80,10 @@ Each change gets the next number and one of these:
 - M27, **merge**: the rows on Home that scroll by themselves (`auto-roll.ts`) made the computer work hard, also while another app was used. They now
   stop at once when the mouse moves, rest while another app is used, and take about a third less while they move. Check on Windows: they start again after
   4 seconds, turn at both ends, stop without a jump, and get their covers.
+- M28, **merge**: "Reset progress" always asks first. For a movie and for one episode it didn't. For a series, or one of its episodes, it asks what: only
+  that episode, its season or the whole series (`reset-modal`, `get_resettable` and `reset_part` in `progress.rs`). The menu now has one "Reset progress"
+  instead of two. Without a right-clicked episode it's about the one that was watched last, on a series' page of the season that is open.
+  A movie's page no longer has the button, as "Start again" is there already: it's only in the right-click menu.
 
 ## Done here, from `from-windows.md`
 

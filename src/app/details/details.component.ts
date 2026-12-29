@@ -10,6 +10,7 @@ import { MediaType } from "../models/mediaType";
 import { GlowService } from "./glow.service";
 import { VpnService } from "../vpn/vpn.service";
 import { ProgressService } from "../progress.service";
+import { getSeasonName } from "../reset-modal/reset-modal.component";
 import { NewDownload, formatEpisode, SavedFile, SavedService } from "../saved/saved.service";
 import { getEpisodeTitle, largeImage, smallImage, splitYear } from "../names";
 
@@ -129,9 +130,10 @@ export class DetailsComponent implements OnInit, OnDestroy {
     return (finished && this.episodes[last + 1]) || this.episodes[last];
   }
 
-  /** Whether there is something to forget. Not while it plays, as that remembers it again. */
+  /** Whether there is something of a show to forget. A film has "Start again" here. Not while it plays, as that remembers it again. */
   get canReset(): boolean {
-    const watched = this.show ? this.episodes.map((x) => x.channel) : [this.channel];
+    if (!this.show) return false;
+    const watched = this.episodes.map((x) => x.channel);
     return watched.some((x) => this.progress.get(x)) && !watched.some((x) => this.actions.isPlaying(x));
   }
 
@@ -145,8 +147,7 @@ export class DetailsComponent implements OnInit, OnDestroy {
   }
 
   getSeasonName(season: number): string {
-    if (season < 0) return "Other";
-    return season === 0 ? "Specials" : `Season ${season}`;
+    return getSeasonName(season);
   }
 
   // Downloads

@@ -29,10 +29,13 @@ export class ChannelMenuComponent {
     private progress: ProgressService,
   ) {}
 
-  /** What can start from the beginning again. Not while it plays, as that remembers it again. */
+  /** What can start from the beginning again. Not while it plays, as that remembers it again. Which part of a show is asked then. */
   get resettable(): Channel | undefined {
     const one = this.episode ?? this.channel;
-    return one && this.progress.get(one) && !this.actions.isPlaying(one) ? one : undefined;
+    if (!one || this.actions.isPlaying(one)) return undefined;
+    if (this.progress.get(one)) return one;
+    // The last episode was finished, and the next one not started yet.
+    return this.started ? this.channel : undefined;
   }
 
   /** With the episode that is next, of a show in "Continue watching". */

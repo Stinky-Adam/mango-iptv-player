@@ -23,7 +23,7 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
   settings under "Hidden".
 - **A Home page in your own order.** Drag the blocks in "Edit Homepage".
 - **Reminders before the start:** at the start, or 5, 15 or 30 minutes earlier.
-- **Reset progress** of a movie, an episode or a whole show: right-click it, or use the button on its page.
+- **Reset progress** of a movie, an episode, a season or a whole series: right-click it. A series also has a button for it on its page.
 - **Age ratings** on the page of a movie, when they're known.
 - **A welcome tour** for new users. "Replay" in the settings shows it again.
 
