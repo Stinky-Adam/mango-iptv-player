@@ -39,43 +39,47 @@
   </button>
 </nav>
 
-<button
-  class="header"
-  title="Show all categories"
-  [class.current]="isView(viewMode.Categories) && category === undefined"
-  (click)="chooseView.emit(viewMode.Categories)"
->
-  {{ heading }}
-</button>
-<div class="categories">
-  @for (group of groups; track getKey(group)) {
-    @if (group.title; as title) {
-      <button
-        class="item"
-        [class.holds]="!isOpen(group) && holdsCurrent(group)"
-        [attr.aria-expanded]="isOpen(group)"
-        (click)="toggle(title)"
-      >
-        <span class="label">{{ title }}</span>
-        <app-icon class="fold" [name]="isOpen(group) ? 'up' : 'down'"></app-icon>
-      </button>
-    }
-    @if (isOpen(group)) {
-      @for (item of group.categories; track item.category.id) {
+<div class="list">
+  <button
+    class="header"
+    title="Show all categories"
+    [class.current]="isView(viewMode.Categories) && category === undefined"
+    (click)="chooseView.emit(viewMode.Categories)"
+  >
+    <app-icon name="grid"></app-icon>
+    <span class="label">{{ heading }}</span>
+    <app-icon class="go" name="right"></app-icon>
+  </button>
+  <div class="categories">
+    @for (group of groups; track getKey(group)) {
+      @if (group.title; as title) {
         <button
           class="item"
-          [class.inside]="group.title"
-          [class.current]="!saved.page && category === item.category.id"
-          [title]="item.label"
-          (click)="chooseCategory.emit(item.category)"
-          (contextmenu)="openMenu($event, item.category)"
+          [class.holds]="!isOpen(group) && holdsCurrent(group)"
+          [attr.aria-expanded]="isOpen(group)"
+          (click)="toggle(title)"
         >
-          <span class="label">{{ item.label }}</span>
-          <span class="count">{{ item.category.count | number }}</span>
+          <span class="label">{{ title }}</span>
+          <app-icon class="fold" [name]="isOpen(group) ? 'up' : 'down'"></app-icon>
         </button>
       }
+      @if (isOpen(group)) {
+        @for (item of group.categories; track item.category.id) {
+          <button
+            class="item"
+            [class.inside]="group.title"
+            [class.current]="!saved.page && category === item.category.id"
+            [title]="item.label"
+            (click)="chooseCategory.emit(item.category)"
+            (contextmenu)="openMenu($event, item.category)"
+          >
+            <span class="label">{{ item.label }}</span>
+            <span class="count">{{ item.category.count | number }}</span>
+          </button>
+        }
+      }
     }
-  }
+  </div>
 </div>
 
 <nav class="bottom">

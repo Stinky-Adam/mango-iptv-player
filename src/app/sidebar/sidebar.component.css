@@ -7,6 +7,9 @@
   padding: 1.35rem 0.75rem 0.9rem;
   border-right: 1px solid var(--line);
   background: var(--side);
+  /* In a low window not everything fits */
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .brand {
@@ -122,25 +125,55 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* The categories, in a box of their own */
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 9.5rem;
+  margin-top: 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 244, 238, 0.03);
+}
+
+/* Opens all of them, so it looks like a button */
 .header {
-  margin: 0.9rem 0 0.35rem;
-  padding: 0.25rem 0.7rem;
-  border-radius: 6px;
-  color: var(--faint);
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  background: var(--box-hover);
+  font: 600 0.86rem/1.3 var(--heading);
+}
+
+.header app-icon {
+  color: var(--accent);
+}
+
+.header .go {
+  color: var(--muted);
   font-size: 0.8rem;
 }
 
 .header:hover,
 .header.current {
-  color: var(--text);
-  background: none;
+  background: rgba(255, 244, 238, 0.18);
+}
+
+.header:hover .go,
+.header.current .label {
+  color: var(--accent);
 }
 
 .categories {
   flex: 1;
   min-height: 0;
-  margin-right: -0.75rem;
-  padding-right: 0.75rem;
+  padding: 0.35rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -156,7 +189,7 @@ button {
 .bottom {
   gap: 4px;
   /* The same as above the list */
-  padding-top: 1.15rem;
+  padding-top: 0.9rem;
 }
 
 .pair {
@@ -279,9 +312,6 @@ button {
 @media (max-width: 900px) {
   :host {
     padding-inline: 0.6rem;
-    /* In a low window not every button fits */
-    overflow-y: auto;
-    scrollbar-width: none;
   }
 
   .brand {
@@ -292,8 +322,7 @@ button {
   .brand strong,
   .label,
   .count,
-  .header,
-  .categories {
+  .list {
     display: none;
   }
 
