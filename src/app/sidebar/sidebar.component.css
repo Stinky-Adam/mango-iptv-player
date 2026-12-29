@@ -48,10 +48,6 @@ nav {
   gap: 2px;
 }
 
-.gap {
-  height: 0.7rem;
-}
-
 button {
   border: 0;
   color: inherit;
