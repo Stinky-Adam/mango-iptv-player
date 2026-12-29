@@ -60,6 +60,9 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   team chosen it's "Favourite teams", which shows only their matches or all again, with a pencil to change them. "Edit" is now "Leagues", with only those.
 - W22, **merge**: "Where to watch the game" above the channels of a match in the Football Centre, and smaller boxes (`match-card.component`).
 - W23, **merge**: the boxes no longer show the last 5 results and the goalscorers. Those are in the pop-up of the match (`match-card.component`).
+- W24, **merge**: national teams in the Football Centre: World Cup, Euros, Nations League, both European qualifiers and friendlies, and four more that are off at
+  first. Their matches are shown 135 days ahead (`sports/mod.rs`), country names of TV guides are known (`sports/channels.rs`), and "National teams" are
+  together in the pop-up with favourite teams. 136 tests pass.
 
 ## Done here, from `from-mac.md`
 

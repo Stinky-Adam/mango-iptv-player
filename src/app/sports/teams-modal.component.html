@@ -18,8 +18,8 @@
     <input #search class="form-control" placeholder="Find a team" aria-label="Find a team" autocomplete="off" spellcheck="false" [value]="query" (input)="query = search.value" />
   </div>
   <div class="teams">
-    @for (group of groups; track group.competition.id) {
-      <h6>{{ group.competition.name }}</h6>
+    @for (group of groups; track group.name) {
+      <h6>{{ group.name }}</h6>
       <div>
         @for (team of group.teams; track team.id) {
           <button [class.current]="sports.isMine(team.id)" [attr.aria-pressed]="sports.isMine(team.id)" (click)="sports.toggleTeam(team)">

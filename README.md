@@ -58,7 +58,7 @@ No account and no ads: just your own playlist.
 
 <table>
   <tr>
-    <td colspan="2"><img src="screenshots/football-centre.jpg" alt="The Football Centre, with live scores and the channels of each match" /><br /><b>Football Centre.</b> Fixtures, live scores, tables and line-ups of 20 leagues and cups. Click a channel to watch the match, or record it.</td>
+    <td colspan="2"><img src="screenshots/football-centre.jpg" alt="The Football Centre, with live scores and the channels of each match" /><br /><b>Football Centre.</b> Fixtures, live scores, tables and line-ups of 30 leagues and cups, with national teams too. Click a channel to watch the match, or record it.</td>
   </tr>
   <tr>
     <td width="50%"><img src="screenshots/player.jpg" alt="The player" /><br /><b>The player.</b> Pause, rewind, record and cast. The buttons fade away while you watch.</td>

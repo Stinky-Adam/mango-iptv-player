@@ -562,6 +562,9 @@ Notes for the Mac:
   while a match is on and the page or its button is visible. What was known stays when it can't be reached.
 - ESPN refuses the addresses of VPNs (403). So `get_client` in `sports/mod.rs` goes around the VPN: the owner agreed (29 December 2026). The badges
   do go through it. The VPN pop-up and the README say so. Don't add others without asking.
+- National teams (`INTERNATIONAL` in `sports/mod.rs`) are shown 135 days ahead, the others 35, as they sometimes don't play for four months. Only men's
+  football: `OTHER` in `channels.rs` leaves out women's programmes. Nobody has seen yet whether channels are found for a real one: England plays Norway in
+  the Nations League on 27 and 30 March 2027.
 - Its page only draws the first days, and adds more while scrolling (`daysShown` in `sports-page.component`). `innerText` is empty for days out of sight, as
   those have `content-visibility`: use `textContent` in tests.
 - Badges (`badge.component`): first ESPN's version for dark backgrounds, then the normal one, then the team's first letters.

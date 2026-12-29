@@ -55,7 +55,7 @@ static DATE: LazyLock<Regex> = LazyLock::new(|| {
 const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 /// What else a team is called, by its simplified name.
-const ALSO: [(&str, &[&str]); 57] = [
+const ALSO: [(&str, &[&str]); 78] = [
     ("manchester united", &["man united", "man utd", "manchester utd", "man u"]),
     ("manchester city", &["man city"]),
     ("tottenham hotspur", &["tottenham", "spurs"]),
@@ -113,15 +113,37 @@ const ALSO: [(&str, &[&str]); 57] = [
     ("red bull bragantino", &["bragantino"]),
     ("atletico tucuman", &["atl tucuman"]),
     ("velez sarsfield", &["velez"]),
+    // National teams
+    ("england", &["inglaterra", "angleterre", "inghilterra"]),
+    ("scotland", &["schottland", "escocia", "ecosse"]),
+    ("republic of ireland", &["ireland", "rep of ireland", "roi"]),
+    ("northern ireland", &["n ireland"]),
+    ("germany", &["deutschland", "alemania", "allemagne", "germania"]),
+    ("spain", &["espana", "spanien", "espagne", "spagna"]),
+    ("france", &["frankreich", "francia"]),
+    ("italy", &["italien", "italia", "italie"]),
+    ("netherlands", &["holland", "niederlande", "paises bajos"]),
+    ("belgium", &["belgien", "belgica", "belgique"]),
+    ("norway", &["norwegen", "noruega", "norvege"]),
+    ("croatia", &["kroatien", "croacia"]),
+    ("czechia", &["czech republic", "tschechien"]),
+    ("turkiye", &["turkey", "turkei"]),
+    ("bosnia herzegovina", &["bosnia and herzegovina", "bosnia"]),
+    ("ivory coast", &["cote d ivoire", "cote divoire"]),
+    ("congo dr", &["dr congo", "congo"]),
+    ("cape verde", &["cabo verde"]),
+    ("united states", &["usa"]),
+    ("south korea", &["korea republic"]),
+    ("north korea", &["korea dpr"]),
 ];
 
 /// Words that several teams have, so they say too little.
-const COMMON: [&str; 47] = [
+const COMMON: [&str; 51] = [
     "united", "rovers", "county", "athletic", "albion", "wanderers", "hotspur", "sporting", "manchester", "sheffield",
     "bristol", "dundee", "madrid", "prague", "london", "north", "south", "saint", "borussia", "bayer", "eintracht",
     "olympique", "crystal", "queens", "stade", "slovan", "sparta", "slavia", "dinamo", "dynamo", "union", "forest",
     "atletico", "deportivo", "racing", "gimnasia", "estudiantes", "independiente", "central", "juniors", "cordoba", "mendoza", "plata",
-    "rotterdam", "istanbul", "santa", "vitoria",
+    "rotterdam", "istanbul", "santa", "vitoria", "republic", "northern", "africa", "korea",
 ];
 
 /// A channel that shows a match.
@@ -331,6 +353,8 @@ mod test_channels {
         vec![
             wanted("hull", ("Hull City", "Hull"), ("Leeds United", "Leeds")),
             wanted("spurs", ("Tottenham Hotspur", "Spurs"), ("Brighton & Hove Albion", "Brighton")),
+            wanted("england", ("Norway", "Norway"), ("England", "England")),
+            wanted("turkey", ("Türkiye", "Türkiye"), ("Republic of Ireland", "Rep Ireland")),
             wanted("city", ("Manchester City", "Man City"), ("Paris Saint-Germain", "PSG")),
         ]
     }
@@ -352,6 +376,17 @@ mod test_channels {
         assert_eq!(find("Brighton @ Tottenham", "", 0, 120), Some("spurs"));
         assert_eq!(find("UEFA Champions League - Man City vs Paris SG", "", -60, 120), Some("city"));
         assert_eq!(find("Live Premier League Football", "Hull City play host to Leeds United at the MKM Stadium.", -30, 120), Some("hull"));
+    }
+
+    #[test]
+    fn knows_national_teams() {
+        assert_eq!(find("UEFA Nations League: Norway v England", "", -30, 120), Some("england"));
+        assert_eq!(find("Live International Football", "England travel to Oslo to face Norway in the quarter-final.", -45, 120), Some("england"));
+        assert_eq!(find("Fussball: Norwegen - England", "", 0, 120), Some("england"));
+        assert_eq!(find("Turkey v Ireland", "", 0, 120), Some("turkey"));
+        assert_eq!(find("Women's Nations League: Norway v England", "", 0, 120), None);
+        assert_eq!(find("Under-21 Football: Norway v England", "", 0, 120), None);
+        assert_eq!(find("Six Nations Rugby: Ireland v England", "", 0, 120), None);
     }
 
     #[test]
