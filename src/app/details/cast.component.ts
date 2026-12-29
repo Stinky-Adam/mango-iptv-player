@@ -86,7 +86,7 @@ export class CastComponent implements OnInit, OnDestroy {
     const modal = this.actions.openModal(ActorModalComponent, "ActorModal", { backdrop: true, size: "lg", scrollable: true });
     Object.assign(modal.componentInstance, { actor, channel: this.channel });
     modal.result.then(
-      (chosen: Channel | "close") => chosen !== "close" && this.open.emit(chosen),
+      (chosen: Channel) => this.open.emit(chosen),
       () => {},
     );
   }

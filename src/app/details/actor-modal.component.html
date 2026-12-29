@@ -11,7 +11,7 @@
       <small>{{ found.length }} {{ channel ? "more " : "" }}in your playlist</small>
     }
   </div>
-  <button class="round" title="Close (Esc)" (click)="activeModal.close('close')"><app-icon name="close"></app-icon></button>
+  <button class="round" title="Close (Esc)" (click)="activeModal.dismiss()"><app-icon name="close"></app-icon></button>
 </div>
 <div class="modal-body">
   @switch (state) {

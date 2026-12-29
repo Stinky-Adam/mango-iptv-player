@@ -938,7 +938,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     if (modal) {
       const { name, started, busy: working } = modal.componentInstance;
       const busy = working || (name === "RestreamModalComponent" && started);
-      if (!busy) modal.close("close");
+      // Not `close`, as that would be an answer.
+      if (!busy) modal.dismiss();
     } else if (this.memory.currentContextMenu?.menuOpen) this.memory.currentContextMenu.closeMenu();
     else if (this.voice?.on) this.voice.cancel();
     else if (this.saved.page) this.saved.page = undefined;

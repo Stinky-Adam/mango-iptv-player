@@ -46,6 +46,10 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   address of the GitHub page (`DESCRIPTION` in `age.rs`). The owner agreed. The README says so, under Privacy.
 - W15, **merge**: making the window wider while a row on Home was scrolling near its end left up to 150 empty pixels for some seconds. Resizing now stops
   the row (`auto-roll.ts`).
+- W16, **merge**: Esc now means the same as Cancel in every pop-up (`dismiss` instead of `close("close")` in `home.component.ts` and `settings.component.ts`).
+  It counted as an answer: "Reset progress" of a series then said "Failed to reset", and "Edit info" lost its pencil until the next refresh of the list.
+- W17, **merge**: a movie in "Continue watching" had no "Reset progress" in its right-click menu, unless its cover had been on the screen
+  (`channel-menu.component.ts`).
 
 ## Done here, from `from-mac.md`
 
@@ -92,3 +96,6 @@ and the VPN on:
   removing the chosen one work. `get_name` has a test for Windows paths now (`extra_guide.rs`): the only change in shared code.
 - M27: rows start again after about 4.5 seconds, turn at both ends, stop without a jump at 100%, 125% and 150%, get their covers, and rest while another
   program is in front. `document.hasFocus()` is true in WebView2 while the app is in front. One thing was wrong: see W15.
+- M28: works, 135 tests pass. One episode, a season and the whole series, from the menu, the button and "Continue watching", and a movie. It fits in the
+  smallest window. The Downloads page itself doesn't offer it, but a downloaded episode starts again too when it's reset on the series' page. Two things
+  were wrong: see W16 and W17.

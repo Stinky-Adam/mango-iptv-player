@@ -567,6 +567,7 @@ Notes for the Mac:
 - Open every pop-up with `openModal` of `ChannelActionsService`: with `NgbModal` itself, Esc also closes what is behind it.
 - Ask "are you sure" with `ConfirmService` (`confirm.service.ts`), never with Tauri's `ask`: the owner doesn't want Windows boxes. Only `ask_to_quit` in
   `lib.rs` still does, as the window can be closed then. Tell `memory.addModal` about every pop-up, so Esc closes the one on top.
+  Esc and Cancel use `dismiss`: whatever is given to `close` counts as an answer.
 - When the page loads again (F5), whatever was playing is stopped (`on_page_load` in `lib.rs`).
 - Window events come from both windows, so look at the label first (`on_window_event` in `lib.rs`).
 - `explorer.rs` opens folders in front of the app, also when the app stays on top.

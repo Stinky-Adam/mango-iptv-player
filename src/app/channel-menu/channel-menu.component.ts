@@ -44,7 +44,8 @@ export class ChannelMenuComponent {
     event.stopPropagation();
     const position = { x: event.clientX, y: event.clientY };
     const started = channel.media_type === MediaType.serie && (await this.progress.isStarted(channel));
-    if (episode) await this.progress.load([episode]);
+    // What is in "Continue watching" may not have been on the screen as a cover yet.
+    await this.progress.load([episode ?? channel]);
     this.channel = channel;
     this.episode = episode;
     this.started = started;

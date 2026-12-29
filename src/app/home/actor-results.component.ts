@@ -94,7 +94,7 @@ export class ActorResultsComponent implements OnInit, OnChanges, OnDestroy {
     const modal = this.actions.openModal(ActorModalComponent, "ActorModal", { backdrop: true, size: "lg", scrollable: true });
     modal.componentInstance.actor = actor;
     modal.result.then(
-      (channel: Channel | "close") => channel !== "close" && this.open.emit(channel),
+      (channel: Channel) => this.open.emit(channel),
       () => {},
     );
   }

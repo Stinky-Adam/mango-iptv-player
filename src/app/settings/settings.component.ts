@@ -100,7 +100,7 @@ export class SettingsComponent {
       (event.key == "Backspace" && !this.isInputFocused())
     ) {
       if (this.memory.ModalRef) {
-        if (!this.memory.ModalRef.componentInstance.busy) this.memory.ModalRef.close("close");
+        if (!this.memory.ModalRef.componentInstance.busy) this.memory.ModalRef.dismiss();
       } else if (event.key === "Escape" && this.query) {
         this.endSearch();
       } else {
