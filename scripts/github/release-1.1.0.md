@@ -40,6 +40,9 @@ stay.
 ## Fixed
 
 - A video could keep running unseen, and keep one of your provider's streams busy, after the page was reloaded
+- With the VPN on, a channel that gets nothing now makes the app connect to the VPN again by itself
+- Switching the VPN while a channel was still opening could leave it paused
+- In Multiview, a YouTube video wasn't level with the channel next to it
 
 ## Good to know
 
@@ -51,7 +54,7 @@ stay.
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
 ```
-0c15e287f697d3d8178c5ddacaa2666e7cef7ccb90d65e41a1182085b5268747
+bdd2aaeaca50e31f01ae543908669c1bfdd33e34ba2c8a6beaec60831d8f60c7
 ```
 
 and of `MangoIPTV.dmg`:

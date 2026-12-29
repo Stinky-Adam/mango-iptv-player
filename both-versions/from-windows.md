@@ -9,4 +9,14 @@ Nothing yet. Version 1.1.0 is where the Mac version started.
 
 ## Done here, from `from-mac.md`
 
-Nothing yet.
+Merged on 29 December 2026, up to 688b0ac. Checked on Windows 10 with real channels and the VPN on:
+
+- M1: the pictures are level in every layout. The small player, and YouTube's full-screen button with Esc, work too.
+- M2: everything in that list still works, and all texts still say Windows, PC, File Explorer and Recycle Bin.
+- M4: with an address that never answers, it connected the VPN again once, after 10 seconds, and then gave up as usual.
+- M5: the channel started by itself, both with the VPN switched on and switched off while it was opening.
+- M6: opening, going back, and minimising the app.
+- Not in the list, but shared too: covers are drawn again when their picture fails (`channel-tile.component.ts`). Fast scrolling through 1,180 of them
+  stayed smooth.
+
+M3 is still open: the owner has to decide.

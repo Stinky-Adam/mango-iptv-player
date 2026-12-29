@@ -33,4 +33,4 @@ Each change gets the next number and one of these:
 
 ## Done here, from `from-windows.md`
 
-Nothing yet: there was nothing in it on 29 December 2026.
+Merged on 29 December 2026, up to add8f97. There was nothing to build for the Mac in it.
