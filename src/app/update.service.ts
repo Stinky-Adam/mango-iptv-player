@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-shell";
 import { ErrorService } from "./error.service";
 
-const PAGE = "https://github.com/Stinky-Adam/mango-iptv/releases/latest";
+const PAGE = "https://github.com/Stinky-Adam/mango-iptv-player/releases/latest";
 const EVERY_MS = 24 * 60 * 60 * 1000;
 /** Whether it's time again. The app can stay open for days. */
 const LOOK_MS = 60 * 60 * 1000;

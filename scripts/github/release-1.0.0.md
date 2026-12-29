@@ -26,4 +26,4 @@ Everything it needs comes with it. You add the playlist of your own provider: Ma
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
 to Fred TV. The programs that come with it are listed in
-[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv/blob/main/src-tauri/installer/THIRD-PARTY.txt).
+[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt).

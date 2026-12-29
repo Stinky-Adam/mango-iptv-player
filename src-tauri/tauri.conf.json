@@ -41,7 +41,7 @@
     "shortDescription": "Mango IPTV Player",
     "longDescription": "A fast IPTV player for Windows, built on Fred TV by Frédéric Lachapelle.",
     "copyright": "Based on Fred TV by Frédéric Lachapelle. Free software under the GPL-2.0.",
-    "homepage": "https://github.com/Stinky-Adam/mango-iptv",
+    "homepage": "https://github.com/Stinky-Adam/mango-iptv-player",
     "license": "GPL-2.0",
     "resources": {
       "lib/*.dll": "lib/",

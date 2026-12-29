@@ -5,7 +5,7 @@ The app is called **Mango IPTV Player** everywhere it's shown, since version 1.1
 Turning a fork of Fred TV / Open TV (Tauri 2, Rust, Angular 17, mpv) into a personal
 Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 
-- Fork (public): https://github.com/Stinky-Adam/mango-iptv (branch `main`)
+- Fork (public): https://github.com/Stinky-Adam/mango-iptv-player (branch `main`). Until 29 December 2026 it was called `mango-iptv`: old links still lead there
 - Original project: https://github.com/Fredolx/open-tv (GPL-2.0)
 
 ## Always
@@ -148,7 +148,7 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
   comes from `sports.js`, so no real clubs are in them.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
   with that name, as the download button on the page points to it.
-- Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv`, as it may otherwise pick
+- Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv-player`, as it may otherwise pick
   the original project. Upload the installer to a draft first, and only then publish it. Ask the owner before every upload.
 
 - This project's Node 20 is in `%USERPROFILE%\.mangoiptv-tools\node20`. Put it first on

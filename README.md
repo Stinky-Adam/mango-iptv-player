@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Stinky-Adam/mango-iptv/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
+  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
 </p>
 
 <p align="center">Free and open source · Windows 10 and 11 (64-bit) · No ads, no account</p>
@@ -90,14 +90,14 @@
 
 ## Install it
 
-1. [Download Mango IPTV Player](https://github.com/Stinky-Adam/mango-iptv/releases/latest/download/MangoIPTV-setup.exe) and open the file.
+1. [Download Mango IPTV Player](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe) and open the file.
 2. Windows may say it "protected your PC". That's because this free app has no paid certificate. If you downloaded it
    from this page, click **More info**, then **Run anyway**.
 3. Windows asks once for permission to install it. Click **Yes**.
 4. Open Mango IPTV Player and add the playlist of your provider.
 
 **Updating?** Do the same with the new version. Your playlists, favourites and settings stay.
-[What's new](https://github.com/Stinky-Adam/mango-iptv/releases/latest)
+[What's new](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest)
 
 Everything it needs comes with it. Mango IPTV Player doesn't come with any channels, movies or series: those come from your own
 provider.

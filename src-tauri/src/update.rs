@@ -3,24 +3,28 @@
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use reqwest::{header::LOCATION, redirect::Policy};
 use tauri::AppHandle;
 
 /// Leads to the page of the newest version.
-const LATEST: &str = "https://github.com/Stinky-Adam/mango-iptv/releases/latest";
+const LATEST: &str = "https://github.com/Stinky-Adam/mango-iptv-player/releases/latest";
 const TIME_LIMIT: Duration = Duration::from_secs(20);
 
 /// The number of the newest version, if this one is older.
 pub async fn find(app: &AppHandle) -> Result<Option<String>> {
-    let client = crate::vpn::client()?.redirect(Policy::none()).timeout(TIME_LIMIT).user_agent("MangoIPTV").build()?;
-    let response = client.head(LATEST).send().await?.error_for_status()?;
-    let page = response.headers().get(LOCATION).context("GitHub didn't say where the newest version is")?.to_str()?;
-    let newest = page.rsplit('/').next().unwrap_or_default().trim_start_matches('v').to_string();
+    let newest = get_newest().await?;
     let own = app.package_info().version.to_string();
     // To try this before there is a newer one.
     #[cfg(debug_assertions)]
     let own = std::env::var("MANGOIPTV_VERSION").unwrap_or(own);
     Ok(is_newer(&newest, &own)?.then_some(newest))
+}
+
+/// Follows where GitHub leads, as the project's page can also have moved to another name.
+async fn get_newest() -> Result<String> {
+    let client = crate::vpn::client()?.timeout(TIME_LIMIT).user_agent("MangoIPTV").build()?;
+    let response = client.head(LATEST).send().await?.error_for_status()?;
+    let (_, version) = response.url().path().split_once("/releases/tag/v").context("GitHub didn't say what the newest version is")?;
+    Ok(version.to_string())
 }
 
 fn is_newer(version: &str, than: &str) -> Result<bool> {
@@ -36,6 +40,14 @@ fn parse(version: &str) -> Result<Vec<u32>> {
 #[cfg(test)]
 mod test_update {
     use super::*;
+
+    #[tokio::test]
+    #[ignore = "asks GitHub"]
+    async fn real_newest() {
+        let newest = get_newest().await.unwrap();
+        println!("newest: {newest}");
+        assert!(parse(&newest).is_ok());
+    }
 
     #[test]
     fn compares_versions() {

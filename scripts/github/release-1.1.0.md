@@ -45,9 +45,9 @@ stay.
 **To check your download:** its SHA-256 is
 
 ```
-47fdbf85fca17de22b65b84a351ac4cd46feb293d922f54d129e08eb836db6a0
+0c15e287f697d3d8178c5ddacaa2666e7cef7ccb90d65e41a1182085b5268747
 ```
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
 to Fred TV. The programs that come with it are listed in
-[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv/blob/main/src-tauri/installer/THIRD-PARTY.txt).
+[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt).
