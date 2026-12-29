@@ -76,16 +76,23 @@
   overflow-wrap: anywhere;
 }
 
-/* From when until when, with how far it is in between */
+/* From when until when */
 .when {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.35rem 0.9rem;
   margin: 1.1rem 0 1.2rem;
   padding: 0.85rem 1rem;
   border-radius: 10px;
   background: var(--box);
+}
+
+/* With how far it is in between */
+.when.on {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
 }
 
 time {
@@ -108,7 +115,7 @@ time {
   background: var(--accent);
 }
 
-/* Where it is now, or will begin */
+/* Where it is now */
 .line span::after {
   content: "";
   position: absolute;
@@ -121,14 +128,12 @@ time {
   transform: translate(50%, -50%);
 }
 
-.over .line span,
-.over .line span::after {
-  background: var(--faint);
+.when small {
+  color: var(--muted);
 }
 
-.when small {
+.on small {
   grid-column: 1 / -1;
-  color: var(--muted);
   text-align: center;
 }
 

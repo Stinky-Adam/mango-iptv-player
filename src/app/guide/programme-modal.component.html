@@ -14,10 +14,14 @@
 </div>
 <div class="modal-body">
   <h4 class="modal-title selectable">{{ programme.title }}</h4>
-  <div class="when" [class.on]="isOn" [class.over]="isOver">
-    <time>{{ formatClock(programme.start) }}</time>
-    <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
-    <time>{{ formatClock(programme.stop) }}</time>
+  <div class="when" [class.on]="isOn">
+    @if (isOn) {
+      <time>{{ formatClock(programme.start) }}</time>
+      <div class="line"><span [style.width.%]="guide.getProgress(programme)"></span></div>
+      <time>{{ formatClock(programme.stop) }}</time>
+    } @else {
+      <time>{{ formatClock(programme.start) }} to {{ formatClock(programme.stop) }}</time>
+    }
     <small>{{ formatDay(programme.start) }} · {{ formatLength(programme.stop - programme.start) }}</small>
   </div>
   @if (programme.description) {
