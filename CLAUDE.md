@@ -147,8 +147,8 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [x] Version 1.1: voice search, with a microphone next to the search box
 - [x] Version 1.1: mini player can be resized by its corner, and Picture in Picture
 - [x] Version 1.1: Football Centre, opened with a button on Home: football fixtures with their channels, scores, tables and details of each match, of 20 leagues and cups
-- [ ] Football Centre: check the channels of FA Cup, Champions League and Europa League matches once they're in the guide (FA Cup from 8 January 2027),
-      and the live scores during a match
+- [ ] Football Centre: check the channels of FA Cup, Champions League and Europa League matches once they're in the guide (FA Cup from 8 January 2027).
+      Live scores showed during real matches on 29 December 2026
 - [x] Version 1.1.0 checked with real channels and put on GitHub (29 December 2026), with the new name, new pictures and patch notes
       (`scripts/github/release-1.1.0.md`)
 - [x] Version 1.1.0: installed over a real 1.0.0 on the owner's PC: playlists, favourites and settings stayed. A copy from before: `data\backup-before-1.1`
@@ -210,6 +210,8 @@ Stages, with the owner's OK after each:
   start, hiding categories, faster channels, reset progress, age ratings, "Edit info", and several added TV guides
   - [x] Built, tried with made-up channels, and `MangoIPTV.dmg` made. The finished app also opened a database of 1.2.0. The database changes
     (`minutes_before`, `edits` and `added_guides`); a copy from before: `backup-before-1.2.1` in the data folder
+  - [x] Merged into Windows and tried there with real channels (29 December 2026): see the end of `both-versions/from-windows.md`
+  - [ ] Age ratings don't show with the VPN on: Wikidata refuses programs from a VPN that don't say how to reach the maker. The owner has to choose
   - [ ] It's a draft on GitHub (`v1.2.1`) until the Windows installer is in it too (M26)
   - [ ] The owner still has to try it with real channels
 

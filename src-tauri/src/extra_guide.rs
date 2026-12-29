@@ -322,6 +322,8 @@ mod test_extra_guide {
         assert_eq!(get_name("http://me:secret@a.test/me/secret"), "a.test");
         #[cfg(unix)]
         assert_eq!(get_name("/Users/me/my guide.xml"), "my guide.xml");
+        #[cfg(windows)]
+        assert_eq!(get_name(r"C:\Users\me\TV guides\my guide.xml.gz"), "my guide.xml.gz");
     }
 
     #[test]
