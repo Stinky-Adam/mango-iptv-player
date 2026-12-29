@@ -4,7 +4,7 @@ import { ViewMode } from "./viewMode";
 /** As `start_section`: whatever was open when the app closed. */
 export const LAST_PAGE = 255;
 
-/** On the home page, in this order. Each can be turned off. */
+/** On the home page, at first in this order. Each can be moved and turned off. */
 export const HOME_ROWS = [
   { id: "greeting", name: "Greeting", about: "Says hello, with what's new and what's coming up" },
   { id: "sports", name: "Football Centre", about: "Opens football fixtures, with the channels that show them" },
@@ -58,6 +58,8 @@ export class Settings {
   pip_on_minimise = true;
   /** The `HomeRow`s that are turned off, with commas in between. */
   home_hidden: string | null = null;
+  /** All of them in the order that was chosen, with commas in between. Null is the normal order. */
+  home_order: string | null = null;
   /** Which competitions the Football Centre shows: those turned off, and with a plus those turned on. The others are as they were at first. */
   sports_hidden: string | null = null;
   /** The teams of "My teams" there, as JSON. */
@@ -76,6 +78,21 @@ export function showsHomeRow(settings: Settings, row: HomeRow): boolean {
 export function setHomeRow(settings: Settings, row: HomeRow, shown: boolean) {
   const hidden = HOME_ROWS.map((x) => x.id).filter((x) => (x === row ? !shown : !showsHomeRow(settings, x)));
   settings.home_hidden = hidden.join(",") || null;
+}
+
+/** In the order that was chosen. A row that a newer version added goes after the one it normally follows. */
+export function getHomeRows(settings: Settings): (typeof HOME_ROWS)[number][] {
+  const ids = new Set(settings.home_order?.split(",") ?? []);
+  const rows = [...ids].flatMap((id) => HOME_ROWS.find((x) => x.id === id) ?? []);
+  HOME_ROWS.forEach((row, i) => {
+    if (!rows.includes(row)) rows.splice(i === 0 ? 0 : rows.indexOf(HOME_ROWS[i - 1]) + 1, 0, row);
+  });
+  return rows;
+}
+
+export function setHomeOrder(settings: Settings, rows: HomeRow[]) {
+  const order = rows.join(",");
+  settings.home_order = order === HOME_ROWS.map((x) => x.id).join(",") ? null : order;
 }
 
 /** Whatever was never chosen comes back empty. */

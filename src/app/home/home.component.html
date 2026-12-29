@@ -47,9 +47,14 @@
           Categories
         </button>
       }
+      @if (canHide) {
+        <button class="to-categories to-history hide-show" [class.on]="hiding" [title]="hiding ? 'Done (Esc)' : 'Choose which categories you want to see'" (click)="toggleHiding()">
+          <app-icon [name]="hiding ? 'check' : 'eye'"></app-icon>{{ hiding ? "Done" : "Hide/Show" }}
+        </button>
+      }
       </div>
       <div class="tools">
-        <label class="search">
+        <label class="search" data-tour="search">
           <app-icon name="search"></app-icon>
           <input
             #search
@@ -66,12 +71,13 @@
         </label>
         <app-voice-button
           #voice
+          data-tour="search"
           [mediaTypes]="voiceTypes"
           [withGuide]="atHome"
           (words)="search.value = $event; onSearch($event)"
         ></app-voice-button>
         @if (canShowTimeline) {
-          <div class="switch">
+          <div class="switch" data-tour="view">
             <button [class.current]="!timeline" title="Show channels" (click)="chooseTimeline(false)">
               <app-icon name="grid"></app-icon>
             </button>
@@ -97,15 +103,24 @@
             <button mat-menu-item (click)="bulkAction(bulkActionType.Favorite)">Add all to favourites</button>
             <button mat-menu-item (click)="bulkAction(bulkActionType.Unfavorite)">Remove all from favourites</button>
           }
-          @if (filters?.view_type === viewMode.Hidden) {
+          @if (filters?.view_type === viewMode.Hidden || hiding) {
             <button mat-menu-item (click)="bulkAction(bulkActionType.Unhide)">Show all again</button>
-          } @else {
+          }
+          @if (category && !filters?.query) {
+            <button mat-menu-item (click)="hideCategory(category)">
+              {{ category.hidden ? "Show this category again" : "Hide this category" }}
+            </button>
+          } @else if (filters?.view_type !== viewMode.Hidden) {
             <button mat-menu-item (click)="bulkAction(bulkActionType.Hide)">Hide all</button>
           }
         </mat-menu>
         }
       </div>
     </header>
+
+    @if (hiding) {
+      <p class="hiding">Click a category to hide it, or to show it again. What's in a hidden category doesn't show up anywhere in the app.</p>
+    }
 
     @if (tabs) {
       <div class="tabs">
@@ -149,7 +164,7 @@
           (seeChannels)="showChannels(viewMode.All)"
           (open)="open($event)"
           (guide)="guideChannel = $event"
-          (menu)="channelMenu.open($event.event, $event.channel)"
+          (menu)="channelMenu.open($event.event, $event.channel, $event.episode)"
         ></app-dashboard>
       }
     }
@@ -159,7 +174,7 @@
         [section]="section"
         [sourceIds]="filters!.source_ids"
         (open)="open($event)"
-        (menu)="channelMenu.open($event.event, $event.channel)"
+        (menu)="channelMenu.open($event.event, $event.channel, $event.episode)"
       ></app-continue-row>
       <app-popular-row
         [section]="section"
@@ -203,7 +218,10 @@
           <app-channel-tile
             [channel]="channel"
             [count]="getCount(channel)"
-            (open)="open($event)"
+            [hiding]="hiding"
+            [restorable]="filters?.view_type === viewMode.Hidden && !!channel.hidden"
+            (restore)="showAgain($event)"
+            (open)="hiding ? switchCategory($event) : open($event)"
             (guide)="guideChannel = $event"
             (menu)="channelMenu.open($event, channel)"
           ></app-channel-tile>
@@ -230,4 +248,4 @@
   <app-guide-panel [channel]="channel" (close)="guideChannel = undefined"></app-guide-panel>
 }
 
-<app-channel-menu #channelMenu [view]="filters?.view_type ?? 0" (guide)="guideChannel = $event"></app-channel-menu>
+<app-channel-menu #channelMenu [view]="filters?.view_type ?? 0" [section]="section" (guide)="guideChannel = $event"></app-channel-menu>

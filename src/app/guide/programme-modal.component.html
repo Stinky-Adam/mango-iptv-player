@@ -49,8 +49,8 @@
   @if (isOn) {
     <button class="btn btn-primary" (click)="watch()"><app-icon name="play"></app-icon>Watch</button>
   } @else if (!isOver) {
-    <button class="btn btn-secondary" [disabled]="!reminders.possible" [title]="reminders.getHint(channel, programme)" (click)="reminders.toggle(channel, programme)">
-      <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>{{ reminders.has(channel, programme) ? "Remove reminder" : "Remind me" }}
+    <button class="btn btn-secondary" [disabled]="!reminders.possible" [title]="reminders.getHint(channel, programme)" aria-haspopup="menu" (click)="reminders.ask($event, channel, programme)">
+      <app-icon [name]="reminders.has(channel, programme) ? 'belled' : 'bell'"></app-icon>{{ reminderText }}
     </button>
   }
   @if (!isOver) {

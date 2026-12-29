@@ -600,6 +600,8 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     if (this.player.mini || this.player.pip || this.player.active !== this.session) return;
     // A question on top of the video.
     if (document.body.classList.contains("modal-open")) return;
+    // The menu of a reminder, in the guide next to the video.
+    if (event.target instanceof Element && event.target.closest(".mat-mdc-menu-panel")) return;
     event.stopPropagation();
     const typing = event.target instanceof HTMLInputElement && event.target.type === "text";
     if (typing && event.key !== "Escape") return;

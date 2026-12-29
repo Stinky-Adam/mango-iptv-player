@@ -9,7 +9,7 @@
         [title]="'Continue ' + item.title"
         (click)="play(item)"
         (keydown.enter)="play(item)"
-        (contextmenu)="menu.emit({ event: $event, channel: item.channel })"
+        (contextmenu)="menu.emit({ event: $event, channel: item.channel, episode: item.episode ?? undefined })"
       >
         <div class="picture">
           @if (item.image) {

@@ -264,8 +264,8 @@ figcaption {
 }
 
 .file .form-check-input:checked {
-  border-color: var(--accent);
-  background-color: var(--accent);
+  border-color: var(--button);
+  background-color: var(--button);
 }
 
 /* The username and password for OpenVPN */

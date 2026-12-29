@@ -1,0 +1,35 @@
+<div class="modal-header">
+  <h4 class="modal-title">Edited by you</h4>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close()"><app-icon name="close"></app-icon></button>
+</div>
+<div class="modal-body">
+  <div class="tabs" role="tablist">
+    @for (item of tabs; track item.type) {
+      <button type="button" role="tab" [class.current]="item === tab" [attr.aria-selected]="item === tab" (click)="tab = item">
+        {{ item.name }}<small>{{ get(item.type).length }}</small>
+      </button>
+    }
+  </div>
+  <div class="list">
+    @for (item of get(tab.type); track getKey(item)) {
+      <div class="item">
+        <span class="picture" [class.cover]="item.channel.media_type !== 0">
+          @if (item.channel.image && !broken.has(item.channel.image)) {
+            <img [src]="item.channel.image | picture" alt="" loading="lazy" draggable="false" (error)="broken.add(item.channel.image)" />
+          } @else {
+            {{ item.channel.media_type === 0 ? "No logo" : "No cover" }}
+          }
+        </span>
+        <span class="words"><strong>{{ item.channel.name }}</strong><small>{{ about(item) }}</small></span>
+        @if (item.channel.id) {
+          <button type="button" class="btn btn-secondary btn-sm" (click)="edit(item)">Edit</button>
+        }
+        <button type="button" class="btn btn-secondary btn-sm" (click)="restore(item)">Restore to default</button>
+      </div>
+    } @empty {
+      @if (all) {
+        <p>You haven't edited any {{ tab.none }}. Right-click one and choose "Edit info" to change it.</p>
+      }
+    }
+  </div>
+</div>

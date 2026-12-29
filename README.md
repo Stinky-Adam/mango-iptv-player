@@ -94,7 +94,7 @@ No account and no ads: just your own playlist.
 
 **Finding something**
 - A Home page with your favourites, what you were watching, and what's popular or new in your playlist
-- Add a TV guide of your own, by link or file (XMLTV), for channels that your provider has no guide for
+- Add TV guides of your own, by link or file (XMLTV), for channels that your provider has no guide for, and choose which guide a channel uses
 - One search for channels, movies, series, actors and what's in the TV guide. Click an actor to see what else they're in
 - Voice search: click the microphone and say what you want to watch
 - A Football Centre with your own leagues and favourite teams, and a button that hides the scores
@@ -164,7 +164,7 @@ Xtream Codes logins, M3U and M3U8 links, and M3U files. You can use several at o
 
 **My channels have no TV guide. Can I add one?**
 Yes. Go to the settings, then Playlists, and click **Add your own TV guide**. Guides in the XMLTV format work: .xml or
-.xml.gz.
+.xml.gz. You can add several. To choose which one a channel uses, right-click it, then **Edit info** and **TV guide**.
 
 **Does it work on Windows 11?**
 Yes, on 64-bit Windows 10 and 11.
@@ -215,6 +215,9 @@ features use another service:
   database based on IMDb.
 - The photos of actors, and what else they are in, are looked up by name or IMDb number on TVmaze and
   Cinemeta.
+- The age ratings of movies come from Wikidata, which only gets the movie's IMDb number.
+- The channel logos to choose from come from iptv-org's list. The app fetches the whole list, so what you search for isn't sent.
+  A logo itself comes from wherever that list says it is.
 - The list of what is popular right now comes from Cinemeta. Nothing is sent for that: the app itself looks
   for those movies and series in your playlist.
 - Football fixtures, scores and club badges come from ESPN. It isn't told anything about you or your playlist, but like
@@ -301,6 +304,8 @@ of Homebrew.
 - [IntroDB](https://introdb.app), for when intros and credits start
 - [TVmaze](https://www.tvmaze.com), for the photos of actors and who they play
   ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/))
+- [iptv-org](https://github.com/iptv-org/database), for its list of channel logos. The logos belong to their channels
+- [Wikidata](https://www.wikidata.org), for the age ratings of movies. The badges are our own: Mango IPTV Player isn't connected to the BBFC
 - ESPN, for the football. Mango IPTV Player isn't connected to ESPN, or to any league or club
 - [libmpv-wrapper](https://github.com/nini22P/libmpv-wrapper) and tauri-plugin-libmpv
 - [Tauri](https://tauri.app) and [Angular](https://angular.dev)

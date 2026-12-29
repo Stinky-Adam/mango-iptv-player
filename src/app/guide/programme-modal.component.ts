@@ -61,6 +61,11 @@ export class ProgrammeModalComponent implements OnInit {
     return `Starts in ${formatLength(this.programme.start - this.guide.time)}`;
   }
 
+  get reminderText(): string {
+    const minutes = this.reminders.get(this.channel, this.programme);
+    return minutes === undefined ? "Remind me" : this.reminders.describe(minutes);
+  }
+
   playFromStart() {
     this.activeModal.close("play");
     this.catchUp.play(this.channel, this.programme);

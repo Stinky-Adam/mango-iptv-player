@@ -4,17 +4,22 @@ import { NgbModal, NgbModalOptions, NgbModalRef } from "@ng-bootstrap/ng-bootstr
 import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { save } from "@tauri-apps/plugin-dialog";
-import { ToastrService } from "ngx-toastr";
+import { ActiveToast, ToastrService } from "ngx-toastr";
 import { Subject } from "rxjs";
+import { ConfirmService } from "./confirm.service";
 import { DeleteGroupModalComponent } from "./delete-group-modal/delete-group-modal.component";
 import { EditChannelModalComponent } from "./edit-channel-modal/edit-channel-modal.component";
 import { EditGroupModalComponent } from "./edit-group-modal/edit-group-modal.component";
 import { PlayerService } from "./embedded-player/player.service";
+import { EditInfoModalComponent, EditResult, getRestoreQuestion } from "./edit-info/edit-info-modal.component";
+import { PosterService } from "./poster.service";
 import { ErrorService } from "./error.service";
 import { MemoryService } from "./memory.service";
 import { Channel } from "./models/channel";
 import { CHANNEL_EXTENSION, GROUP_EXTENSION } from "./models/extensions";
 import { MediaType } from "./models/mediaType";
+import { splitYear } from "./names";
+import { ProgressService } from "./progress.service";
 import { RestreamModalComponent } from "./restream-modal/restream-modal.component";
 import { DownloadModalComponent, DownloadSeason } from "./saved/download-modal.component";
 import { NewDownload, SavedService } from "./saved/saved.service";
@@ -27,6 +32,8 @@ export class ChannelActionsService {
   watched = new Subject<Channel>();
   /** It became a favourite, or no longer is. */
   starred = new Subject<Channel>();
+  /** Its name, picture or title was changed. */
+  edited = new Subject<Channel>();
 
   constructor(
     private memory: MemoryService,
@@ -35,6 +42,9 @@ export class ChannelActionsService {
     private modal: NgbModal,
     private saved: SavedService,
     private player: PlayerService,
+    private progress: ProgressService,
+    private confirm: ConfirmService,
+    private posters: PosterService,
   ) {}
 
   isPlaying(channel: Channel): boolean {
@@ -107,11 +117,13 @@ export class ChannelActionsService {
     }
   }
 
-  async toggleHidden(channel: Channel) {
+  /** A category is only hidden for one section: it can also hold films. */
+  async toggleHidden(channel: Channel, section: MediaType) {
     const hidden = !channel.hidden;
     const group = channel.media_type === MediaType.group;
     try {
-      await invoke(group ? "hide_group" : "hide_channel", { id: channel.id, hidden });
+      if (group) await this.hideGroup(channel.id!, hidden, section);
+      else await invoke("hide_channel", { id: channel.id, hidden });
       channel.hidden = hidden;
       this.toastr.success(
         hidden ? `"${channel.name}" is hidden. You can find it in the settings, under "Hidden"` : `"${channel.name}" is back in the list`,
@@ -119,6 +131,31 @@ export class ChannelActionsService {
       if (group) this.memory.Refresh.next(false);
     } catch (e) {
       this.error.handleError(e, `Failed to change "${channel.name}"`);
+    }
+  }
+
+  async hideGroup(id: number, hidden: boolean, section: MediaType) {
+    await invoke("hide_group", { id, hidden, mediaType: section });
+  }
+
+  /** Of a film, an episode or a whole show. */
+  async resetProgress(channel: Channel) {
+    const show = channel.media_type === MediaType.serie;
+    const { title } = splitYear(channel.name);
+    if (show) {
+      const sure = await this.confirm.ask({
+        title: "Reset the whole show?",
+        text: `This forgets how far you got in every episode of "${title}". It can't be undone.`,
+        ok: "Reset",
+        icon: "history",
+      });
+      if (!sure) return;
+    }
+    try {
+      await this.progress.reset(channel);
+      this.toastr.success(show ? `"${title}" starts from the first episode again` : `"${title}" starts from the beginning again`);
+    } catch (e) {
+      this.error.handleError(e, `Failed to reset "${title}"`);
     }
   }
 
@@ -165,6 +202,56 @@ export class ChannelActionsService {
 
   isCustom(channel: Channel): boolean {
     return this.memory.CustomSourceIds.has(channel.source_id!);
+  }
+
+  /** Not for episodes, categories and what the user made themself, which has its own "Edit". */
+  canEditInfo(channel: Channel): boolean {
+    return channel.media_type !== MediaType.group && !channel.series_id && (channel.id ?? 0) > 0 && !this.isCustom(channel);
+  }
+
+  async editInfo(channel: Channel) {
+    const modal = this.openModal(EditInfoModalComponent, "EditInfoModal", { size: "lg", scrollable: true });
+    modal.componentInstance.channel = channel;
+    const result: EditResult | undefined = await modal.result.catch(() => undefined);
+    if (result) this.applyEdit(channel, result);
+  }
+
+  /** As the playlist has it. Says whether it was done, as it asks first. */
+  async restoreInfo(channel: Channel): Promise<boolean> {
+    if (!(await this.confirm.ask(getRestoreQuestion(channel)))) return false;
+    try {
+      const changed = await invoke<Channel>("save_edit", { channel, edit: {} });
+      this.applyEdit(channel, { channel: changed, guide: channel.media_type === MediaType.livestream });
+      return true;
+    } catch (e) {
+      this.error.handleError(e, `Failed to restore "${channel.name}"`);
+      return false;
+    }
+  }
+
+  private applyEdit(channel: Channel, { channel: changed, guide }: EditResult) {
+    this.posters.forget(channel);
+    Object.assign(channel, { edited: undefined, real_name: undefined, own_image: undefined }, changed);
+    this.edited.next(channel);
+    this.memory.Refresh.next(false);
+    if (guide) this.useGuide(channel);
+  }
+
+  /** A part of an added guide that wasn't used yet has to be fetched first. */
+  private async useGuide(channel: Channel) {
+    let busy: ActiveToast<unknown> | undefined;
+    const timer = setTimeout(() => {
+      busy = this.toastr.info("This can take a minute", `Getting the TV guide of "${channel.name}"`, { disableTimeOut: true });
+    }, 700);
+    try {
+      const works = await invoke<boolean>("use_chosen_guide", { channel });
+      if (!works) this.toastr.warning("It has nothing for today or later. The channel keeps the guide it had", "That TV guide is empty");
+      else if (busy) this.toastr.success(`"${channel.name}" has its TV guide`);
+    } catch (e) {
+      this.error.handleError(e, `Failed to get the TV guide of "${channel.name}"`);
+    }
+    clearTimeout(timer);
+    if (busy) this.toastr.remove(busy.toastId);
   }
 
   restream(channel: Channel) {

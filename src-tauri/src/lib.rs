@@ -18,6 +18,7 @@ use {
     },
 };
 
+pub mod age;
 pub mod app_dirs;
 pub mod backup;
 pub mod bulk_action_type;
@@ -27,6 +28,7 @@ pub mod details;
 #[cfg(all(debug_assertions, windows))]
 mod dev_desktop;
 pub mod downloads;
+pub mod edits;
 pub mod embedded;
 pub mod epg;
 #[cfg_attr(target_os = "macos", path = "mac/explorer.rs")]
@@ -38,6 +40,7 @@ pub mod versions;
 pub mod catch_up;
 pub mod library;
 pub mod log;
+pub mod logos;
 #[cfg(target_os = "macos")]
 #[path = "mac/awake.rs"]
 mod mac_awake;
@@ -200,7 +203,7 @@ pub fn run() {
             get_channel_versions,
             add_epg,
             remove_epg,
-            get_epg_ids,
+            get_reminders,
             on_start_check_epg,
             start_restream,
             stop_restream,
@@ -232,12 +235,20 @@ pub fn run() {
             find_saved_title,
             get_episode_of,
             get_progress,
+            reset_progress,
+            get_age,
+            is_show_started,
             get_unfinished,
             get_popular,
             get_recently_added,
             get_skips,
             get_poster,
             get_rating,
+            get_edit,
+            save_edit,
+            get_edited,
+            search_logos,
+            search_titles,
             get_picture,
             refresh_guide,
             search_guide,
@@ -255,6 +266,8 @@ pub fn run() {
             get_guide_info,
             add_extra_guide,
             remove_extra_guide,
+            search_guide_channels,
+            use_chosen_guide,
             get_schedule,
             get_timeline,
             get_vpn,
@@ -282,6 +295,7 @@ pub fn run() {
             downloads::start(app.handle().clone());
             scheduled::start(app.handle().clone());
             open_page(app)?;
+            mpv::warm_up();
             #[cfg(target_os = "macos")]
             {
                 mac_menu::build(app)?;
@@ -906,8 +920,8 @@ fn hide_channel(id: i64, hidden: bool) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
-fn hide_group(id: i64, hidden: bool) -> Result<(), String> {
-    sql::hide_group(id, hidden).map_err(map_err_frontend)
+fn hide_group(id: i64, hidden: bool, media_type: u8) -> Result<(), String> {
+    sql::hide_group(id, hidden, media_type).map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]
@@ -934,10 +948,11 @@ fn get_enabled_sources() -> Result<Vec<Source>, String> {
 
 #[tauri::command(async)]
 fn delete_source(id: i64) -> Result<(), String> {
+    let added = extra_guide::get_added(id).unwrap_or_default();
     sql::delete_source(id).map_err(map_err_frontend)?;
     // A new playlist can get the same number.
-    for key in [id, extra_guide::get_key(id)] {
-        if let Err(e) = guide::forget(key) {
+    for key in std::iter::once(id).chain(added.into_iter().map(|x| x.key)) {
+        if let Err(e) = guide::forget(key).and_then(|_| edits::forget_guide(key)) {
             log::log(format!("Failed to remove the guide of a playlist: {e:?}"));
         }
     }
@@ -1114,6 +1129,37 @@ async fn get_poster(channel: Channel) -> Result<Option<String>, String> {
     details::get_poster(channel).await.map_err(map_err_frontend)
 }
 
+/// What the user changed about it.
+#[tauri::command]
+fn get_edit(channel: Channel) -> edits::Edit {
+    edits::get(&channel).unwrap_or_default()
+}
+
+/// Everything the user edited.
+#[tauri::command(async)]
+fn get_edited() -> Result<Vec<edits::Edited>, String> {
+    edits::get_all().map_err(map_err_frontend)
+}
+
+/// Gives the channel as it's shown from now on.
+#[tauri::command(async)]
+fn save_edit(channel: Channel, edit: edits::Edit) -> Result<Channel, String> {
+    edits::save(&channel, edit).map_err(map_err_frontend)?;
+    let id = channel.id.unwrap_or_default();
+    Ok(sql::get_channels_by_ids(&[id]).map_err(map_err_frontend)?.pop().unwrap_or(channel))
+}
+
+#[tauri::command]
+async fn search_logos(query: String) -> Result<Vec<logos::Logo>, String> {
+    logos::search(query).await.map_err(map_err_frontend)
+}
+
+/// Movies or shows, to choose the right one from.
+#[tauri::command]
+async fn search_titles(query: String, media_type: u8) -> Result<Vec<details::Title>, String> {
+    details::search_titles(&query, media_type).await.map_err(map_err_frontend)
+}
+
 #[tauri::command]
 async fn get_rating(channel: Channel) -> Result<Option<details::Rating>, String> {
     details::get_rating(channel).await.map_err(map_err_frontend)
@@ -1131,6 +1177,17 @@ async fn get_picture(url: String) -> Result<tauri::ipc::Response, String> {
 #[tauri::command(async)]
 fn get_progress(channels: Vec<Channel>) -> Result<Vec<Option<progress::Progress>>, String> {
     progress::get(&channels).map_err(map_err_frontend)
+}
+
+/// So it starts from the beginning. Of a show, that is every episode.
+#[tauri::command(async)]
+fn reset_progress(channel: Channel) -> Result<Vec<i64>, String> {
+    progress::reset(&channel).map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn is_show_started(show: Channel) -> Result<bool, String> {
+    progress::is_started(&show).map_err(map_err_frontend)
 }
 
 /// What to go on with, the last one first.
@@ -1179,6 +1236,12 @@ fn find_saved_title(id: i64) -> Result<Option<Channel>, String> {
 #[tauri::command]
 async fn get_skips(app: AppHandle, session: u32, channel: Channel, duration: f64) -> Result<skips::Skips, String> {
     skips::get(app, session, channel, duration).await.map_err(map_err_frontend)
+}
+
+/// The age rating of a film.
+#[tauri::command]
+async fn get_age(imdb_id: String) -> Result<Option<age::Age>, String> {
+    age::get(&imdb_id).await.map_err(map_err_frontend)
 }
 
 #[tauri::command]
@@ -1259,8 +1322,18 @@ async fn add_extra_guide(app: AppHandle, source_id: i64, address: String) -> Res
 }
 
 #[tauri::command]
-async fn remove_extra_guide(app: AppHandle, source_id: i64) -> Result<(), String> {
-    guide::remove_extra(app, source_id).await.map_err(map_err_frontend)
+async fn remove_extra_guide(app: AppHandle, key: i64) -> Result<(), String> {
+    guide::remove_extra(app, key).await.map_err(map_err_frontend)
+}
+
+#[tauri::command(async)]
+fn search_guide_channels(query: String, source_id: Option<i64>) -> Result<Vec<guide::Listed>, String> {
+    guide::search_lists(&query, source_id).map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn use_chosen_guide(app: AppHandle, channel: Channel) -> Result<bool, String> {
+    guide::use_chosen(app, &channel).await.map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]
@@ -1332,8 +1405,8 @@ async fn remove_epg(
 }
 
 #[tauri::command(async)]
-fn get_epg_ids() -> Result<Vec<String>, String> {
-    sql::get_epg_ids().map_err(map_err_frontend)
+fn get_reminders() -> Result<Vec<EPGNotify>, String> {
+    sql::get_epgs().map_err(map_err_frontend)
 }
 
 #[tauri::command]

@@ -90,7 +90,7 @@ h1 {
 .mine.current,
 .mine.current:hover {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 select {

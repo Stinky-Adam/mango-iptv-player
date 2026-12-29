@@ -14,6 +14,7 @@ import { SourceType } from "../models/sourceType";
 import { findLogin } from "./login";
 import { Explanation, EXPLANATIONS, Failure, Problem } from "./problems";
 import { forThisComputer } from "../platform";
+import { TourService } from "../tour/tour.service";
 
 type Step = "welcome" | "name" | "choose" | "details" | "working" | "done";
 
@@ -115,6 +116,7 @@ export class SetupComponent implements OnInit, OnDestroy {
     private el: ElementRef<HTMLElement>,
     private modal: NgbModal,
     public memory: MemoryService,
+    private tour: TourService,
   ) {}
 
   async ngOnInit() {
@@ -281,6 +283,7 @@ export class SetupComponent implements OnInit, OnDestroy {
   }
 
   start() {
+    if (!this.memory.AddingAdditionalSource) this.tour.offer();
     this.leave("");
   }
 

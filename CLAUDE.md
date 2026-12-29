@@ -204,6 +204,13 @@ Stages, with the owner's OK after each:
         copy from before: `backup-before-own-guide` in the data folder
   - [x] The owner installed it, and it took the place of the first one on GitHub that day, still as 1.2.0
 
+- [ ] Version 1.2.1 (29 December 2026): M13 to M25 in `both-versions/from-mac.md`: welcome tour, blocks of Home in any order, reminders before the
+  start, hiding categories, faster channels, reset progress, age ratings, "Edit info", and several added TV guides
+  - [x] Built, tried with made-up channels, and `MangoIPTV.dmg` made. The finished app also opened a database of 1.2.0. The database changes
+    (`minutes_before`, `edits` and `added_guides`); a copy from before: `backup-before-1.2.1` in the data folder
+  - [ ] It's a draft on GitHub (`v1.2.1`) until the Windows installer is in it too (M26)
+  - [ ] The owner still has to try it with real channels
+
 Notes for the Mac:
 
 - Fred TV's data there, never to be touched: `dev.fredol.open-tv` in `~/Library/Application Support`, `~/Library/Caches` and `~/Library/WebKit`, and
@@ -369,9 +376,10 @@ Notes for the Mac:
 - Clicking a programme in the EPG timeline opens a pop-up about only that one (`programme-modal.component`).
 - Which view the channels have (boxes or EPG) is `shows-guide` in the page's storage, shared by Live TV and the favourites. Until something is
   chosen it's the EPG, if there is a guide. Favourites can only be put in another order in the boxes.
-- A TV guide that someone added (`extra_guide.rs`, its address in the table `extra_guides`) is in `guide.sqlite` with the playlist's number and a minus.
-  `find_link` in `guide.rs` only looks there when the provider has nothing for a channel. Only what belongs to a channel of the playlist is kept. Its
-  address can contain a login: never log it. Addresses at home go around the VPN, as it can't reach them.
+- TV guides that someone added (`extra_guide.rs`, table `added_guides`) are in `guide.sqlite` with a key below 0: -7 is the first one of playlist 7,
+  -1000007 the second (`get_playlist` gives the 7). `find_link` in `guide.rs` first takes what was chosen in "Edit info", then the provider's, then
+  the added ones in order. Only what belongs to a channel is kept, but `guide_lists` has the names of all channels in every guide, to search. Their
+  addresses can contain a login: never log or show them, only `get_name`. Addresses at home go around the VPN, as it can't reach them.
 - Channels are matched with it by guide code first (the provider's, or `tvg-id` of an M3U, kept in `guide_codes` at a refresh), and then by name.
   Other guides shorten names ("SkySp Fball", "BBC One N West"): `loosen_channel` in `titles.rs` knows those, only for an added guide.
 - To check a change of that matching: a made-up playlist with real channel names, a real guide added to it, and compare what is on with the provider's.
@@ -559,6 +567,15 @@ Notes for the Mac:
 - `explorer.rs` opens folders in front of the app, also when the app stays on top.
 - To measure how heavy the app is, use an optimised build: `npm run tauri dev -- --release --no-watch` with
   `CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true`. The normal test build is many times slower at the VPN's encryption.
+- What someone changed with "Edit info" is in the table `edits` (`edits.rs`), by the playlist's name, so it survives a refresh and counts for every
+  copy of a channel. In Rust a `Channel` always keeps the playlist's name: only the page gets the other one, when it's sent (`Serialize` in `types.rs`),
+  with the playlist's as `real_name`. So use `real_name ?? name` in the page for anything that has to be recognised later.
+- Logos to choose from: iptv-org's list (public domain) and the playlist's own (`logos.rs`). Those on Imgur are left out: it refuses the United Kingdom
+  and then sends a purple picture. tv-logo/tv-logos has more, but wants apps to ask first. TMDB needs a key, so titles go by IMDb's number (Cinemeta).
+- `groups.hidden` is 0 (shown), 1 (hidden for every kind) or a sum of `2 << media_type`. Lists leave out hidden categories with `in_shown_group` in `sql.rs`.
+- Buttons and switches use `--button` (orange), other accents `--accent` (mango).
+- Age ratings (`age.rs`) come from Wikidata: British, or else American. The BBFC's own symbols may not be used without its permission.
+- Opening a channel: development builds print `[embedded timing]` lines, and `MANGOIPTV_MPV="name=value;..."` tries options of mpv without building.
 - The installer: `scripts/build-installer.ps1` (5 minutes the first time), with `tauri.installer.conf.json` on top of `tauri.conf.json`. It comes out in
   `src-tauri/target/installer/release/bundle/nsis`. What goes in it is in `src-tauri/lib/deps` and `lib/runtime` (not in git, see the README). Write new
   versions in `installer/THIRD-PARTY.txt`. The firewall part is `installer/hooks.nsh`.

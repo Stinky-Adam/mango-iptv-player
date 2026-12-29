@@ -114,7 +114,7 @@
 
 .choices .main {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 .choices .main:hover:enabled {

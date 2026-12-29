@@ -12,6 +12,12 @@ export class Channel {
   stream_id?: number;
   tv_archive?: boolean;
   hidden?: boolean;
+  /** Set when the user edited it, see edit-info-modal.component. */
+  edited?: boolean;
+  /** The playlist's name, when the user chose another one. */
+  real_name?: string;
+  /** Whether the picture is the one that the user chose. */
+  own_image?: boolean;
   /** Set for episodes. */
   series_id?: number;
   episode_num?: number;

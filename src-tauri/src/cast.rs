@@ -23,7 +23,7 @@ use crate::{
 
 const DATABASE: &str = "https://api.tvmaze.com";
 /// It asks programs to say what they are.
-const DESCRIPTION: &str = "IPTV-player/1.0 (desktop app)";
+pub const DESCRIPTION: &str = "IPTV-player/1.0 (desktop app)";
 const TIMEOUT: Duration = Duration::from_secs(12);
 const MAX_ACTORS: usize = 16;
 /// TVmaze allows 20 questions in 10 seconds.

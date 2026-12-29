@@ -22,21 +22,17 @@ use crate::{
 pub fn poll(mut to_watch: Vec<EPGNotify>, stop: Arc<AtomicBool>, app: AppHandle) -> Result<()> {
     while !stop.load(Relaxed) && !to_watch.is_empty() {
         to_watch.retain(|epg| {
-            let is_timestamp_over = match is_timestamp_over(epg.start_timestamp) {
-                Ok(v) => v,
-                Err(e) => {
-                    log::log(format!("{:?}", e));
-                    return false;
-                }
-            };
-            if is_timestamp_over {
-                match notify(epg, &app).context("Failed to notify EPG") {
-                    Ok(_) => {}
-                    Err(e) => log::log(format!("{:?}", e)),
-                }
-                return false;
+            if !is_due(epg, Local::now().timestamp()) {
+                return true;
             }
-            return true;
+            if let Err(e) = notify(epg, &app).context("Failed to notify EPG") {
+                log::log(format!("{:?}", e));
+            }
+            // It may not have started yet, and this shouldn't be told twice.
+            if let Err(e) = sql::remove_epg(epg.epg_id.clone()) {
+                log::log(format!("{:?}", e));
+            }
+            false
         });
         sleep(Duration::from_secs(1));
     }
@@ -44,18 +40,25 @@ pub fn poll(mut to_watch: Vec<EPGNotify>, stop: Arc<AtomicBool>, app: AppHandle)
 }
 
 fn notify(epg: &EPGNotify, app: &AppHandle) -> Result<()> {
-    app.notification()
-        .builder()
-        .title(format!("LIVE: {}", epg.title))
-        .body(format!("Watch on {}", epg.channel_name))
-        .show()?;
+    let (title, body) = get_text(epg, Local::now().timestamp())?;
+    app.notification().builder().title(title).body(body).show()?;
     Ok(())
 }
 
-fn is_timestamp_over(timestamp: i64) -> Result<bool> {
-    let time = utils::get_local_time(timestamp)?;
-    let current_time = Local::now();
-    Ok(current_time >= time)
+fn is_due(epg: &EPGNotify, now: i64) -> bool {
+    now >= epg.start_timestamp - epg.minutes_before * 60
+}
+
+/// By how long it really takes, as the app may have been closed at the chosen moment.
+fn get_text(epg: &EPGNotify, now: i64) -> Result<(String, String)> {
+    let EPGNotify { title, channel_name, start_timestamp, .. } = epg;
+    let minutes = (start_timestamp - now + 30).div_euclid(60);
+    if minutes <= 0 {
+        return Ok((format!("LIVE: {title}"), format!("Watch on {channel_name}")));
+    }
+    let unit = if minutes == 1 { "minute" } else { "minutes" };
+    let clock = utils::get_local_time(*start_timestamp)?.format("%H:%M");
+    Ok((format!("In {minutes} {unit}: {title}"), format!("Starts at {clock} on {channel_name}")))
 }
 
 pub async fn add_epg(
@@ -124,4 +127,45 @@ pub async fn on_start_check_epg(state: State<'_, Mutex<AppState>>, app: AppHandl
         .thread_handle
         .replace(thread::spawn(|| poll(list, stop, app)));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const START: i64 = 1_800_000_000;
+
+    fn get_reminder(minutes_before: i64) -> EPGNotify {
+        EPGNotify {
+            epg_id: "One|1800000000".into(),
+            title: "The News".into(),
+            start_timestamp: START,
+            channel_name: "One".into(),
+            minutes_before,
+        }
+    }
+
+    #[test]
+    fn comes_at_the_chosen_moment() {
+        for minutes in [0, 5, 15, 30] {
+            let reminder = get_reminder(minutes);
+            assert!(!is_due(&reminder, START - minutes * 60 - 1));
+            assert!(is_due(&reminder, START - minutes * 60));
+            assert!(is_due(&reminder, START));
+        }
+    }
+
+    #[test]
+    fn says_how_long_it_takes() {
+        let get_title = |before, now| get_text(&get_reminder(before), now).unwrap().0;
+        assert_eq!(get_title(0, START), "LIVE: The News");
+        assert_eq!(get_title(0, START + 1), "LIVE: The News");
+        assert_eq!(get_title(15, START - 15 * 60), "In 15 minutes: The News");
+        assert_eq!(get_title(15, START - 15 * 60 + 1), "In 15 minutes: The News");
+        // The app was opened later than that.
+        assert_eq!(get_title(15, START - 61), "In 1 minute: The News");
+        assert_eq!(get_title(15, START - 10), "LIVE: The News");
+        let body = get_text(&get_reminder(5), START - 300).unwrap().1;
+        assert!(body.starts_with("Starts at ") && body.ends_with(" on One"), "{body}");
+    }
 }

@@ -5,6 +5,7 @@ import { CatchUpService } from "../guide/catch-up.service";
 import { Channel } from "../models/channel";
 import { MediaType } from "../models/mediaType";
 import { ViewMode } from "../models/viewMode";
+import { ProgressService } from "../progress.service";
 
 /** The right-click menu, shared by everything in the list. */
 @Component({
@@ -13,21 +14,38 @@ import { ViewMode } from "../models/viewMode";
 })
 export class ChannelMenuComponent {
   @Input() view = ViewMode.All;
+  @Input({ required: true }) section!: MediaType;
   @Output() guide = new EventEmitter<Channel>();
   @ViewChild(MatMenuTrigger, { static: true }) trigger!: MatMenuTrigger;
   channel?: Channel;
+  episode?: Channel;
+  /** Set for a show of which something was watched. */
+  started = false;
   position = { x: 0, y: 0 };
 
   constructor(
     public actions: ChannelActionsService,
     public catchUp: CatchUpService,
+    private progress: ProgressService,
   ) {}
 
-  open(event: MouseEvent, channel: Channel) {
+  /** What can start from the beginning again. Not while it plays, as that remembers it again. */
+  get resettable(): Channel | undefined {
+    const one = this.episode ?? this.channel;
+    return one && this.progress.get(one) && !this.actions.isPlaying(one) ? one : undefined;
+  }
+
+  /** With the episode that is next, of a show in "Continue watching". */
+  async open(event: MouseEvent, channel: Channel, episode?: Channel) {
     event.preventDefault();
     event.stopPropagation();
+    const position = { x: event.clientX, y: event.clientY };
+    const started = channel.media_type === MediaType.serie && (await this.progress.isStarted(channel));
+    if (episode) await this.progress.load([episode]);
     this.channel = channel;
-    this.position = { x: event.clientX, y: event.clientY };
+    this.episode = episode;
+    this.started = started;
+    this.position = position;
     // The menu opens at a spot that has to move there first.
     setTimeout(() => this.actions.openMenu(this.trigger));
   }

@@ -1,0 +1,141 @@
+<div class="modal-header">
+  <h4 class="modal-title">Edit info</h4>
+  <button class="round" title="Close (Esc)" (click)="activeModal.close()"><app-icon name="close"></app-icon></button>
+</div>
+<form class="modal-body" (submit)="$event.preventDefault(); save()">
+  <div class="top">
+    <div class="picture" [class.cover]="!live">
+      @if (shownImage && shownImage !== broken) {
+        <img [src]="shownImage | picture" alt="" draggable="false" (error)="broken = shownImage" />
+      } @else {
+        <span>{{ live ? "No logo" : "No cover" }}</span>
+      }
+    </div>
+    <div class="fields">
+      <label for="edit-name">Name</label>
+      <input id="edit-name" class="form-control" name="name" type="text" autocomplete="off" spellcheck="false" [placeholder]="realName" [(ngModel)]="name" />
+      @if (name.trim() && name.trim() !== realName) {
+        <small>
+          In your playlist: {{ realName }}
+          <button type="button" class="link" (click)="name = realName">Use that</button>
+        </small>
+      }
+      @if (title && titleName !== name.trim() && titleName !== realName) {
+        <small><button type="button" class="link" (click)="name = titleName">Call it "{{ titleName }}"</button></small>
+      }
+    </div>
+  </div>
+
+  @if (live) {
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" [class.current]="tab === 'logo'" [attr.aria-selected]="tab === 'logo'" (click)="show('logo')">Logo</button>
+      <button type="button" role="tab" [class.current]="tab === 'guide'" [attr.aria-selected]="tab === 'guide'" (click)="show('guide')">TV guide</button>
+    </div>
+  } @else {
+    <label for="edit-search">Which {{ kind }} is it?</label>
+    <small class="hint">Click the right one if the description, rating or cast is wrong</small>
+  }
+  <div class="search">
+    <app-icon name="search"></app-icon>
+    <input
+      id="edit-search"
+      class="form-control"
+      name="query"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      [attr.aria-label]="live ? (tab === 'guide' ? 'Search TV guides' : 'Search logos') : null"
+      [placeholder]="live ? (tab === 'guide' ? 'Search every channel in your TV guides' : 'Search logos') : 'Search by title, or paste its IMDb link'"
+      [(ngModel)]="query"
+      (ngModelChange)="searchSoon()"
+      (keydown.enter)="$event.preventDefault(); search()"
+    />
+  </div>
+
+  <div class="results" [class.covers]="!live" [class.lines]="live && tab === 'guide'" [class.busy]="state === 'looking'">
+    @if (live && tab === "guide") {
+      <button type="button" class="line" [class.chosen]="!guide" [attr.aria-pressed]="!guide" (click)="chooseGuide()">
+        <span><strong>Automatic</strong><small>The app finds the TV guide by the channel's name</small></span>
+        @if (!guide) {
+          <app-icon name="check"></app-icon>
+        }
+      </button>
+      @if (chosenElsewhere; as chosen) {
+        <button type="button" class="line chosen" aria-pressed="true">
+          <span><strong>{{ chosen.name }}</strong><small>Chosen before</small></span>
+          <app-icon name="check"></app-icon>
+        </button>
+      }
+      @for (item of guides; track item.key + item.id) {
+        <button type="button" class="line" [class.chosen]="isChosen(item)" [attr.aria-pressed]="isChosen(item)" (click)="chooseGuide(item)">
+          <span>
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.guide }}{{ item.now ? " · On now: " + item.now : "" }}</small>
+          </span>
+          @if (isChosen(item)) {
+            <app-icon name="check"></app-icon>
+          }
+        </button>
+      } @empty {
+        <p>
+          @if (state === "failed") {
+            The TV guides can't be searched right now. Try again in a moment.
+          } @else if (state === "done") {
+            Nothing found. Try fewer words. You can add more TV guides in the settings, at your playlist.
+          }
+        </p>
+      }
+    } @else if (state === "failed") {
+      <p>{{ live ? "The logos" : "The titles" }} can't be reached right now. Try again in a moment.</p>
+    } @else if (live) {
+      @for (logo of logos; track logo.image) {
+        <button
+          type="button"
+          class="result"
+          [class.chosen]="logo.image === image"
+          [attr.aria-pressed]="logo.image === image"
+          [title]="logo.name"
+          (click)="chooseLogo(logo)"
+        >
+          <span class="logo"><img [src]="logo.image | picture" alt="" loading="lazy" draggable="false" (error)="leaveOut(logo)" /></span>
+          <strong>{{ logo.name }}</strong>
+          <small>{{ about(logo) }}</small>
+        </button>
+      } @empty {
+        <p>{{ state === "looking" ? "Searching. The first time takes a few seconds" : "No logos found. Try fewer words" }}</p>
+      }
+    } @else {
+      @for (item of titles; track item.imdb_id) {
+        <button
+          type="button"
+          class="result"
+          [class.chosen]="item.imdb_id === imdbId"
+          [attr.aria-pressed]="item.imdb_id === imdbId"
+          [title]="item.title"
+          (click)="chooseTitle(item)"
+        >
+          <span class="logo">
+            @if (item.poster) {
+              <img [src]="item.poster | picture" alt="" loading="lazy" draggable="false" (error)="item.poster = undefined" />
+            } @else {
+              {{ item.title }}
+            }
+          </span>
+          <strong>{{ item.title }}</strong>
+          <small>{{ item.year }}</small>
+        </button>
+      } @empty {
+        <p>{{ state === "looking" ? "Searching" : "Nothing found. Try fewer words" }}</p>
+      }
+    }
+  </div>
+  @if (problem) {
+    <p class="problem" role="alert">{{ problem }}</p>
+  }
+</form>
+<div class="modal-footer">
+  @if (edited) {
+    <button type="button" class="btn btn-secondary original" [disabled]="saving" (click)="restore()">Restore to default</button>
+  }
+  <button type="button" class="btn btn-primary" [disabled]="saving" (click)="save()">Save</button>
+</div>

@@ -83,20 +83,17 @@ export class SourceTileComponent implements OnInit, OnDestroy {
 
   /** Where the guide comes from. */
   get guideOrigin(): string {
-    const { own, added, address } = this.guide!;
-    if (added) return own ? `${added.toLocaleString("en-GB")} from your own guide` : "From your own guide";
-    if (address) return "Your own guide adds nothing now";
+    const { own, added, guides } = this.guide!;
+    const yours = guides.length > 1 ? "your own guides" : "your own guide";
+    if (added) return own ? `${added.toLocaleString("en-GB")} from ${yours}` : `From ${yours}`;
+    if (guides.length) return `${yours[0].toUpperCase() + yours.slice(1)} ${guides.length > 1 ? "add" : "adds"} nothing now`;
     return own ? "From your provider" : "Your provider has none";
   }
 
-  /** Adds one, or changes it. */
+  /** Adds one, or removes it. */
   changeGuide() {
     const modal = this.actions.openModal(ExtraGuideModalComponent, "ExtraGuideModal", { backdrop: "static", size: "md" });
-    Object.assign(modal.componentInstance, {
-      source: this.source,
-      address: this.guide?.address ?? "",
-      saved: !!this.guide?.address,
-    });
+    Object.assign(modal.componentInstance, { source: this.source, guides: this.guide?.guides ?? [] });
   }
 
   get icon(): IconName {

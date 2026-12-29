@@ -13,4 +13,6 @@ export class Filters {
   public use_keywords!: boolean;
   public sort!: SortType;
   public season?: number;
+  /** Also the hidden ones, for the list of categories. */
+  public with_hidden?: boolean;
 }

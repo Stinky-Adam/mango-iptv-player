@@ -35,6 +35,9 @@
   --faint: #867b7f;
   --accent: #f5a13d;
   --accent-hover: #ffb35a;
+  /* Filled buttons: a big one in the accent colour looks more like sand than like orange */
+  --button: #ff8a1f;
+  --button-hover: #ffa047;
   --on-accent: #23150a;
   /* The star of favourites */
   --gold: #ffc83d;
@@ -97,7 +100,7 @@ a:hover {
 
 ::selection {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 :focus-visible {
@@ -164,13 +167,13 @@ select:focus-visible {
 .btn-primary,
 .btn-success {
   --bs-btn-color: var(--on-accent);
-  --bs-btn-bg: var(--accent);
+  --bs-btn-bg: var(--button);
   --bs-btn-hover-color: var(--on-accent);
-  --bs-btn-hover-bg: var(--accent-hover);
+  --bs-btn-hover-bg: var(--button-hover);
   --bs-btn-active-color: var(--on-accent);
-  --bs-btn-active-bg: var(--accent-hover);
+  --bs-btn-active-bg: var(--button-hover);
   --bs-btn-disabled-color: var(--on-accent);
-  --bs-btn-disabled-bg: var(--accent);
+  --bs-btn-disabled-bg: var(--button);
 }
 
 .btn-secondary {
@@ -292,7 +295,7 @@ select.form-control option {
 }
 
 .form-switch .form-check-input:checked {
-  background-color: var(--accent);
+  background-color: var(--button);
 }
 
 input[type="range"] {
@@ -359,6 +362,11 @@ input[type="range"]::-webkit-slider-thumb:active {
   --bs-dropdown-link-color: var(--text);
   --bs-dropdown-link-active-color: var(--on-accent);
   --bs-dropdown-link-active-bg: var(--accent);
+}
+
+/* Menus also open from a pop-up, and next to a video */
+.cdk-overlay-container {
+  z-index: 1150;
 }
 
 .mat-mdc-menu-panel.mat-mdc-menu-panel {
@@ -494,7 +502,7 @@ input[type="range"]::-webkit-slider-thumb:active {
   height: calc(100vh - var(--mini-height));
 }
 
-/* While dragging a favourite (see reorder.directive.ts) */
+/* While dragging a favourite, or a row of the home page (see reorder.directive.ts) */
 .reordering,
 .reordering * {
   cursor: grabbing !important;
@@ -502,7 +510,8 @@ input[type="range"]::-webkit-slider-thumb:active {
 
 .reorder-copy {
   position: fixed;
-  z-index: 1000;
+  /* Also in front of a pop-up */
+  z-index: 1300;
   border-radius: var(--radius);
   pointer-events: none;
   filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.5));

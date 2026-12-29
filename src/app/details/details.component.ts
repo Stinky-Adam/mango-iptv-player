@@ -5,7 +5,7 @@ import { Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
 import { ErrorService } from "../error.service";
 import { Channel } from "../models/channel";
-import { Details, Episode, EpisodeDetails } from "../models/library";
+import { Age, Details, Episode, EpisodeDetails } from "../models/library";
 import { MediaType } from "../models/mediaType";
 import { GlowService } from "./glow.service";
 import { VpnService } from "../vpn/vpn.service";
@@ -35,6 +35,7 @@ export class DetailsComponent implements OnInit, OnDestroy {
   year?: string;
   poster?: string;
   details?: Details;
+  age?: Age;
   /** Set once the picture has loaded, so it fades in. */
   background?: string;
   logo?: string;
@@ -61,14 +62,26 @@ export class DetailsComponent implements OnInit, OnDestroy {
       const episode = this.episodes.find((x) => x.channel.id === channel.id);
       if (episode) episode.last_watched = Date.now() / 1000;
     });
+    this.watching.add(this.actions.edited.subscribe((channel) => channel === this.channel && this.startAgain()));
+    this.describe();
+    if (this.show) this.loadEpisodes();
+    else this.progress.load([this.channel]);
+  }
+
+  /** The user may have said that it's another title. */
+  private startAgain() {
+    this.details = this.age = this.poster = this.background = this.logo = undefined;
+    this.loading = true;
+    this.describe();
+  }
+
+  private describe() {
     const { title, year } = splitYear(this.channel.name);
     this.title = title;
     this.year = year;
     // For shows this is a picture of an episode, so only used when there is nothing better.
-    if (!this.show) this.poster = largeImage(this.channel.image || undefined);
+    if (!this.show || this.channel.own_image) this.poster = largeImage(this.channel.image || undefined);
     this.loadDetails();
-    if (this.show) this.loadEpisodes();
-    else this.progress.load([this.channel]);
   }
 
   ngOnDestroy() {
@@ -114,6 +127,12 @@ export class DetailsComponent implements OnInit, OnDestroy {
     if (last < 0) return this.episodes.find((x) => x.season > 0) ?? this.episodes[0];
     const finished = this.progress.get(this.episodes[last].channel)?.finished;
     return (finished && this.episodes[last + 1]) || this.episodes[last];
+  }
+
+  /** Whether there is something to forget. Not while it plays, as that remembers it again. */
+  get canReset(): boolean {
+    const watched = this.show ? this.episodes.map((x) => x.channel) : [this.channel];
+    return watched.some((x) => this.progress.get(x)) && !watched.some((x) => this.actions.isPlaying(x));
   }
 
   /** What the big button plays. */
@@ -177,6 +196,15 @@ export class DetailsComponent implements OnInit, OnDestroy {
     openLink(`https://www.youtube.com/watch?v=${this.details!.trailer}`);
   }
 
+  /** Later than the rest, which doesn't have to wait for it. */
+  private async findAge() {
+    const { age, imdb_id: imdbId } = this.details!;
+    this.age = age;
+    if (age || this.show || !imdbId) return;
+    // The page is fine without.
+    this.age = (await invoke<Age | null>("get_age", { imdbId }).catch(() => null)) ?? undefined;
+  }
+
   private async loadDetails() {
     try {
       this.details = await invoke<Details>("get_details", { channel: this.channel });
@@ -185,6 +213,7 @@ export class DetailsComponent implements OnInit, OnDestroy {
       this.preload(this.details.background, (image) => (this.background = image));
       this.preload(this.details.logo, (image) => (this.logo = image));
       this.describeEpisodes();
+      this.findAge();
     } catch (e) {
       // The rest of the page works without.
       console.error(e);

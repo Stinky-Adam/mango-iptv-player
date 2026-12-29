@@ -31,6 +31,9 @@ const ARG_LOOP_PLAYLIST: &str = "--loop-playlist=inf";
 const ARG_RECONNECT: &str = r#"--stream-lavf-o=reconnect_on_network_error=1,reconnect_on_http_error="429,5xx",reconnect_delay_max=7"#;
 const RECONNECT_TS: &str = ",reconnect=1,reconnect_streamed=1,reconnect_at_eof=1";
 const ARG_DISABLE_CURL: &str = "--curl-enabled=no";
+/// Seconds of the stream that are looked at before it plays, instead of 5. Everything in it is announced at its start, but the player
+/// otherwise waits for a bit of all of it, also of sound or subtitles that are silent. Not in safe mode.
+const ARG_SHORT_ANALYSIS: &str = "--demuxer-lavf-analyzeduration=1";
 const ARG_NO_TLS_VERIFY: &str = "--tls-verify=no";
 const ARG_HWDEC: &str = "--hwdec=auto";
 const ARG_GPU_NEXT: &str = "--vo=gpu-next";
@@ -55,6 +58,17 @@ static HAS_CURL_OPTION: LazyLock<bool> = LazyLock::new(|| {
         .status()
         .is_ok_and(|status| status.success())
 });
+
+/// Finds out beforehand what the first video would otherwise have to wait for.
+pub fn warm_up() {
+    std::thread::spawn(|| {
+        LazyLock::force(&HAS_CURL_OPTION);
+        #[cfg(target_os = "macos")]
+        if let Err(e) = crate::mac_mpv::functions() {
+            crate::log::log(format!("{e:#}"));
+        }
+    });
+}
 
 pub async fn play(
     channel: Channel,
@@ -176,7 +190,7 @@ pub(crate) fn get_play_args(
     if OS == "macos" && *MPV_PATH != MPV_BIN_NAME {
         args.push(format!("{}{}", ARG_YTDLP_PATH, *YTDLP_PATH));
     }
-    args.push(format!("{}{}", ARG_TITLE, channel.name));
+    args.push(format!("{}{}", ARG_TITLE, crate::edits::get_name(channel)));
     args.push(ARG_MSG_LEVEL.to_string());
     args.push(ARG_NO_TLS_VERIFY.to_string());
     if *HAS_CURL_OPTION {
@@ -191,6 +205,7 @@ pub(crate) fn get_play_args(
         let source_url = source.as_ref().and_then(|s| s.url.as_deref());
         if !safe_mode && is_ts_stream(url, source_url) {
             reconnect.push_str(RECONNECT_TS);
+            args.push(ARG_SHORT_ANALYSIS.to_string());
         }
     }
     args.push(reconnect);

@@ -34,6 +34,11 @@ export class ChannelTileComponent implements OnDestroy {
   private closed = false;
   /** For categories. */
   @Input() count?: number;
+  /** A click hides the category, or shows it again. */
+  @Input() hiding = false;
+  /** Has a button to show it again, in the list of hidden ones. */
+  @Input() restorable = false;
+  @Output() restore = new EventEmitter<Channel>();
   @Output() open = new EventEmitter<Channel>();
   @Output() guide = new EventEmitter<Channel>();
   @Output() menu = new EventEmitter<MouseEvent>();
@@ -107,7 +112,7 @@ export class ChannelTileComponent implements OnDestroy {
   private completeCover(channel: Channel) {
     const isShow = channel.media_type === MediaType.serie;
     const still = this.image;
-    if (isShow) this.image = undefined;
+    if (isShow && !channel.own_image) this.image = undefined;
     // Outside Angular: with hundreds of covers, checking the whole page for each one freezes the app.
     this.zone.runOutsideAngular(() => {
       this.watcher = new IntersectionObserver(
@@ -115,7 +120,7 @@ export class ChannelTileComponent implements OnDestroy {
           if (!entry.isIntersecting) return;
           this.watcher?.disconnect();
           this.posters.getRating(channel).then((rating) => this.update(channel, () => (this.rating = rating)));
-          if (isShow || !still) this.findPoster(channel, still);
+          if ((isShow && !channel.own_image) || !still) this.findPoster(channel, still);
         },
         { root: null, rootMargin: "300px" },
       );
@@ -145,6 +150,7 @@ export class ChannelTileComponent implements OnDestroy {
     this.changes.detectChanges();
   }
 
+  showAgain = () => this.restore.emit(this.channel);
   toggleFavorite = () => this.actions.toggleFavorite(this.channel);
   showGuide = () => {
     this.catchUp.shown = undefined;

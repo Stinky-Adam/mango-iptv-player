@@ -123,8 +123,8 @@ label:last-child {
 
 .form-check-input:checked,
 .form-check-input:indeterminate {
-  border-color: var(--accent);
-  background-color: var(--accent);
+  border-color: var(--button);
+  background-color: var(--button);
 }
 
 /* Stays in view under a long list */

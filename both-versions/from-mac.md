@@ -42,6 +42,41 @@ Each change gets the next number and one of these:
   a mouse button was let go where the page didn't see it, a row ignored the mouse: no orange outline until the next click. It now lets go at the
   first movement without a button (`scroll-row.component.ts`, also in `timeline.component.ts` and `reorder.directive.ts`). Check on Windows: the end of
   every row on Home, auto-scroll, dragging a row, the EPG and the favourites, and the outline afterwards.
+- M13, **merge**: a welcome tour after the first-time setup, which points at what is where, with "Skip". "Replay welcome tour" in the settings shows it
+  again (`src/app/tour/`, setting `tour`). Check on Windows: the whole tour, also in the smallest window.
+- M14, **merge**: in "Edit Homepage" the blocks of Home can be dragged into another order, or moved with the keyboard, and put back (`home_order`,
+  `edit-home-modal`, `dashboard`, `reorder.directive.ts`).
+- M15, **merge**: a reminder can come when a programme starts, or 5, 15 or 30 minutes before (`reminder-menu.component.ts`, `reminder.service.ts`,
+  `epg.rs`). The database gets the column `minutes_before`: make a copy before the first start.
+- M16, **merge**: "Hide/Show" on the pages with categories hides a category with all that is in it, everywhere in the app. It's undone there, or in the
+  settings under Hidden, where everything now has "Show again" (`home.component`, `channel-tile`, `sql.rs`, `library.rs`, `progress.rs`). `groups.hidden`
+  says for which kinds. No change to the database is needed for that.
+- M17, **merge**: a channel whose stored video came in slowly stayed about 25 seconds behind, until "Go live" was pressed. The rest is now skipped
+  once it's in (`Opening`, `embedded.rs`). Check on Windows with a real channel: how far behind it is after half a minute. "Go live" can still come for
+  up to 10 seconds: how soon the next burst comes isn't known when a channel opens.
+- M18, **merge**: channels open faster. mpv looked at 5 seconds of every stream before it played (`ARG_SHORT_ANALYSIS` in `mpv.rs`, not in safe mode),
+  the app asked mpv for its version at the first channel (`warm_up`), and it waits shorter for stored video. Check on Windows: 4K, HDR, a channel with
+  more than one sound track or subtitles, and rewinding.
+- M19, **merge**: "Reset progress" for a movie, an episode or a whole show: right-click, also in "Continue watching", and a button on its page
+  (`progress.rs`, `channel-menu`). The orange border there goes around the picture too (`continue-row.component.css`).
+- M20, **merge**: the big buttons and the switches are a real orange (`--button` in `styles.css`), as the owner asked.
+- M21, **merge**: the age rating on a movie's page, from Wikidata, by its number on IMDb (`age.rs`, `age.component.ts`). For series there is no good free
+  source. The official symbols of the BBFC need its permission, so it's a badge of our own.
+- M22, **merge**: "Edit info" in the right-click menu: another name and logo for a channel, or another name for a movie or series and which title it
+  is, when the description, rating or cast is of the wrong one. What was edited has a small pencil (`edits.rs`, `logos.rs`, `src/app/edit-info/`). The
+  database gets the table `edits`: make a copy before the first start.
+- M23, **merge**: "Edit info" of a channel also has the tab "TV guide": search every channel in the provider's guide and in the ones that were added, and
+  choose one (`search_lists`, `use_chosen` and `find_link` in `guide.rs`). A playlist can now have several added guides (`extra_guide.rs`,
+  `extra-guide-modal`). The database changes again (`added_guides` takes the place of `extra_guides`), and every guide is downloaded once more at the
+  first start. Check on Windows: a guide that was added before is still there, also by file, and a channel with a chosen guide.
+- M24, **merge**: "Edited by you" in the settings lists what was edited, in tabs, to change it again or restore it (`edited-modal`). "Restore to
+  default" there and in "Edit info" asks first.
+  Removing an added guide asks first too, as the next one moves under the mouse.
+- M25, **merge**: in the EPG view, the pencil and the clock of catch-up are next to each other, and names never reach them (`timeline.component`).
+- M26, **make**: version 1.2.1 for Windows, with M13 to M25. The number is already in `package.json`, `Cargo.toml` and `tauri.conf.json`, and the text
+  is `scripts/github/release-1.2.1.md` (put the installer's SHA-256 where it says WINDOWS_SHA256). On GitHub there is a draft `v1.2.1` with
+  `MangoIPTV.dmg` in it: add `MangoIPTV-setup.exe` to that one. It can only be published once both files are in it, or the download button for Windows leads
+  nowhere.
 
 ## Done here, from `from-windows.md`
 

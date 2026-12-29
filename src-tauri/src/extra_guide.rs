@@ -1,5 +1,5 @@
-//! A TV guide that someone adds to a playlist, by link or file. It fills in the channels that the provider has nothing for. In
-//! the cache it has the number of its playlist with a minus, next to the provider's own.
+//! TV guides that someone adds to a playlist, by link or file. They fill in the channels that the provider has nothing for, the first
+//! one first, and those for which someone chose them. In the cache each has a key next to the provider's own, see `get_key`.
 
 use std::{
     collections::HashSet,
@@ -12,11 +12,11 @@ use std::{
 use anyhow::{Context, Result, bail};
 use chrono::Utc;
 use flate2::bufread::MultiGzDecoder;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 use serde::Serialize;
 
 use crate::{
-    cache,
+    cache, edits,
     guide::{self, LiveStream},
     media_type, sql,
     titles::{loosen_channel, simplify_channel},
@@ -30,53 +30,111 @@ const PACKED: [u8; 2] = [0x1f, 0x8b];
 const HEAD: usize = 1000;
 const NOT_A_GUIDE: &str = "That isn't a TV guide. Guides are usually called epg.xml, guide.xml or epg.xml.gz.";
 
-/// What the settings show about the guide of a playlist.
+/// More playlists than anyone has.
+const NEXT: i64 = 1_000_000;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Added {
+    pub key: i64,
+    pub address: String,
+}
+
+/// What the settings show about the guides of a playlist.
 #[derive(Debug, Serialize)]
 pub struct Info {
-    /// Live channels with a guide from the provider, and from the added one.
+    /// Live channels with a guide from the provider, and from the added ones.
     own: usize,
     added: usize,
     total: usize,
-    address: Option<String>,
-    updated: Option<i64>,
+    guides: Vec<AddedInfo>,
 }
 
-pub fn get_key(source_id: i64) -> i64 {
-    -source_id
+#[derive(Debug, Serialize)]
+struct AddedInfo {
+    key: i64,
+    name: String,
+    address: String,
+    /// How many channels get their guide from it.
+    used: usize,
+    /// How many channels are in it.
+    channels: usize,
 }
 
-pub fn get_address(source_id: i64) -> Result<Option<String>> {
-    let address = sql::get_conn()?
-        .query_row("SELECT address FROM extra_guides WHERE source_id = ?", [source_id], |row| row.get(0))
-        .optional()?;
-    Ok(address)
+/// The first one of playlist 7 is -7, the second one -1000007.
+fn get_key(source_id: i64, place: i64) -> i64 {
+    -(place * NEXT + source_id)
+}
+
+/// Which playlist a guide belongs to, also of the provider's own.
+pub fn get_playlist(key: i64) -> i64 {
+    key.abs() % NEXT
+}
+
+/// In the order in which they were added, which is also the order in which they are used.
+pub fn get_added(source_id: i64) -> Result<Vec<Added>> {
+    let added = sql::get_conn()?
+        .prepare_cached("SELECT key, address FROM added_guides WHERE source_id = ? ORDER BY key DESC")?
+        .query_map([source_id], |row| Ok(Added { key: row.get(0)?, address: row.get(1)? }))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(added)
+}
+
+/// Such as "epg_ripper_UK1.xml.gz". Never more of a link, as that can contain a login.
+pub fn get_name(address: &str) -> String {
+    let Some(url) = is_link(address).then(|| reqwest::Url::parse(address).ok()).flatten() else {
+        return Path::new(address).file_name().unwrap_or_default().to_string_lossy().to_string();
+    };
+    let file = url.path().rsplit('/').next().unwrap_or_default();
+    let host = url.host_str().unwrap_or_default();
+    let is_file = [".xml", ".gz", ".xmltv"].iter().any(|x| file.to_lowercase().ends_with(x));
+    if is_file { file.to_string() } else { host.trim_start_matches("www.").to_string() }
 }
 
 pub fn get_info(source_id: i64) -> Result<Info> {
     let channels = get_channel_ids(source_id)?;
-    let (own, added) = guide::count_links(&channels)?;
-    let updated = cache::get_guide()?
-        .query_row("SELECT updated FROM guide_updates WHERE source_id = ?", [get_key(source_id)], |row| row.get(0))
-        .optional()?;
-    Ok(Info { own, added, total: channels.len(), address: get_address(source_id)?, updated })
+    let used = guide::count_links(&channels)?;
+    let conn = cache::get_guide()?;
+    let mut count = conn.prepare("SELECT count(*) FROM guide_lists WHERE source_id = ?")?;
+    let guides = get_added(source_id)?
+        .into_iter()
+        .map(|Added { key, address }| {
+            let channels = count.query_row([key], |row| row.get(0))?;
+            Ok(AddedInfo { key, name: get_name(&address), used: used.get(&key).copied().unwrap_or_default(), channels, address })
+        })
+        .collect::<Result<_>>()?;
+    let sum = |added: bool| used.iter().filter(|(key, _)| (**key < 0) == added).map(|(_, count)| count).sum();
+    Ok(Info { own: sum(false), added: sum(true), total: channels.len(), guides })
 }
 
-/// Only kept when it works. The errors are for the one who adds it.
+/// Only kept when it works. The errors are for the one who adds it. One that is there already is only fetched again.
 pub async fn add(source: &Source, address: &str) -> Result<()> {
     let source_id = source.id.context("no source id")?;
     let address = tidy_address(address)?;
-    load(source, &address).await?;
-    sql::get_conn()?.execute("INSERT OR REPLACE INTO extra_guides VALUES (?, ?)", params![source_id, address])?;
+    let known = get_added(source_id)?;
+    let key = match known.iter().find(|x| x.address == address) {
+        Some(same) => same.key,
+        None => find_free_key(source_id, &known),
+    };
+    let added = Added { key, address };
+    load(source, &added).await?;
+    sql::get_conn()?.execute("INSERT OR REPLACE INTO added_guides VALUES (?, ?, ?)", params![key, source_id, added.address])?;
     Ok(())
 }
 
-pub fn remove(source_id: i64) -> Result<()> {
-    sql::get_conn()?.execute("DELETE FROM extra_guides WHERE source_id = ?", [source_id])?;
-    guide::forget(get_key(source_id))
+fn find_free_key(source_id: i64, known: &[Added]) -> i64 {
+    (0..).map(|place| get_key(source_id, place)).find(|key| known.iter().all(|x| x.key != *key)).unwrap_or_default()
+}
+
+pub fn remove(key: i64) -> Result<()> {
+    sql::get_conn()?.execute("DELETE FROM added_guides WHERE key = ?", [key])?;
+    edits::forget_guide(key)?;
+    guide::forget(key)
 }
 
 /// Gets the guide again, and keeps the parts that belong to a channel of the playlist.
-pub async fn load(source: &Source, address: &str) -> Result<()> {
+pub async fn load(source: &Source, added: &Added) -> Result<()> {
+    let Added { key, address } = added;
+    let key = *key;
     let source_id = source.id.context("no source id")?;
     // Its guide codes, which match better than names. Without them it works too.
     let mut streams = guide::get_codes(source_id)?;
@@ -85,13 +143,13 @@ pub async fn load(source: &Source, address: &str) -> Result<()> {
     }
     if !is_link(address) {
         let path = PathBuf::from(address);
-        return tauri::async_runtime::spawn_blocking(move || save(source_id, streams, &path)).await?;
+        return tauri::async_runtime::spawn_blocking(move || save(source_id, key, streams, &path)).await?;
     }
-    let path = guide::guide_path(get_key(source_id))?;
+    let path = guide::guide_path(key)?;
     let result = async {
         download(source, address, &path).await?;
         let path = path.clone();
-        tauri::async_runtime::spawn_blocking(move || save(source_id, streams, &path)).await?
+        tauri::async_runtime::spawn_blocking(move || save(source_id, key, streams, &path)).await?
     }
     .await;
     _ = std::fs::remove_file(&path);
@@ -194,7 +252,7 @@ fn open(path: &Path) -> Result<Box<dyn BufRead>> {
     Ok(unpacked)
 }
 
-fn save(source_id: i64, streams: Vec<LiveStream>, path: &Path) -> Result<()> {
+fn save(source_id: i64, key: i64, streams: Vec<LiveStream>, path: &Path) -> Result<()> {
     let now = Utc::now().timestamp();
     // First only what is in it: guides can have thousands of channels that aren't in the playlist.
     let mut guide = guide::read_guide(open(path)?, now, |_, p| Ok(p.stop > now))?;
@@ -207,11 +265,12 @@ fn save(source_id: i64, streams: Vec<LiveStream>, path: &Path) -> Result<()> {
     guide.names.retain(|(name, _)| !name.is_empty() && names.contains(name));
     let mut wanted: HashSet<String> = guide.names.iter().map(|(_, id)| id.clone()).collect();
     wanted.extend(streams.iter().filter_map(LiveStream::get_guide_id).filter(|id| guide.ids.contains(id)));
-    if wanted.is_empty() {
-        bail!("That guide works, but none of its channels are in this playlist.");
-    }
+    // Also of other playlists.
+    let chosen = edits::get_guides().into_iter().map(|(.., x)| x).filter(|x| x.key == key).map(|x| x.id);
+    wanted.extend(chosen.filter(|id| guide.ids.contains(id)));
+    // There may be nothing, as someone can still choose from it for a channel.
     guide.ids = wanted;
-    guide::replace(get_key(source_id), &streams, &guide, now, open(path)?)
+    guide::replace(key, &streams, &guide, now, open(path)?)
 }
 
 fn get_channel_names(source_id: i64) -> Result<Vec<String>> {
@@ -243,6 +302,26 @@ mod test_extra_guide {
         }
         #[cfg(windows)]
         assert_eq!(tidy_address("\"C:\\My files\\epg.xml\"").unwrap(), "C:\\My files\\epg.xml");
+    }
+
+    #[test]
+    fn keeps_several_apart() {
+        assert_eq!((get_key(7, 0), get_key(7, 1)), (-7, -1_000_007));
+        for key in [7, -7, -1_000_007, -3_000_007] {
+            assert_eq!(get_playlist(key), 7);
+        }
+        let added = |key| Added { key, address: String::new() };
+        assert_eq!(find_free_key(7, &[]), -7);
+        assert_eq!(find_free_key(7, &[added(-7), added(-2_000_007)]), -1_000_007);
+    }
+
+    #[test]
+    fn names_never_have_a_login() {
+        assert_eq!(get_name("https://a.test/epgs/UK1.xml.gz?token=secret"), "UK1.xml.gz");
+        assert_eq!(get_name("http://www.a.test:80/xmltv.php?username=me&password=secret"), "a.test");
+        assert_eq!(get_name("http://me:secret@a.test/me/secret"), "a.test");
+        #[cfg(unix)]
+        assert_eq!(get_name("/Users/me/my guide.xml"), "my guide.xml");
     }
 
     #[test]

@@ -50,7 +50,7 @@
         } @else {
           @if (on.programme; as programme) {
             @if (programme.start > guide.time) {
-              <button class="round" [class.on]="reminders.has(on.channel, programme)" [disabled]="!reminders.possible" [title]="reminders.getHint(on.channel, programme)" (click)="reminders.toggle(on.channel, programme)">
+              <button class="round" [class.on]="reminders.has(on.channel, programme)" [disabled]="!reminders.possible" [title]="reminders.getHint(on.channel, programme)" aria-haspopup="menu" (click)="reminders.ask($event, on.channel, programme)">
                 <app-icon [name]="reminders.has(on.channel, programme) ? 'belled' : 'bell'"></app-icon>
               </button>
             }

@@ -36,6 +36,7 @@ import { SECTIONS } from "../sidebar/sidebar.component";
 import { RefreshService } from "../refresh/refresh.service";
 import { SavedPage, SavedService } from "../saved/saved.service";
 import { SportsService } from "../sports/sports.service";
+import { TourPage, TourService } from "../tour/tour.service";
 import { TrayService } from "../tray.service";
 import { getPage, isInputFocused } from "../utils";
 import { applyZoom } from "../zoom";
@@ -89,6 +90,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   categories: Category[] = [];
   totals: Record<number, number> = {};
   category?: Category;
+  /** Set by the button "Hide/Show". Only counts on the page with all categories, see `hiding`. */
+  private hidingOn = false;
   loading = true;
   /** True while what is shown belongs to an earlier search. */
   outdated = false;
@@ -137,6 +140,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     public refresher: RefreshService,
     public saved: SavedService,
     private tray: TrayService,
+    private tour: TourService,
     private progress: ProgressService,
     private catchUp: CatchUpService,
     public sports: SportsService,
@@ -162,6 +166,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       }),
       interval(CHECK_REFRESH_MS).subscribe(() => this.refreshIfDue()),
       this.tray.asked.subscribe(() => this.doTrayChoice()),
+      this.tour.asked.subscribe((page) => this.showForTour(page)),
     );
   }
 
@@ -207,6 +212,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       });
       this.runOnce("epgCheckedOnStart", () => invoke("on_start_check_epg"));
       if (settings.resume_channel) this.runOnce("resumed", () => this.playLastChannel());
+      // Before anything that would open a pop-up on top of it.
+      this.tour.startIfAsked();
       this.refreshIfDue();
       this.guide.refresh();
       this.doTrayChoice();
@@ -246,6 +253,14 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     } catch (e) {
       this.error.handleError(e);
     }
+  }
+
+  private async showForTour(page: TourPage) {
+    const { view_type, query } = this.filters ?? {};
+    const isPlain = view_type === ViewMode.All && !query && !this.category && !this.details && !this.sports.shown && !this.saved.page;
+    if (page === "home") {
+      if (!isPlain || !this.atHome) await this.goHome();
+    } else if (!isPlain || this.atHome || this.section !== MediaType.livestream) await this.chooseSection(MediaType.livestream);
   }
 
   private useSettings(settings: Settings, sources: Source[]) {
@@ -314,7 +329,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   /** Not while watching: a refresh gives every channel a new number. */
   private async refreshIfDue() {
     const hours = this.memory.Settings.refresh_hours;
-    const busy = this.memory.Loading || this.memory.ModalRef || this.player.sessions.length > 0 || this.memory.Playing.size > 0;
+    const watching = this.player.sessions.length > 0 || this.memory.Playing.size > 0;
+    const busy = watching || this.memory.Loading || this.memory.ModalRef || this.tour.step;
     if (hours === null || busy || Date.now() < nextRefresh) return;
     const oldest = Date.now() / 1000 - hours * 3600;
     const isOld = (source: Source) =>
@@ -361,7 +377,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       this.loading = this.outdated = false;
       return;
     }
-    const filters = { ...this.filters, page: more ? this.filters.page + 1 : 1 };
+    const filters = { ...this.filters, with_hidden: this.hiding, page: more ? this.filters.page + 1 : 1 };
     this.loading = true;
     try {
       const channels = await invoke<Channel[]>("search", { filters });
@@ -429,6 +445,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     this.setAtHome(false);
     const listed = view === ViewMode.Favorites || view === ViewMode.History || view === ViewMode.Hidden;
     this.category = category;
+    this.hidingOn = false;
     this.closeOpened();
     this.clearSearch();
     this.filters.view_type = view;
@@ -636,7 +653,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   async open(channel: Channel) {
     if (channel.media_type === MediaType.group) {
       const count = this.getCount(channel) ?? 0;
-      await this.show(ViewMode.Categories, { id: channel.id!, name: channel.name!, count });
+      await this.show(ViewMode.Categories, { id: channel.id!, name: channel.name!, count, hidden: channel.hidden });
       return;
     }
     // While choosing something for Multiview, a click always plays it.
@@ -693,13 +710,48 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   }
 
   async hideCategory(category: Category) {
-    await this.actions.toggleHidden({
-      id: category.id,
-      name: category.name,
-      media_type: MediaType.group,
-      hidden: false,
-    });
-    if (this.category?.id === category.id) await this.show(ViewMode.All);
+    const hidden = !category.hidden;
+    const group = { id: category.id, name: category.name, media_type: MediaType.group, hidden: !hidden };
+    await this.actions.toggleHidden(group, this.section);
+    // It didn't work.
+    if (group.hidden !== hidden || this.category?.id !== category.id) return;
+    if (hidden) await this.show(ViewMode.All);
+    else this.category = { ...category, hidden };
+  }
+
+  /** In the list of what is hidden. */
+  async showAgain(channel: Channel) {
+    await this.actions.toggleHidden(channel, this.section);
+    // With a category that happens already.
+    if (!channel.hidden && channel.media_type !== MediaType.group) this.memory.Refresh.next(false);
+  }
+
+  /** On the page with all categories of a section. */
+  get canHide(): boolean {
+    return !this.atHome && !this.category && this.filters?.view_type === ViewMode.Categories;
+  }
+
+  /** A click on a category then hides it, or shows it again. */
+  get hiding(): boolean {
+    return this.hidingOn && this.canHide;
+  }
+
+  async toggleHiding() {
+    this.hidingOn = !this.hiding;
+    await this.load();
+  }
+
+  async switchCategory(channel: Channel) {
+    const hidden = !channel.hidden;
+    channel.hidden = hidden;
+    try {
+      await this.actions.hideGroup(channel.id!, hidden, this.section);
+      this.loadTotals();
+      this.loadCategories();
+    } catch (e) {
+      channel.hidden = !hidden;
+      this.error.handleError(e, `Failed to change "${channel.name}"`);
+    }
   }
 
   // Searching
@@ -895,6 +947,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     else if (this.sports.shown) this.sports.close();
     else if (this.filters?.query) await this.endSearch();
     else if (this.searchFocused) this.focusTile(0);
+    else if (this.hiding) await this.toggleHiding();
     else if (this.category) {
       await this.show(this.filters?.view_type === ViewMode.Categories ? ViewMode.Categories : ViewMode.All);
     } else if (this.filters?.view_type === ViewMode.Categories) await this.show(ViewMode.All);

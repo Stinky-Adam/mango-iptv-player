@@ -1,5 +1,6 @@
 import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
+import { Subject } from "rxjs";
 import { ErrorService } from "../error.service";
 import { MemoryService } from "../memory.service";
 import { Channel } from "../models/channel";
@@ -7,9 +8,23 @@ import { EPGNotify } from "../models/epgNotify";
 import { Programme } from "../models/library";
 import { describeChannel } from "../names";
 
-/** Tells when a programme starts. Needs the tray icon. */
+/** In minutes before the start. */
+const CHOICES = [0, 5, 15, 30];
+
+export interface ReminderQuestion {
+  channel: Channel;
+  programme: Programme;
+  /** Where the menu opens. */
+  x: number;
+  y: number;
+}
+
+/** Tells that a programme starts, or is about to. Needs the tray icon. */
 @Injectable({ providedIn: "root" })
 export class ReminderService {
+  /** Opens the menu with the choices. */
+  readonly asked = new Subject<ReminderQuestion>();
+
   constructor(
     private memory: MemoryService,
     private error: ErrorService,
@@ -20,7 +35,7 @@ export class ReminderService {
   }
 
   load() {
-    this.memory.get_epg_ids().catch((e) => console.error(e));
+    this.memory.loadReminders().catch((e) => console.error(e));
   }
 
   /** Stays the same when the playlist is refreshed. */
@@ -28,34 +43,61 @@ export class ReminderService {
     return `${channel.name}|${programme.start}`;
   }
 
+  /** How many minutes before the start. Nothing without a reminder. */
+  get(channel: Channel, programme: Programme): number | undefined {
+    return this.memory.reminders.get(this.getId(channel, programme));
+  }
+
   has(channel: Channel, programme: Programme): boolean {
-    return this.memory.Watched_epgs.has(this.getId(channel, programme));
+    return this.get(channel, programme) !== undefined;
+  }
+
+  /** Only moments that are still to come. */
+  getChoices(programme: Programme): number[] {
+    return CHOICES.filter((x) => x === 0 || programme.start - x * 60 > Date.now() / 1000);
+  }
+
+  describe(minutes: number): string {
+    return minutes === 0 ? "When it starts" : `${minutes} minutes before`;
   }
 
   getHint(channel: Channel, programme: Programme): string {
     if (!this.possible) return 'Turn on "Keep running when closed" in the settings to use reminders';
-    return this.has(channel, programme) ? "Remove the reminder" : "Remind me when it starts";
+    const minutes = this.get(channel, programme);
+    return minutes === undefined ? "Remind me" : `Reminder: ${this.describe(minutes).toLowerCase()}. Click to change it`;
   }
 
-  async toggle(channel: Channel, programme: Programme) {
+  /** Below the button that was pressed. */
+  ask(event: Event, channel: Channel, programme: Programme) {
+    event.stopPropagation();
+    const { left, bottom } = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.asked.next({ channel, programme, x: left, y: bottom + 4 });
+  }
+
+  /** Also replaces the one there was. */
+  async set(channel: Channel, programme: Programme, minutes: number) {
+    const epg: EPGNotify = {
+      epg_id: this.getId(channel, programme),
+      title: programme.title,
+      channel_name: describeChannel(channel.name).title,
+      start_timestamp: programme.start,
+      minutes_before: minutes,
+    };
+    const moment = minutes === 0 ? "when" : `${minutes} minutes before`;
+    await this.change(() => invoke("add_epg", { epg }), `You will be reminded ${moment} "${programme.title}" starts`);
+  }
+
+  async remove(channel: Channel, programme: Programme) {
+    await this.change(() => invoke("remove_epg", { epgId: this.getId(channel, programme) }), "Reminder removed");
+  }
+
+  private async change(action: () => Promise<unknown>, done: string) {
     if (this.memory.LoadingNotification) return;
     this.memory.LoadingNotification = true;
-    const id = this.getId(channel, programme);
     try {
-      if (this.has(channel, programme)) {
-        await invoke("remove_epg", { epgId: id });
-        this.error.success("Reminder removed");
-      } else {
-        const epg: EPGNotify = {
-          epg_id: id,
-          title: programme.title,
-          channel_name: describeChannel(channel.name).title,
-          start_timestamp: programme.start,
-        };
-        await invoke("add_epg", { epg });
-        this.error.success(`You will be reminded when "${programme.title}" starts`);
-      }
-      await this.memory.get_epg_ids();
+      await action();
+      this.error.success(done);
+      await this.memory.loadReminders();
     } catch (e) {
       this.error.handleError(e);
     }

@@ -181,9 +181,10 @@ pub fn get_categories(source_ids: Vec<i64>, media_type: u8) -> Result<Vec<Catego
     let query = format!(
         "SELECT g.id, g.name, COUNT(*) FROM channels c JOIN groups g ON g.id = c.group_id
          WHERE c.media_type = {media_type} AND c.series_id IS NULL AND c.hidden = 0
-         AND c.url IS NOT NULL AND g.hidden = 0 AND c.source_id IN ({})
+         AND c.url IS NOT NULL AND c.source_id IN ({}) AND {}
          GROUP BY g.id ORDER BY g.id",
-        placeholders(source_ids.len())
+        placeholders(source_ids.len()),
+        sql::in_shown_group("c.")
     );
     let conn = sql::get_conn()?;
     let categories = conn
@@ -203,9 +204,10 @@ pub fn get_categories(source_ids: Vec<i64>, media_type: u8) -> Result<Vec<Catego
 pub fn get_totals(source_ids: Vec<i64>) -> Result<HashMap<u8, i64>> {
     let query = format!(
         "SELECT media_type, COUNT(*) FROM channels
-         WHERE series_id IS NULL AND hidden = 0 AND url IS NOT NULL AND source_id IN ({})
+         WHERE series_id IS NULL AND hidden = 0 AND url IS NOT NULL AND source_id IN ({}) AND {}
          GROUP BY media_type",
-        placeholders(source_ids.len())
+        placeholders(source_ids.len()),
+        sql::in_shown_group("")
     );
     let conn = sql::get_conn()?;
     let totals = conn

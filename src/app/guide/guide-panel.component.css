@@ -155,7 +155,7 @@ small,
 
 .play:hover {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--button);
 }
 
 .dot {

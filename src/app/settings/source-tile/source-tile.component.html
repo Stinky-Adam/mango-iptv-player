@@ -73,7 +73,7 @@
         </button>
         @if (guide?.total) {
           <button class="link" data-words="epg xmltv import guide" (click)="changeGuide()">
-            <app-icon name="guide"></app-icon>{{ guide!.address ? "Change your own TV guide" : "Add your own TV guide" }}
+            <app-icon name="guide"></app-icon>{{ guide!.guides.length ? "Your own TV guides" : "Add your own TV guide" }}
           </button>
         }
         @if (showLogin) {

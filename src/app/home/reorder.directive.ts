@@ -20,7 +20,7 @@ interface Drag {
   frame: number;
 }
 
-/** Lets the children of a grid be dragged into another order. The rest makes room while dragging. */
+/** Lets the children of a grid or list be dragged into another order, also in a pop-up. The rest makes room while dragging. */
 @Directive({ selector: "[appReorder]" })
 export class ReorderDirective implements OnInit, OnDestroy {
   /** Whether it's allowed now. */
@@ -137,11 +137,14 @@ export class ReorderDirective implements OnInit, OnDestroy {
   private scroll = () => {
     const { drag } = this;
     if (!drag) return;
-    const above = SCROLL_ZONE_PX - drag.y;
-    const below = drag.y - (innerHeight - SCROLL_ZONE_PX);
-    const closeness = Math.min(1, Math.max(above, below, 0) / SCROLL_ZONE_PX);
+    const page = this.element.nativeElement.closest<HTMLElement>(".modal-body") ?? getPage();
+    const { top, bottom, height } = page.getBoundingClientRect();
+    // Not all of a low pop-up.
+    const zone = Math.min(SCROLL_ZONE_PX, height / 5);
+    const above = top + zone - drag.y;
+    const below = drag.y - (bottom - zone);
+    const closeness = Math.min(1, Math.max(above, below, 0) / zone);
     if (closeness > 0) {
-      const page = getPage();
       const was = page.scrollTop;
       page.scrollTop += (above > 0 ? -1 : 1) * Math.ceil(closeness * SCROLL_SPEED);
       if (page.scrollTop !== was) this.follow(drag);

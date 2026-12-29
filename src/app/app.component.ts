@@ -4,6 +4,7 @@ import { PlayerService, PlayerSession } from "./embedded-player/player.service";
 import { ScheduleService } from "./guide/schedule.service";
 import { UpdateService } from "./update.service";
 import { SavedService } from "./saved/saved.service";
+import { TourService } from "./tour/tour.service";
 import { TrayService } from "./tray.service";
 
 @Component({
@@ -17,6 +18,7 @@ export class AppComponent {
   constructor(
     private saved: SavedService,
     public player: PlayerService,
+    public tour: TourService,
     // Listens from the start.
     _tray: TrayService,
     _schedule: ScheduleService,
