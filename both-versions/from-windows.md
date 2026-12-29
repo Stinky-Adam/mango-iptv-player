@@ -115,3 +115,5 @@ and the VPN on:
   smallest window. The Downloads page itself doesn't offer it, but a downloaded episode starts again too when it's reset on the series' page. Two things
   were wrong: see W16 and W17.
 - M26: done. Both files are in `v1.2.1`, built from 85fd275.
+- M29: works. Drawn with the real `styles.css` at the height of the smallest window: the jump at 15rem is gone, and a normal window looks the same. It isn't in
+  the Windows installer of 1.2.1: it comes with the next one.
