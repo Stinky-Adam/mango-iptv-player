@@ -48,7 +48,7 @@ stay.
 **To check your download:** its SHA-256 is
 
 ```
-0c15e287f697d3d8178c5ddacaa2666e7cef7ccb90d65e41a1182085b5268747
+bdd2aaeaca50e31f01ae543908669c1bfdd33e34ba2c8a6beaec60831d8f60c7
 ```
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
