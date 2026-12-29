@@ -50,6 +50,8 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   It counted as an answer: "Reset progress" of a series then said "Failed to reset", and "Edit info" lost its pencil until the next refresh of the list.
 - W17, **merge**: a movie in "Continue watching" had no "Reset progress" in its right-click menu, unless its cover had been on the screen
   (`channel-menu.component.ts`).
+- W18, **merge**, after 1.2.1: favourites can be put in another order in the EPG view too, by dragging a channel's name. It only worked in the boxes. Dragging
+  the programmes still goes through the day (`timeline.component`, `reorder.directive.ts` with `data-grip`, `home.component`).
 
 ## Done here, from `from-mac.md`
 

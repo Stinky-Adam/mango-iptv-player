@@ -379,7 +379,8 @@ Notes for the Mac:
   paused and hidden until all of it is in, and then starts 15 seconds from its end. Not when recording, or turned off.
 - Clicking a programme in the EPG timeline opens a pop-up about only that one (`programme-modal.component`).
 - Which view the channels have (boxes or EPG) is `shows-guide` in the page's storage, shared by Live TV and the favourites. Until something is
-  chosen it's the EPG, if there is a guide. Favourites can only be put in another order in the boxes.
+  chosen it's the EPG, if there is a guide. Favourites can be dragged into another order in both. In the EPG that
+  goes by the channel's name (`data-grip` in `reorder.directive.ts`), as dragging the programmes goes through the day.
 - TV guides that someone added (`extra_guide.rs`, table `added_guides`) are in `guide.sqlite` with a key below 0: -7 is the first one of playlist 7,
   -1000007 the second (`get_playlist` gives the 7). `find_link` in `guide.rs` first takes what was chosen in "Edit info", then the provider's, then
   the added ones in order. Only what belongs to a channel is kept, but `guide_lists` has the names of all channels in every guide, to search. Their

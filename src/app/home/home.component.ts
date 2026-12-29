@@ -513,7 +513,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
 
   /** Not while searching, as most of the favourites are out of sight then. */
   get canReorder(): boolean {
-    return this.showsFavorites && !this.timeline && !this.filters?.query && this.channels.length > 1;
+    return this.showsFavorites && !this.filters?.query && this.channels.length > 1;
   }
 
   moveChannel({ from, to }: { from: number; to: number }) {
