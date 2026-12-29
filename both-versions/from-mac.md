@@ -19,8 +19,8 @@ Each change gets the next number and one of these:
   (`renew_vpn` in `embedded.rs`, `renew` in `vpn/mod.rs`). Not while something else plays or records.
 - M5, **merge**: switching the VPN while a channel was still opening left it paused (`held` in `run`, `embedded.rs`). Check on Windows: open a channel,
   switch the VPN on or off within a second or two, and it should start by itself.
-- M3, **ask**: "Search", "Keyboard shortcuts" and "Check for updates" are in the Mac's menus. The page already handles them (`tray.service.ts`), so
-  they could go in the menu of the icon next to the clock.
+- M3, **make** (the owner said yes on 29 December 2026): "Search", "Keyboard shortcuts" and "Check for updates" in the menu of the icon next to the
+  clock, as in the Mac's menus. Add `search`, `shortcuts` and `update` to `TRAY_MENU` in `lib.rs`; the page already handles them (`tray.service.ts`).
 - M6, **merge**: Picture in Picture on the Mac has code of its own. Of what both use, only `pip.html` (a font and round corners, for the Mac) and
   `canPip` in `player.service.ts` changed. Check on Windows: open it, move it, go back, and minimise the app.
 - M7, **merge**: the finished Mac app finds its own mpv, ffmpeg and yt-dlp (`get_bin`, `get_bundled_folder` and `use_bundled_programs` in `utils.rs`).
