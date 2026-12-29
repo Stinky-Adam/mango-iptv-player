@@ -177,6 +177,14 @@ Stages, with the owner's OK after each:
   - [ ] The owner still has to try it, also speaking to the microphone (tried with recordings only)
   - [x] Picture in Picture, and a check of the whole app (29 December 2026): every page, the player, recording, Multiview, and the VPN with a real channel
 - [ ] Mac stage 5: a .dmg that works on another Mac, and later GitHub
+  - [x] `MangoIPTV.dmg` made (29 December 2026, 68 MB), with its own mpv 0.42, ffmpeg and yt-dlp. Opened with an empty home folder and everything
+        from Homebrew blocked: setup, a channel, recording, trimming and the separate window work
+  - [x] Its mpv measured with real channels and the VPN: Full HD no dropped frames, 4K HDR 0 to 2 a minute and while going to full screen. YouTube in
+        1080p next to it, Picture in Picture and a 4K recording work too
+  - [x] The owner installed it as a new user would, with "Open Anyway" (29 December 2026). A 4K channel plays, with only its own parts and only the
+        VPN as its connection to the outside
+  - [x] On GitHub, with version 1.1.0 (29 December 2026): `MangoIPTV.dmg` next to the Windows installer, and a download button in the README
+  - [ ] It was never tried on another Mac, or on macOS 14 and 15
 
 Notes for the Mac:
 
@@ -196,7 +204,22 @@ Notes for the Mac:
   see-through page, placed by `mac/video_area.rs`. mpv can't be put in someone else's window on a Mac in another way.
 - Only the thread "video" may draw. When the main thread did so too during a resize, or an old frame was drawn again while playing, OpenGL got
   stuck for 0.2 to 0.3 seconds. That thread never waits for mpv, or both hang. mpv has to hear about every frame (`report_swap`).
-- libmpv comes from Homebrew for now (`/opt/homebrew/lib`). Stage 5 has to put it in the app, in `Contents/Frameworks`, where it looks first.
+- The packed app has its own libmpv in `Contents/Frameworks`, where it looks first, and mpv, ffmpeg and yt-dlp next to its own program in
+  `Contents/MacOS` (`get_bin` in `utils.rs`). Development builds use Homebrew's.
+- The installer: `scripts/build-mac-parts.sh` once (5 minutes, from the makers' own source code, with their checksums), then
+  `scripts/build-mac-installer.sh` (2 minutes). It comes out as `src-tauri/target/installer/MangoIPTV.dmg`, always with that name. Put new versions in
+  `src-tauri/installer/THIRD-PARTY-MAC.txt` too. `WORK` has to be the same folder for both scripts. Node 20 and Rust have to be on PATH, and Python 3.10 or newer (`PYTHON` says which one).
+- Homebrew's own mpv and ffmpeg can't go in it: they need macOS 15, and their licence (GPL 3) doesn't go with this app's GPL 2. Hence ours, with the LGPL parts.
+- Our ffmpeg can't make MP3 (that is `libmp3lame`). Only casting needs it, which the Mac leaves out. So with it on PATH, the test
+  `keeps_the_picture_in_step` fails: that is all it means. If casting ever comes to the Mac, add LAME to `build-mac-parts.sh`.
+- Gaps of a second in the `[mac video]` lines while `demuxer-cache-duration` is near 0: the channel comes in too slowly. That isn't the player.
+- Everything has to work on macOS 14, although it's built on a newer one. `check-mac-parts.sh` looks at that, at the account's name, and at whether
+  anything outside the app is needed. If it names a system library that it doesn't know: look up since when macOS has it, before adding it there.
+- The app is signed without an Apple account ("ad hoc"). That is needed: without any signature, a downloaded app is "damaged" and there is no
+  "Open Anyway". Sign from the inside out, and without the hardened runtime, or it refuses its own libraries.
+- A finished build ignores `MANGOIPTV_TEST_DATA`. To try one without the owner's data: `HOME` and `CFFIXED_USER_HOME` in an empty folder, and
+  `sandbox-exec` with a profile that refuses `/opt/homebrew`, to be sure nothing comes from there.
+- To measure with the installer's mpv: copy `src-tauri/lib/mac/Frameworks` and `programs` into a packed debug build, and sign it again with `codesign -f -s -`.
 - Development builds print `[mac video]` lines next to `[embedded stats]`: the time between frames and what drawing took. `drop` is what counts.
   `MANGOIPTV_MUTED=1` makes a development build silent, with the sound still going the normal way.
 - Channels have 50 frames a second and the MacBook's screen 60, so some frames stay twice as long. That isn't a fault. If it bothers:
@@ -209,8 +232,10 @@ Notes for the Mac:
 - What the Mac leaves out is hidden with the classes `windows-only` and `mac-only` (`styles.css`), or `ON_MAC` (`platform.ts`).
 - VPN password: in the Keychain as "Mango IPTV Player VPN" (`mac/secret.rs`), and `vpn.json` only has the name it has there. The app isn't signed, so to
   the Mac every new build is another program: it may then ask for the Mac's password once. "Always Allow" is right there. If refused, nothing gets out.
+  A new build is asked about twice in a row, and "Always Allow" is needed both times, or it asks again at the next start.
 - The page's own connections go through the local proxy of `start_for_page` with `proxy_url` in `open_page` (macOS 14 or newer). Without that proxy, they
   go nowhere. Only this Mac's own address (127.0.0.1) skips it. YouTube goes around the VPN, as on Windows.
+- While the Mac is locked, the app's window stays white in screenshots: macOS then doesn't draw pages. That isn't a fault.
 - Now and then a VPN connection is bad from its start: connected, and websites work, but the provider's last server accepts a channel and then sends
   nothing, also the second time. Off and on helped every time (seen twice on 29 December 2026, never on purpose in 8 tries). The reason isn't known.
   So `renew_vpn` (`embedded.rs`) does that by itself after 10 seconds without anything. It says so in the log.
@@ -230,7 +255,8 @@ Notes for the Mac:
 - Voice search is Apple's own, on this Mac (`mac/recognizer.rs`). The Mac asks for speech recognition and the microphone separately; the texts are in
   `src-tauri/Info.plist`. It may ask again after a new build.
 - Texts that say Windows, PC, File Explorer or Recycle Bin go through the pipe `own` or `forThisComputer` (`platform.ts`). The fonts are Apple's own.
-- "New version available" on a Mac only looks at versions that have `MangoIPTV.dmg` on GitHub (`is_for_mac` in `update.rs`), so stage 5 needs that name.
+- "New version available" on a Mac only looks at versions that have `MangoIPTV.dmg` on GitHub (`is_for_mac` in `update.rs`).
+- Uploading from the Mac: GitHub CLI is in `~/.mangoiptv-tools/gh/bin`.
 - Buttons over a video appear when the mouse moves. Test clicks don't move it: use a small drag first.
 
 ## Notes

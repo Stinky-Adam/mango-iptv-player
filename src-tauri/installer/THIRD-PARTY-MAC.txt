@@ -1,0 +1,37 @@
+Mango IPTV Player for Mac comes with these programs. Thank you to the people who make them.
+Their licences are in this folder.
+
+Everything except yt-dlp was built from its own source code, without changes to how it works, by scripts/build-mac-parts.sh of
+https://github.com/Stinky-Adam/mango-iptv-player. That script has the address and fingerprint of every download, and the
+options that were used, so anyone can build the same or replace a part.
+
+mpv and libmpv 0.42.0 (LGPL 2.1 or later)
+  https://github.com/mpv-player/mpv
+
+FFmpeg 8.1.4: ffmpeg, libavcodec, libavfilter, libavformat, libavutil, libswresample, libswscale (LGPL 2.1 or later)
+  https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+
+libplacebo 7.387.0 (LGPL 2.1 or later), part of mpv here
+  https://github.com/haasn/libplacebo
+
+libass 0.17.5 (ISC), part of mpv here
+  https://github.com/libass/libass
+
+HarfBuzz 15.2.0 (Old MIT), part of mpv here
+  https://github.com/harfbuzz/harfbuzz
+
+FreeType 2.15.0 (FreeType License), part of mpv here
+  https://freetype.org
+  Portions of this software are copyright (c) The FreeType Project (https://freetype.org). All rights reserved.
+
+FriBidi 1.0.18 (LGPL 2.1 or later), part of mpv here
+  https://github.com/fribidi/fribidi
+
+dav1d 1.6.0 (BSD 2-Clause), part of libavcodec here
+  https://code.videolan.org/videolan/dav1d
+
+Lua 5.2.4 (MIT), part of mpv here
+  https://www.lua.org
+
+yt-dlp 2026.12.12 (public domain, with parts under other licences, among them GPL version 3), unchanged
+  https://github.com/yt-dlp/yt-dlp

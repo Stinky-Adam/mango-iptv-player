@@ -23,7 +23,14 @@ Each change gets the next number and one of these:
   they could go in the menu of the icon next to the clock.
 - M6, **merge**: Picture in Picture on the Mac has code of its own. Of what both use, only `pip.html` (a font and round corners, for the Mac) and
   `canPip` in `player.service.ts` changed. Check on Windows: open it, move it, go back, and minimise the app.
+- M7, **merge**: the finished Mac app finds its own mpv, ffmpeg and yt-dlp (`get_bin`, `get_bundled_folder` and `use_bundled_programs` in `utils.rs`).
+  For Windows nothing should change. Check there: the installed app still uses its own `deps` folder.
+- M8, **merge**: the README and `release-1.1.0.md` now also have the Mac: a second download button, how to install it with "Open Anyway", and how to
+  build it. Say so if a text about Windows isn't right any more. On GitHub, the Mac's file is `MangoIPTV.dmg`: every new version needs both files, or
+  the Mac's download button leads nowhere.
+- M9, **merge**: in the player's settings menu, the last choice of the sleep timer was cut off when the menu had a scroll bar
+  (`player-options.component`). Check on Windows, in a window low enough for that scroll bar: the settings, subtitles and speaker menus.
 
 ## Done here, from `from-windows.md`
 
-Nothing yet.
+Nothing yet: there was nothing in it on 29 December 2026.

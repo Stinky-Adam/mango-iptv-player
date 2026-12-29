@@ -20,7 +20,7 @@ use std::{
     sync::LazyLock,
     time::Duration,
 };
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 use std::env::current_exe;
 use tauri::State;
 use tokio::sync::Mutex;
@@ -251,9 +251,9 @@ pub fn sanitize(str: String) -> String {
 
 pub fn get_bin(bin: &str) -> String {
     // The ones the installer brought along were tried with this version, others on the PC weren't.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     if let Some(path) = get_bundled_folder()
-        .map(|folder| folder.join(format!("{bin}.exe")))
+        .map(|folder| folder.join(format!("{bin}{}", std::env::consts::EXE_SUFFIX)))
         .filter(|path| path.is_file())
     {
         return path.to_string_lossy().to_string();
@@ -270,10 +270,18 @@ fn get_bundled_folder() -> Option<PathBuf> {
     Some(current_exe().ok()?.parent()?.join("deps"))
 }
 
+/// On a Mac they're next to the app's own program, in "Contents/MacOS".
+#[cfg(target_os = "macos")]
+fn get_bundled_folder() -> Option<PathBuf> {
+    Some(current_exe().ok()?.parent()?.to_path_buf())
+}
+
 /// mpv looks for yt-dlp by itself. Only call this before anything else has started.
 pub fn use_bundled_programs() {
-    #[cfg(windows)]
-    if let Some(folder) = get_bundled_folder().filter(|folder| folder.join("yt-dlp.exe").is_file()) {
+    #[cfg(any(windows, target_os = "macos"))]
+    if let Some(folder) = get_bundled_folder()
+        .filter(|folder| folder.join(format!("yt-dlp{}", std::env::consts::EXE_SUFFIX)).is_file())
+    {
         let others = std::env::var_os("PATH").unwrap_or_default();
         let all = std::iter::once(folder).chain(std::env::split_paths(&others));
         if let Ok(path) = std::env::join_paths(all) {

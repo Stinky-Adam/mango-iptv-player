@@ -4,7 +4,7 @@
 
 <h1 align="center">Mango IPTV Player</h1>
 
-<h2 align="center">A powerful IPTV player for Windows. Beautifully simple.</h2>
+<h2 align="center">A powerful IPTV player for Windows and Mac. Beautifully simple.</h2>
 
 <p align="center">
   Live TV, movies and series in one fast, smooth app.<br />
@@ -13,9 +13,11 @@
 
 <p align="center">
   <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
+  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
 </p>
 
-<p align="center">Free and open source · Windows 10 and 11 (64-bit) · No ads, no account</p>
+<p align="center">Free and open source · No ads, no account<br />
+  Windows 10 and 11 (64-bit) · Macs with an Apple chip (M1 or newer), macOS 14 or newer</p>
 
 <p align="center">
   <img src="screenshots/home.jpg" alt="The Home page, with today's football, what you were watching and your favourite channels" />
@@ -67,7 +69,7 @@
 - 4K and HDR, converted for screens without HDR
 - Subtitles in the size, place and colour you like
 - Picture and sound settings, and a sleep timer
-- Cast the sound to a Chromecast or Google speaker, while the picture stays on your PC, in step with it
+- Cast the sound to a Chromecast or Google speaker, while the picture stays on your PC, in step with it (only on Windows)
 - Put a YouTube video or live stream next to your channel
 
 **Finding something**
@@ -90,11 +92,36 @@
 
 ## Install it
 
+### On Windows
+
 1. [Download Mango IPTV Player](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe) and open the file.
 2. Windows may say it "protected your PC". That's because this free app has no paid certificate. If you downloaded it
    from this page, click **More info**, then **Run anyway**.
 3. Windows asks once for permission to install it. Click **Yes**.
 4. Open Mango IPTV Player and add the playlist of your provider.
+
+### On a Mac
+
+It needs a Mac with an Apple chip (M1 or newer: the Apple menu > **About This Mac** shows it after "Chip") and macOS 14 or newer.
+
+1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg)
+   and open the file.
+2. Drag **Mango IPTV Player** to **Applications**, and open it from there.
+3. Your Mac stops it, because this free app has no paid Apple certificate. Only do the next step if you downloaded it from this
+   page. Click **Done**, not "Move to Bin".
+4. Open **System Settings** > **Privacy & Security**, and scroll down. Next to "Mango IPTV Player was blocked", click
+   **Open Anyway**. Your Mac asks once more, and for your password or fingerprint. Nothing happens? Then that question is probably still
+   waiting behind another window: click **System Settings** in the Dock.
+5. Add the playlist of your provider.
+
+Your Mac asks this again after every update, as each version is a new app to it. If you use a VPN with a login, it can also ask
+whether the app may use "Mango IPTV Player VPN" in your keychain. That's where your VPN password is kept: type your Mac's password
+and click **Always Allow**. It asks twice in a row the first time: choose **Always Allow** both times, or it asks again at the next start.
+
+To remove the app, drag it from Applications to the Bin. Your playlists and settings then stay in
+`~/Library/Application Support/MangoIPTV`.
+
+### Good to know
 
 **Updating?** Do the same with the new version. Your playlists, favourites and settings stay.
 [What's new](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest)
@@ -115,6 +142,16 @@ provider.
 | Ctrl + R | Favourites |
 | F1 | Help |
 
+On a Mac these work too, and most others are in the menus at the top of the screen:
+
+| | |
+| --- | --- |
+| Cmd + 1 to 7 | Home, Live TV, Movies, Series, Favourites, Recordings, Downloads |
+| Cmd + F | Search |
+| Cmd + L | Last channel |
+| Cmd + R | Refresh the playlist |
+| Cmd + / | All shortcuts |
+
 | In the player | |
 | --- | --- |
 | F or double-click | Full screen |
@@ -125,7 +162,7 @@ provider.
 
 ## Privacy
 
-Your playlist and login stay on your PC and are only used to connect to your own provider. These
+Your playlist and login stay on your computer and are only used to connect to your own provider. These
 features use another service:
 
 - Details that your provider leaves out of movies and series are looked up by title on Cinemeta, a free
@@ -141,13 +178,15 @@ features use another service:
 - When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that
   off in the settings.
 - The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
-- Re-streaming to other people looks up your public internet address with ipify.
+- Re-streaming to other people (only on Windows) looks up your public internet address with ipify.
 
-Voice search is done by Windows on your own PC. What you say isn't sent anywhere.
+Voice search is done by Windows or your Mac, on your own computer. What you say isn't sent anywhere.
 
 ## Building it
 
-Mango IPTV Player is only built and tested on 64-bit Windows.
+Mango IPTV Player is built and tested on 64-bit Windows, and on Macs with an Apple chip.
+
+### On Windows
 
 You need [Node.js 20](https://nodejs.org), [Rust](https://rustup.rs) 1.95 or newer, the Microsoft C++
 Build Tools, and mpv, ffmpeg and yt-dlp on your PATH.
@@ -166,7 +205,7 @@ npm install
 npm run tauri dev
 ```
 
-### The installer
+#### The installer
 
 The installer brings its own mpv, ffmpeg and yt-dlp, so the PC it's used on doesn't need them. It also adds a
 Windows firewall permission for casting, only for `MangoIPTV.exe`. Uninstalling removes that again.
@@ -186,6 +225,25 @@ Write the versions in `src-tauri/installer/THIRD-PARTY.txt`, and run:
 ```
 powershell -ExecutionPolicy Bypass -File scripts/build-installer.ps1
 ```
+
+### On a Mac
+
+You need Node.js 20, Rust 1.95 or newer, Python 3.10 or newer and Apple's Command Line Tools (`xcode-select --install`). First build
+mpv and FFmpeg, once. That takes about 5 minutes, and nothing is installed:
+
+```
+scripts/build-mac-parts.sh
+```
+
+Then make the installer, which ends up in `src-tauri/target/installer/MangoIPTV.dmg`:
+
+```
+npm install
+scripts/build-mac-installer.sh
+```
+
+What goes in it is listed in `src-tauri/installer/THIRD-PARTY-MAC.txt`. While working on the app, `npm run tauri dev` uses the mpv
+of Homebrew.
 
 ## Credits
 

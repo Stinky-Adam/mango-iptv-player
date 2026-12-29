@@ -69,7 +69,7 @@
       <button [class.on]="details" (click)="detailsChange.emit(true)">On</button>
     </div>
   </div>
-  <div class="setting">
+  <div class="setting sleep">
     <span>Sleep timer<small [class.counting]="sleep.minutes">{{ sleep.minutes ? sleep.minutesLeft + " min left" : "Stops after these minutes" }}</small></span>
     <div class="choices">
       @for (minutes of sleepTimes; track minutes) {

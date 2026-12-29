@@ -3,7 +3,8 @@
   flex-direction: column;
   gap: 0.35rem;
   width: 22rem;
-  max-width: calc(100cqw - 2.5rem);
+  /* 100%: also when the menu has a scroll bar */
+  max-width: min(100%, calc(100cqw - 2.5rem));
   padding: 0.4rem 0.5rem;
   font-size: 0.9rem;
 }
@@ -16,7 +17,12 @@
 }
 
 .setting > span {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+}
+
+/* Five buttons next to a long text */
+.sleep button {
+  padding-inline: 0.4rem;
 }
 
 hr {
