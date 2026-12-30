@@ -1,4 +1,4 @@
-import { Component, EventEmitter, HostBinding, Input, OnChanges, OnDestroy, OnInit, Output } from "@angular/core";
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { Subscription } from "rxjs";
 import { MemoryService } from "../memory.service";
@@ -21,7 +21,7 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
           <app-scroll-row [name]="name" icon="trending" [canRoll]="true" [atHome]="atHome">
             @for (channel of channels; track channel.id) {
               <app-channel-tile
-                [showcase]="isWide"
+                [showcase]="true"
                 [channel]="channel"
                 (open)="open.emit(channel)"
                 (menu)="menu.emit({ event: $event, channel })"
@@ -35,6 +35,7 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
           <app-scroll-row [name]="recentName" icon="plus" [canRoll]="true" [hasSwitch]="channels.length === 0" [atHome]="atHome">
             @for (channel of recent; track channel.id) {
               <app-channel-tile
+                [showcase]="true"
                 [channel]="channel"
                 (open)="open.emit(channel)"
                 (menu)="menu.emit({ event: $event, channel })"
@@ -46,10 +47,7 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
     }
   `,
   styles: `
-    :host(.wide) {
-      --cover: 12rem;
-      --popular-height: 9.6rem;
-      --popular-padding: 0.75rem 1.15rem 0.9rem;
+    :host {
       --row-heading-gap: 0.5rem;
       --action-direction: column;
       --action-icon: 0.8rem;
@@ -60,12 +58,12 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
 
     app-channel-tile {
       flex: none;
-      width: var(--cover, 9.75rem);
+      width: 12rem;
     }
     /* A box of its own, so it doesn't look like the start of the list below */
     .box {
       margin-bottom: var(--row-gap, 2rem);
-      padding: var(--popular-padding, 0.9rem 1.15rem 1.15rem);
+      padding: 0.75rem 1.15rem 0.9rem;
       border: 1px solid var(--line);
       border-radius: 18px;
       background: linear-gradient(rgba(245, 161, 61, 0.13), rgba(255, 244, 238, 0.05) 9rem);
@@ -78,11 +76,11 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
     /* As high as the covers, so the list below doesn't jump */
     .waiting {
       width: 100%;
-      height: var(--popular-height, 17.6rem);
+      height: 9.6rem;
     }
 
     .waiting app-loading {
-      padding-top: calc(var(--popular-height, 17.6rem) / 2 - 2.3rem);
+      padding-top: 2.5rem;
     }
   `,
 })
@@ -94,10 +92,6 @@ export class PopularRowComponent implements OnInit, OnChanges, OnDestroy {
   @Input() showsAdded = false;
   @Output() open = new EventEmitter<Channel>();
   @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
-  /** Low, as there is a whole list below it. */
-  @HostBinding("class.wide") get isWide(): boolean {
-    return !this.atHome;
-  }
 
   channels: Channel[] = [];
   recent: Channel[] = [];

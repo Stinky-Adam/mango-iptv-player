@@ -15,7 +15,7 @@ use crate::{
     age::{self, Age},
     cache, edits, log, media_type, source_type, sql,
     titles::{parse_title, simplify},
-    tmdb,
+    tmdb::{self, Artwork},
     types::Channel,
     xtream,
 };
@@ -138,14 +138,22 @@ pub async fn get_rating(channel: Channel) -> Result<Option<Rating>> {
 }
 
 pub async fn get_details(channel: Channel) -> Result<Details> {
+    if let Some(details) = get_from_tmdb(&channel).await? {
+        return Ok(details);
+    }
+    get_from_provider_first(channel).await
+}
+
+/// Nothing if the user chose the provider, or it isn't there.
+async fn get_from_tmdb(channel: &Channel) -> Result<Option<Details>> {
     if !tmdb::is_chosen() {
-        return get_from_provider_first(channel).await;
+        return Ok(None);
     }
     let kind = get_kind(channel.media_type)?;
-    let chosen = edits::get_imdb_id(&channel);
+    let chosen = edits::get_imdb_id(channel);
     let key = format!("tmdb:{kind}:{}", chosen.as_ref().unwrap_or(&channel.name));
     if let Some(saved) = load(&key)? {
-        return Ok(saved);
+        return Ok(Some(saved));
     }
     let (title, year) = parse_title(&channel.name);
     let known = match &chosen {
@@ -161,24 +169,64 @@ pub async fn get_details(channel: Channel) -> Result<Details> {
             let mut details = prefer(found, known);
             if details.rating.is_none() {
                 // The same as on the cover.
-                details.rating = get_rating(channel).await.ok().flatten().map(|x| x.rating);
+                details.rating = get_rating(channel.clone()).await.ok().flatten().map(|x| x.rating);
             }
             if !failed {
                 save(&key, &details);
             }
-            return Ok(details);
+            Ok(Some(details))
         }
-        Ok(None) => {}
-        Err(e) => log::log(format!("No details from TMDB: {e:#}")),
+        Ok(None) => Ok(None),
+        Err(e) => {
+            log::log(format!("No details from TMDB: {e:#}"));
+            Ok(None)
+        }
     }
-    get_from_provider_first(channel).await
+}
+
+/// Wide, for the cards. Never from the provider, which refuses a whole row at once.
+pub async fn get_artwork(channel: Channel, number: Option<i64>) -> Result<Artwork> {
+    let series = channel.media_type == media_type::SERIE;
+    if number.is_some() {
+        return tmdb::get_artwork(series, number).await;
+    }
+    let details = match get_from_tmdb(&channel).await? {
+        Some(details) => details,
+        None => get_known(&channel).await?,
+    };
+    let artwork = tmdb::get_artwork(series, details.tmdb).await?;
+    let year = details.year.as_deref().and_then(|x| x.get(..4));
+    let about: Vec<&str> = year.into_iter().chain(details.genres.first().map(String::as_str)).collect();
+    Ok(Artwork {
+        about: Some(about.join(" · ")).filter(|x| !x.is_empty()),
+        picture: artwork.picture.or(details.background),
+        logo: artwork.logo.or(details.logo),
+        ..artwork
+    })
+}
+
+/// Only what Cinemeta has.
+async fn get_known(channel: &Channel) -> Result<Details> {
+    let kind = get_kind(channel.media_type)?;
+    if let Some(id) = edits::get_imdb_id(channel) {
+        return get_chosen(kind, &id).await;
+    }
+    let key = format!("known:{kind}:{}", channel.name);
+    if let Some(saved) = load(&key)? {
+        return Ok(saved);
+    }
+    let (title, year) = parse_title(&channel.name);
+    let details = get_from_database(kind, &title, year).await?;
+    save(&key, &details);
+    Ok(details)
 }
 
 /// TMDB's, completed with Cinemeta's. That one has the rating of IMDb, the episodes, and how long a show ran.
 fn prefer(found: Details, known: Details) -> Details {
     let either = |a: Vec<String>, b: Vec<String>| if a.is_empty() { b } else { a };
     Details {
-        year: known.year.or(found.year),
+        // Cinemeta's is sometimes another one than in its own list.
+        year: known.year.clone().filter(|x| x.contains('–')).or(found.year).or(known.year),
         description: found.description.or(known.description),
         minutes: found.minutes.or(known.minutes),
         genres: either(found.genres, known.genres),
@@ -190,6 +238,7 @@ fn prefer(found: Details, known: Details) -> Details {
         logo: found.logo.or(known.logo),
         trailer: found.trailer.or(known.trailer),
         imdb_id: known.imdb_id.or(found.imdb_id),
+        tmdb: known.tmdb.or(found.tmdb),
         ..known
     }
 }
@@ -577,6 +626,16 @@ mod test_details {
         assert_eq!(pick("Body Double", None), Some("tt2".into()));
         assert_eq!(pick("Body Double", Some(1990)), None);
         assert_eq!(pick("Something else", Some(1984)), None);
+    }
+
+    #[test]
+    fn prefers_the_year_of_tmdb() {
+        let get = |found: &str, known: &str| {
+            let of = |x: &str| Details { year: Some(x.into()), ..Default::default() };
+            prefer(of(found), of(known)).year.unwrap()
+        };
+        assert_eq!(get("2018", "2014"), "2018");
+        assert_eq!(get("2020", "2020–2026"), "2020–2026");
     }
 
     #[test]

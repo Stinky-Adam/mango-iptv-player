@@ -25,8 +25,7 @@ export class PosterService {
   }
 
   getArtwork(channel: Channel): Promise<Artwork | undefined> {
-    const { media_type: mediaType, tmdb: number } = channel;
-    return this.find("get_artwork", channel, { mediaType, number });
+    return this.find("get_artwork", channel, { channel, number: channel.tmdb });
   }
 
   /** After another source was chosen for it. */

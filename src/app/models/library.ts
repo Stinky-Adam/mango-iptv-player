@@ -25,6 +25,8 @@ export interface Artwork {
   /** The title is part of the picture. */
   titled: boolean;
   logo: string | null;
+  /** Such as "2026 · Drama". */
+  about: string | null;
 }
 
 export interface Rating {

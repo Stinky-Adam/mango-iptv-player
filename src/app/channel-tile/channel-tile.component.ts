@@ -96,7 +96,7 @@ export class ChannelTileComponent implements OnDestroy {
     else {
       const { title, year } = splitYear(channel.name);
       this.name = title;
-      if (year) this.tags = [year];
+      if (channel.about || year) this.tags = [channel.about ?? year!];
     }
     this.shortName = getShortName(this.name);
     this.watcher?.disconnect();
@@ -153,7 +153,8 @@ export class ChannelTileComponent implements OnDestroy {
   }
 
   private async findArtwork(channel: Channel, otherwise?: string) {
-    const artwork = channel.tmdb ? await this.posters.getArtwork(channel) : undefined;
+    const artwork = await this.posters.getArtwork(channel);
+    if (artwork?.about) this.update(channel, () => (this.tags = [artwork.about!]));
     const picture = artwork?.picture ?? channel.wide;
     if (!channel.own_image) {
       if (!picture) this.findPoster(channel, otherwise);

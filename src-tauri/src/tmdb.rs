@@ -19,14 +19,18 @@ const PICTURES: &str = "https://image.tmdb.org/t/p";
 const KEY: Option<&str> = option_env!("TMDB_KEY");
 /// TMDB allows 6 months at most.
 const KEEP_FOR: i64 = 30 * 24 * 60 * 60;
+/// Of new titles, more is added later.
+const KEEP_INCOMPLETE_FOR: i64 = 2 * 24 * 60 * 60;
 const MAX_CAST: usize = 20;
 
 #[derive(Clone, Default, PartialEq, Debug, Serialize, Deserialize)]
 pub struct Artwork {
-    picture: Option<String>,
+    pub picture: Option<String>,
     /// The title is part of the picture.
-    titled: bool,
-    logo: Option<String>,
+    pub titled: bool,
+    pub logo: Option<String>,
+    /// Such as "2026 · Drama".
+    pub about: Option<String>,
 }
 
 /// Unless the user wants the provider's.
@@ -39,13 +43,13 @@ fn get_kind(series: bool) -> &'static str {
 }
 
 /// By TMDB's own number. Nothing if it has none, or can't be asked.
-pub async fn get_artwork(series: bool, number: i64) -> Result<Artwork> {
-    if !is_chosen() {
+pub async fn get_artwork(series: bool, number: Option<i64>) -> Result<Artwork> {
+    let Some(number) = number.filter(|_| is_chosen()) else {
         return Ok(Artwork::default());
-    }
+    };
     let kind = get_kind(series);
     let name = format!("tmdb artwork:{kind}:{number}");
-    if let Some(known) = cache::recall(&name, |_: &Artwork| KEEP_FOR)? {
+    if let Some(known) = cache::recall(&name, |x: &Artwork| if x.titled || x.picture.is_none() || x.logo.is_none() { KEEP_INCOMPLETE_FOR } else { KEEP_FOR })? {
         return Ok(known);
     }
     match fetch(&format!("{kind}/{number}/images"), &[LANGUAGES]).await {
@@ -131,6 +135,7 @@ fn read(answer: &Value) -> Details {
         // The official one, or else the first.
         trailer: trailers.min_by_key(|x| x["official"] != true).and_then(|x| text(&x["key"])),
         imdb_id: text(&answer["external_ids"]["imdb_id"]),
+        tmdb: answer["id"].as_i64(),
         ..Default::default()
     }
 }
@@ -144,10 +149,12 @@ fn choose(answer: &Value) -> Artwork {
         Some(format!("{PICTURES}/{size}{}", pictures.filter(fits).find_map(|x| x["file_path"].as_str())?))
     };
     let clean = find("backdrops", None, "w780");
+    let titled = if clean.is_none() { find("backdrops", Some("en"), "w780") } else { None };
     Artwork {
-        titled: clean.is_none(),
-        picture: clean.or_else(|| find("backdrops", Some("en"), "w780")),
+        titled: titled.is_some(),
+        picture: clean.or(titled),
         logo: find("logos", Some("en"), "w500"),
+        about: None,
     }
 }
 
@@ -182,5 +189,6 @@ mod test_artwork {
         assert!(!found.titled);
         let found = choose(&json!({"backdrops": [{"file_path": "/title.jpg", "iso_639_1": "en"}], "logos": []}));
         assert_eq!((found.picture.as_deref(), found.titled, found.logo), (Some("https://image.tmdb.org/t/p/w780/title.jpg"), true, None));
+        assert!(!choose(&json!({})).titled);
     }
 }

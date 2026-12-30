@@ -101,8 +101,10 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   from Cinemeta and the provider. The setting "Movie and series information" switches to the provider's. It needs a key in `src-tauri/tmdb-key.txt`, which is
   not in git: `build.rs` puts it in the program. The owner has to put that file on the Mac too, before a `MangoIPTV.dmg` is made. Never print or commit it.
 - W42, **merge**: on those cards, the star and the three dots are small and below each other, and the orange outline goes all the way round.
+- W43, **merge**: "Popular" and "Recently added" on Home have those cards too. What isn't popular gets its artwork, year and genre by its name (`get_artwork` in
+  `details.rs`), never from the provider.
 
-W33 to W42 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
+W33 to W43 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
 hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`

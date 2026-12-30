@@ -165,9 +165,9 @@ with its own chat. They only see each other's work once it's on GitHub.
       buttons for Multiview in the mini player, and lists that follow every change. Installed on the owner's PC that day, still as 1.2.1 (a
       copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac.
       The owner wanted the number to stay 1.2.1: both downloads on GitHub were replaced on 30 December (code of 7568368)
-- [ ] Changes after that, of 30 December 2026: W33 to W42 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
+- [ ] Changes after that, of 30 December 2026: W33 to W43 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
   Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-small-menu`), with W33 to W37.
-  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W42 once it's back and they're uploaded
+  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W43 once it's back and they're uploaded
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -516,7 +516,8 @@ Notes for the Mac:
   took more than a third with scrolling. So `.belt` is moved with a paused animation, 30 times a second, and it only becomes scrolling when it stops. The switch is `auto-scroll` in the page's storage, off at first. Home has
   its own, `auto-scroll-home`, on at first and shared by both rows.
 - The cards of the popular rows (`showcase` in `channel-tile.component`, `get_artwork` in `tmdb.rs`): TMDB says which pictures have no
-  text on them. Don't ask the provider for a whole row at once: it answers "429 Too Many Requests". Cinemeta's sizes of one picture can be different pictures.
+  text on them. Every row of `popular-row.component` has these cards, also on Home. A few titles have no wide picture anywhere, and show their cover, with the title in
+  it twice: the owner is fine with that. Don't ask the provider for a whole row at once: it answers "429 Too Many Requests". Cinemeta's sizes of one picture can be different pictures.
 - TMDB (`tmdb.rs`): the owner's own key is in `src-tauri/tmdb-key.txt`, which git leaves out, and `build.rs` puts it in the program, so it works for everyone
   without doing anything. Never print, log or commit it, also not in an address. An empty or missing file only means no TMDB. Its terms: free if nothing is sold, its logo
   and notice in the app (bottom of the settings), and nothing kept for over 6 months. The setting is `metadata_source`: null is TMDB, or "provider".

@@ -1218,8 +1218,8 @@ async fn get_popular(media_type: u8) -> Result<Vec<popular::Popular>, String> {
 }
 
 #[tauri::command]
-async fn get_artwork(media_type: u8, number: i64) -> Result<tmdb::Artwork, String> {
-    tmdb::get_artwork(media_type == media_type::SERIE, number).await.map_err(map_err_frontend)
+async fn get_artwork(channel: Channel, number: Option<i64>) -> Result<tmdb::Artwork, String> {
+    details::get_artwork(channel, number).await.map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

@@ -97,7 +97,7 @@
         } @else if (logo === undefined) {
           <span class="name" [smallest]="showcase ? 0.72 : 1" [appWholeWords]="name"></span>
         }
-        @for (tag of showcase ? [channel.about] : tags; track tag) {
+        @for (tag of tags; track tag) {
           <span class="tag">{{ tag }}</span>
         }
         @if (channel.edited) {
