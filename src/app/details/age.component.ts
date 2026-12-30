@@ -1,86 +1,57 @@
 import { Component, Input } from "@angular/core";
 import { Age } from "../models/library";
 
-/** The British ones, as src/assets/age has them. America also has a PG. */
-const SYMBOLS = ["U", "PG", "12A", "12", "15", "18"];
-
-/** The others, from everyone to adults only, each in a colour of its own. */
-const KINDS: Record<string, string[]> = {
-  everyone: ["G", "TV-Y", "TV-G"],
-  parents: ["TV-PG", "TV-Y7"],
-  twelve: ["PG-13", "TV-14"],
-  adults: ["R", "NC-17", "TV-MA"],
-};
-
-/** The age rating of a film or show. The symbols were made by the owner, as those of the BBFC may only be used with permission. */
+/** The age rating of a film or show, in a style of our own: the symbols of the BBFC may only be used with permission. */
 @Component({
   selector: "app-age",
   template: `
-    @if (hasSymbol) {
-      <img [src]="'assets/age/' + age.label + '.png'" [alt]="title" [title]="title" draggable="false" />
-    } @else {
-      <span [class]="kind" [title]="title">{{ age.label }}</span>
-    }
+    <span class="circle" role="img" [class.long]="lines[0].length > 2" [class.two]="lines.length > 1" [attr.aria-label]="title" [title]="title">
+      @for (line of lines; track $index) {
+        <span>{{ line }}</span>
+      }
+    </span>
   `,
   styles: `
     :host {
       display: inline-flex;
+    }
+
+    .circle {
+      display: flex;
+      flex-direction: column;
       align-items: center;
-    }
-
-    img {
+      justify-content: center;
+      width: 2rem;
       height: 2rem;
-    }
-
-    span {
-      min-width: 1.75rem;
-      padding: 0.1rem 0.4rem;
-      border-radius: 5px;
-      color: #16120f;
-      font-size: 0.82rem;
-      font-weight: 700;
-      line-height: 1.25rem;
-      text-align: center;
-      white-space: nowrap;
-    }
-
-    .everyone {
-      background: #2fc13a;
-    }
-
-    .parents {
-      background: #fbb116;
-    }
-
-    .twelve {
-      background: #ff8424;
-    }
-
-    .fifteen {
-      background: #fc5c9c;
-    }
-
-    .adults {
+      border: 0.125rem solid white;
+      border-radius: 50%;
       color: white;
-      background: #d8171c;
+      font: 700 0.8rem/1 Arial, sans-serif;
+    }
+
+    /* Centred by the letters themselves: with the room that a font keeps for "g" and "y", they are too high */
+    .circle span {
+      display: block;
+      text-box: trim-both cap alphabetic;
+    }
+
+    /* Such as "12A", which would otherwise touch the circle */
+    .long {
+      font-size: 0.69rem;
+    }
+
+    .two {
+      gap: 0.125rem;
+      font-size: 0.63rem;
     }
   `,
 })
 export class AgeComponent {
   @Input({ required: true }) age!: Age;
 
-  get hasSymbol(): boolean {
-    return SYMBOLS.includes(this.age.label);
-  }
-
-  get kind(): string {
-    const { label } = this.age;
-    const known = Object.keys(KINDS).find((kind) => KINDS[kind].includes(label));
-    if (known) return known;
-    const years = parseInt(label, 10);
-    if (years >= 18) return "adults";
-    if (years >= 15) return "fifteen";
-    return years >= 12 ? "twelve" : "parents";
+  /** "PG-13" doesn't fit next to each other. */
+  get lines(): string[] {
+    return this.age.label.split("-");
   }
 
   get title(): string {

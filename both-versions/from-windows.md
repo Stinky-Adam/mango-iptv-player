@@ -116,12 +116,16 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W50, **merge**: an actor's profile has a bigger photo, when and where they were born, a description from TMDB, and a row each of movies and series
   (`actor-modal.component`, `get_person` in `cast.rs` and `tmdb.rs`).
 - W51, **merge**: the UHD and 4K labels on channel boxes are about half the size (`channel-tile.component.css`).
-- W52, **merge**: the British age ratings are symbols that the owner made (`src/assets/age`, `age.component.ts`), and "12A" is now shown as that instead of as "12"
-  (`age.rs`). An American PG has the symbol too. The other American ones, and those like "16+", keep the coloured box.
+- W52, **merge**: every age rating is now white, in a white circle, drawn by the page (`age.component.ts`): the coloured boxes are gone. "12A" is shown as that instead
+  of as "12" (`age.rs`). `text-box` centres the text, which needs Safari 18.2: look whether it isn't too high on the Mac.
+- W53, **merge**: a dot between the details of a movie or series, such as the rating, age, year and length (`details.component.css`).
+- W54, **merge**: the picture of a movie or series has faded into the page where the text starts, however long the text is (`details.component`). The page starts a bit lower.
+- W55, **merge**: on Home, "Favourited TV Channels" and "Recently Viewed TV Channels" are the new names, and those two share a box when they follow each other, like the
+  movies and the series do (`dashboard.component`, `settings.ts`, `.row-box` in `styles.css`).
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-W33 to W52 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
+W33 to W55 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
 hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`

@@ -16,7 +16,7 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
   selector: "app-popular-row",
   template: `
     @if (loading || channels.length > 0 || recent.length > 0) {
-      <div class="box">
+      <div class="row-box">
         @if (loading || channels.length > 0) {
           <app-scroll-row [name]="name" icon="trending" [canRoll]="true" [atHome]="atHome">
             @for (channel of channels; track channel.id) {
@@ -59,18 +59,6 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
     app-channel-tile {
       flex: none;
       width: 12rem;
-    }
-    /* A box of its own, so it doesn't look like the start of the list below */
-    .box {
-      margin-bottom: var(--row-gap, 2rem);
-      padding: 0.75rem 1.15rem 0.9rem;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: linear-gradient(rgba(245, 161, 61, 0.13), rgba(255, 244, 238, 0.05) 9rem);
-    }
-
-    app-scroll-row:last-child {
-      margin-bottom: 0;
     }
 
     /* As high as the covers, so the list below doesn't jump */

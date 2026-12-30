@@ -22,36 +22,27 @@
         (menu)="menu.emit($event)"
       ></app-continue-row>
     }
-    @case ("favorites") {
-      @if (ready && favorites.length > 0) {
-        <app-scroll-row name="Your favourite channels" icon="starred" link="See all" (follow)="seeAll.emit(viewMode.Favorites)">
-          @for (channel of favorites; track channel.id) {
-            <app-channel-tile
-              [channel]="channel"
-              (open)="open.emit(channel)"
-              (guide)="guide.emit(channel)"
-              (menu)="menu.emit({ event: $event, channel })"
-            ></app-channel-tile>
-          }
-        </app-scroll-row>
-      }
-    }
-    @case ("recent") {
-      @if (ready && recent.length > 0) {
-        <app-scroll-row name="Recently watched channels" icon="history" link="See all" (follow)="seeAll.emit(viewMode.History)">
-          @for (channel of recent; track channel.id) {
-            <app-channel-tile
-              [channel]="channel"
-              (open)="open.emit(channel)"
-              (guide)="guide.emit(channel)"
-              (menu)="menu.emit({ event: $event, channel })"
-            ></app-channel-tile>
-          }
-        </app-scroll-row>
-      }
-    }
     @default {
-      @if (ready) {
+      @if (ready && block.channels.length > 0) {
+        @if (getChannelRows(block); as rows) {
+          @if (rows.length > 0) {
+            <div class="row-box">
+              @for (row of rows; track row.name) {
+                <app-scroll-row [name]="row.name" [icon]="row.icon" link="See all" (follow)="seeAll.emit(row.view)">
+                  @for (channel of row.channels; track channel.id) {
+                    <app-channel-tile
+                      [channel]="channel"
+                      (open)="open.emit(channel)"
+                      (guide)="guide.emit(channel)"
+                      (menu)="menu.emit({ event: $event, channel })"
+                    ></app-channel-tile>
+                  }
+                </app-scroll-row>
+              }
+            </div>
+          }
+        }
+      } @else if (ready) {
         <app-popular-row
           [atHome]="true"
           [showsPopular]="block.popular"

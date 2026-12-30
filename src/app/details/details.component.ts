@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openLink } from "@tauri-apps/plugin-shell";
 import { Subscription } from "rxjs";
@@ -26,7 +26,7 @@ interface ListedEpisode extends Episode {
   templateUrl: "./details.component.html",
   styleUrl: "./details.component.css",
 })
-export class DetailsComponent implements OnInit, OnDestroy {
+export class DetailsComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) channel!: Channel;
   @Output() back = new EventEmitter<void>();
   /** Another film or show. */
@@ -44,6 +44,11 @@ export class DetailsComponent implements OnInit, OnDestroy {
   seasons: number[] = [];
   season?: number;
   loadingEpisodes = false;
+  @ViewChild("hero") private hero!: ElementRef<HTMLElement>;
+  /** The text below the title. */
+  @ViewChild("words") private words!: ElementRef<HTMLElement>;
+  /** The picture ends where that starts, however long it is. */
+  private measure = new ResizeObserver(([{ contentRect }]) => this.hero.nativeElement.style.setProperty("--words", contentRect.height + "px"));
   private watching?: Subscription;
   private closed = false;
 
@@ -84,8 +89,13 @@ export class DetailsComponent implements OnInit, OnDestroy {
     this.loadDetails();
   }
 
+  ngAfterViewInit() {
+    this.measure.observe(this.words.nativeElement);
+  }
+
   ngOnDestroy() {
     this.closed = true;
+    this.measure.disconnect();
     this.watching?.unsubscribe();
     this.glow.reset();
   }

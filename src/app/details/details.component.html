@@ -1,4 +1,4 @@
-<section class="hero" [class.plain]="!loading && !details?.background">
+<section #hero class="hero" [class.plain]="!loading && !details?.background">
   @if (background) {
     <div class="art" [style.background-image]="'url(' + (background | picture) + ')'"></div>
   }
@@ -18,96 +18,98 @@
       } @else {
         <h1>{{ title }}</h1>
       }
-      <div class="line">
-        @if (details?.rating; as rating) {
-          <span class="rating" title="Rating">
-            <app-icon name="starred"></app-icon>{{ rating }}
-          </span>
-        }
-        @if (details!.age; as age) {
-          <app-age [age]="age"></app-age>
-        }
-        @if (year) {
-          <span>{{ year }}</span>
-        }
-        @if (show && seasons.length > 0) {
-          <span>{{ seasons.length }} {{ seasons.length === 1 ? "season" : "seasons" }}</span>
-        }
-        @if (length) {
-          <span>{{ length }}</span>
-        }
-        @if (details?.genres?.length) {
-          <span>{{ details!.genres.slice(0, 3).join(", ") }}</span>
-        }
-      </div>
-      <p class="description" [class.waiting]="loading">
-        {{ details?.description ?? (loading ? "" : "There is no description for this one.") }}
-      </p>
-      <div class="buttons">
-        @if (main; as channel) {
-          @if (progress.getUnfinished(channel)) {
-            <button class="btn btn-primary big continue" data-tile (click)="play(channel)">
-              <app-icon name="play"></app-icon>Continue {{ show ? getCode(upNext!) : "" }}
-              <span class="left">{{ progress.describe(channel) }}</span>
-              <span class="through"><span [style.width.%]="progress.getPercent(channel)"></span></span>
+      <div #words>
+        <div class="line">
+          @if (details?.rating; as rating) {
+            <span class="rating" title="Rating">
+              <app-icon name="starred"></app-icon>{{ rating }}
+            </span>
+          }
+          @if (details!.age; as age) {
+            <app-age [age]="age"></app-age>
+          }
+          @if (year) {
+            <span>{{ year }}</span>
+          }
+          @if (show && seasons.length > 0) {
+            <span>{{ seasons.length }} {{ seasons.length === 1 ? "season" : "seasons" }}</span>
+          }
+          @if (length) {
+            <span>{{ length }}</span>
+          }
+          @if (details?.genres?.length) {
+            <span>{{ details!.genres.slice(0, 3).join(", ") }}</span>
+          }
+        </div>
+        <p class="description" [class.waiting]="loading">
+          {{ details?.description ?? (loading ? "" : "There is no description for this one.") }}
+        </p>
+        <div class="buttons">
+          @if (main; as channel) {
+            @if (progress.getUnfinished(channel)) {
+              <button class="btn btn-primary big continue" data-tile (click)="play(channel)">
+                <app-icon name="play"></app-icon>Continue {{ show ? getCode(upNext!) : "" }}
+                <span class="left">{{ progress.describe(channel) }}</span>
+                <span class="through"><span [style.width.%]="progress.getPercent(channel)"></span></span>
+              </button>
+              @if (show) {
+                <button class="btn btn-secondary big" data-tile (click)="play(channel, true)">Start again</button>
+              }
+            } @else {
+              <button class="btn btn-primary big" data-tile (click)="play(channel)">
+                <app-icon name="play"></app-icon>Play {{ show ? getCode(upNext!) : "" }}
+              </button>
+            }
+          }
+          @if (canReset) {
+            <button
+              class="btn btn-secondary big"
+              data-tile
+              [title]="'Forget how far you got' + (show ? ': in an episode, a season or the whole series' : '')"
+              (click)="actions.resetProgress(channel, season)"
+            >
+              Reset progress
             </button>
-            @if (show) {
-              <button class="btn btn-secondary big" data-tile (click)="play(channel, true)">Start again</button>
+          }
+          @if (details?.trailer) {
+            <button class="btn btn-secondary big" data-tile title="Opens YouTube in your browser" (click)="openTrailer()">
+              Trailer<app-icon name="external"></app-icon>
+            </button>
+          }
+          <button
+            class="round"
+            data-tile
+            [class.on]="channel.favorite"
+            [title]="channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
+            (click)="actions.toggleFavorite(channel)"
+          >
+            <app-icon [name]="channel.favorite ? 'starred' : 'star'"></app-icon>
+          </button>
+          @if (show) {
+            @if (episodes.length > 0) {
+              <button class="btn btn-secondary big" data-tile title="Choose seasons or episodes" (click)="chooseDownloads()">
+                <app-icon name="download"></app-icon>Download
+              </button>
             }
           } @else {
-            <button class="btn btn-primary big" data-tile (click)="play(channel)">
-              <app-icon name="play"></app-icon>Play {{ show ? getCode(upNext!) : "" }}
-            </button>
+            @if (getFile(channel); as file) {
+              <button class="btn btn-secondary big" data-tile title="Show your downloads" (click)="saved.open('downloads')">
+                @if (saved.isUnfinished(file)) {
+                  <app-icon name="download"></app-icon>{{ saved.getPercent(file) | number: "1.0-0" }}%
+                } @else {
+                  <app-icon name="check"></app-icon>Downloaded
+                }
+              </button>
+            } @else {
+              <button class="btn btn-secondary big" data-tile (click)="actions.download([{ channel }], '&quot;' + title + '&quot;')">
+                <app-icon name="download"></app-icon>Download
+              </button>
+            }
           }
-        }
-        @if (canReset) {
-          <button
-            class="btn btn-secondary big"
-            data-tile
-            [title]="'Forget how far you got' + (show ? ': in an episode, a season or the whole series' : '')"
-            (click)="actions.resetProgress(channel, season)"
-          >
-            Reset progress
+          <button class="round" data-tile title="More" (click)="menu.emit({ event: $event, channel })">
+            <app-icon name="more"></app-icon>
           </button>
-        }
-        @if (details?.trailer) {
-          <button class="btn btn-secondary big" data-tile title="Opens YouTube in your browser" (click)="openTrailer()">
-            Trailer<app-icon name="external"></app-icon>
-          </button>
-        }
-        <button
-          class="round"
-          data-tile
-          [class.on]="channel.favorite"
-          [title]="channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
-          (click)="actions.toggleFavorite(channel)"
-        >
-          <app-icon [name]="channel.favorite ? 'starred' : 'star'"></app-icon>
-        </button>
-        @if (show) {
-          @if (episodes.length > 0) {
-            <button class="btn btn-secondary big" data-tile title="Choose seasons or episodes" (click)="chooseDownloads()">
-              <app-icon name="download"></app-icon>Download
-            </button>
-          }
-        } @else {
-          @if (getFile(channel); as file) {
-            <button class="btn btn-secondary big" data-tile title="Show your downloads" (click)="saved.open('downloads')">
-              @if (saved.isUnfinished(file)) {
-                <app-icon name="download"></app-icon>{{ saved.getPercent(file) | number: "1.0-0" }}%
-              } @else {
-                <app-icon name="check"></app-icon>Downloaded
-              }
-            </button>
-          } @else {
-            <button class="btn btn-secondary big" data-tile (click)="actions.download([{ channel }], '&quot;' + title + '&quot;')">
-              <app-icon name="download"></app-icon>Download
-            </button>
-          }
-        }
-        <button class="round" data-tile title="More" (click)="menu.emit({ event: $event, channel })">
-          <app-icon name="more"></app-icon>
-        </button>
+        </div>
       </div>
     </div>
   </div>
