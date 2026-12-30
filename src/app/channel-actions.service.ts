@@ -150,7 +150,7 @@ export class ChannelActionsService {
       const resettable = await this.progress.getResettable(channel, season);
       let part: Part | undefined;
       if (resettable) {
-        const modal = this.openModal(ResetModalComponent, "ResetModal", { centered: true, size: "md" });
+        const modal = this.openModal(ResetModalComponent, "ResetModal", { size: "md" });
         modal.componentInstance.resettable = resettable;
         part = await modal.result.catch(() => undefined);
         if (!part) return;

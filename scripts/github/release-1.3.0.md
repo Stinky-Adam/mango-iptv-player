@@ -19,6 +19,7 @@
 - A new look for the rows on Home and the pages of movies, series and actors
 - "Continue" goes on from your furthest episode, and counts from 1 minute into a movie or episode
 - See which episode is loading, with its name
+- Pop-ups are in the middle, and removing something from "Continue watching" asks first
 - A side menu you can make small, and smaller messages
 - The daily refresh also works from the system tray
 - The VPN is only used for your provider and video
@@ -26,6 +27,7 @@
 ## Fixed
 
 - Casting channels with AAC sound
+- Empty folders left behind after deleting a downloaded series
 - Playlists with unusual letters mixing up channels
 
 ## Removed

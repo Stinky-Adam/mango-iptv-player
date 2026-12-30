@@ -176,7 +176,7 @@ with its own chat. They only see each other's work once it's on GitHub.
   still as 1.2.1 (a copy of the data from before: `data\backup-before-videos`)
 - [x] Version 1.3.0 for Windows (30 December 2026): W33 to W76 in `both-versions/from-windows.md`. Installed on the owner's PC (a copy of the data from
   before: `data\backup-before-1.3.0`), and on GitHub that day. Both replaced twice that same day, with W78 to W81 in it, still as 1.3.0 (code of 539cf62)
-- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W81, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
+- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W84, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the

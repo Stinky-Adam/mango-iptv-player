@@ -167,10 +167,14 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W80, **merge**: while an episode loads, it says "Loading Peep Show (Season 1 - Episode 5)", with the episode's name below. Everything else says "Loading"
   instead of "Opening" (`opening` in `embedded-player.component`).
 - W81, **merge**: when the provider gives no episodes of a show, that isn't remembered as all there is any more (`fetch_episodes` in `xtream.rs`).
+- W82, **merge**: every pop-up is in the middle of the window (`NgbModalConfig` in `app.component.ts`).
+- W83, **merge**: deleting the last episode also removes the folders of its season and show, when they're empty (`remove_empty_folders` in `saved.rs`). On a
+  Mac, a hidden `.DS_Store` can keep a folder there: check that.
+- W84, **merge**: the x in "Continue watching" first asks, and says that the progress is kept (`remove` in `continue-row.component.ts`).
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-**W33 to W81 on the Mac: all 49 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
+**W33 to W84 on the Mac: all 52 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
 
 1. The owner puts `src-tauri/tmdb-key.txt` on the Mac (W41). Without it, there is no artwork, and "Popular" and the actors stay empty.
 2. Merge the whole of `origin/main`, not one by one. With c9865d4 and cb36376 of `mac` there are no conflicts, and nothing that `mac/` uses is gone.

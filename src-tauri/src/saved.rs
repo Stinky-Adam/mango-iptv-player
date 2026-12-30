@@ -525,7 +525,11 @@ pub fn cancel_downloads(ids: &[i64], busy: Option<i64>) -> Result<()> {
 
 pub fn remove_part(path: &Path) {
     _ = fs::remove_file(get_part_path(path));
-    // The folders of the show and the season, which only works when they are empty.
+    remove_empty_folders(path);
+}
+
+/// The folders of the show and the season that this was in. Ones with something in them stay.
+fn remove_empty_folders(path: &Path) {
     let is_season = |x: &&Path| {
         let name = x.file_name().unwrap_or_default().to_string_lossy().to_string();
         name.starts_with("Season ") || name == "Specials"
@@ -554,6 +558,7 @@ pub fn delete(id: i64) -> Result<()> {
     if path.exists() {
         recycle(&path)?;
     }
+    remove_empty_folders(&path);
     write(|conn| conn.execute("DELETE FROM saved_files WHERE id = ?", [id]))?;
     crate::progress::forget_file(id)
 }
@@ -647,8 +652,8 @@ pub fn import() -> Result<()> {
 
 #[cfg(test)]
 mod test_saved {
-    use super::{Show, clean, get_target, read_key};
-    use std::path::Path;
+    use super::{Show, clean, get_target, read_key, remove_empty_folders};
+    use std::{fs, path::Path};
 
     #[test]
     fn names_are_allowed_in_windows() {
@@ -662,6 +667,24 @@ mod test_saved {
     fn finds_the_name_in_a_key() {
         assert_eq!(read_key("2|8213.mkv|Heat | Uncut - 1995"), (Some(2), Some("Heat | Uncut - 1995".into())));
         assert_eq!(read_key(""), (None, None));
+    }
+
+    #[test]
+    fn only_empty_folders_are_removed() {
+        let downloads = std::env::temp_dir().join(format!("mango-folders-{}", std::process::id()));
+        let (one, two) = (downloads.join("Lost/Season 1"), downloads.join("Lost/Season 2"));
+        fs::create_dir_all(&one).unwrap();
+        fs::create_dir_all(&two).unwrap();
+        fs::write(two.join("b.mp4"), "").unwrap();
+        remove_empty_folders(&one.join("a.mp4"));
+        remove_empty_folders(&two.join("a.mp4"));
+        assert!(!one.exists() && two.join("b.mp4").exists());
+        fs::remove_file(two.join("b.mp4")).unwrap();
+        remove_empty_folders(&two.join("b.mp4"));
+        // The folder with all downloads stays, also when a movie was the last one in it.
+        remove_empty_folders(&downloads.join("Heat.mp4"));
+        assert!(!downloads.join("Lost").exists() && downloads.exists());
+        fs::remove_dir(downloads).unwrap();
     }
 
     #[test]
