@@ -216,25 +216,41 @@
 }
 
 .poster .text {
-  padding: 0.6rem 0.1rem 0;
+  padding: var(--cover-text-gap, 0.6rem) 0.1rem 0;
 }
 
 /* The year is below, so the name has the whole width */
 .poster .heading {
+  position: relative;
   display: block;
+}
+
+/* At the end of the last line, and not on one of its own */
+.poster .tag:has(+ .edited) {
+  padding-right: 1rem;
+}
+
+.poster .tag + .edited {
+  position: absolute;
+  right: 0;
+  bottom: 0.2rem;
 }
 
 .poster .name {
   display: block;
-  max-height: var(--cover-name-height, 2.6em);
+  /* Two lines */
+  max-height: var(--cover-name-line, 2.6em);
   font-size: var(--cover-name, 0.875rem);
-  line-height: 1.3;
+  line-height: var(--cover-name-line, 1.3);
   white-space: normal;
 }
 
 .poster .tag {
   display: block;
   margin-top: 0.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .poster .download {

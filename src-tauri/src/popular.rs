@@ -25,16 +25,19 @@ const PAGES: [&str; 4] = ["top.json", "top/skip=50.json", "top/skip=100.json", "
 /// Films from this year and the last one, and shows that weren't over before that.
 const RECENT_YEARS: i32 = 1;
 const MAX_SHOWN: usize = 40;
+/// So they fit on one line.
+const MAX_GENRES: usize = 2;
 /// More than are shown, as the same film is often there in several qualities.
 const MAX_ADDED: usize = 300;
 const KEEP_FOR: i64 = 6 * 60 * 60;
 
-/// With wide artwork, if there is any.
+/// With wide artwork, if there is any, and a few words about it.
 #[derive(Serialize)]
 pub struct Popular {
     #[serde(flatten)]
     channel: Channel,
     wide: Option<String>,
+    about: String,
 }
 
 /// The most popular one first.
@@ -70,7 +73,7 @@ fn keep_first(channels: Vec<Channel>) -> Vec<Channel> {
 
 async fn get_titles(series: bool) -> Result<Vec<Credit>> {
     let kind = if series { "series" } else { "movie" };
-    let key = format!("popular, wide:{kind}");
+    let key = format!("popular, with genres:{kind}");
     if let Some(known) = cache::recall(&key, |_: &Vec<Credit>| KEEP_FOR)? {
         return Ok(known);
     }
@@ -120,11 +123,17 @@ fn find(titles: &[Credit]) -> Result<Vec<Popular>> {
     found.sort_by_key(|x| x.place);
     found.truncate(MAX_SHOWN);
     let ids: Vec<i64> = found.iter().map(|x| x.id).collect();
-    let add_artwork = |channel: Channel| {
-        let place = found.iter().find(|x| channel.id == Some(x.id)).map(|x| x.place);
-        Popular { wide: place.and_then(|x| titles[x].wide.clone()), channel }
+    let complete = |channel: Channel| {
+        let title = &titles[found.iter().find(|x| channel.id == Some(x.id))?.place];
+        Some(Popular { channel, wide: title.wide.clone(), about: describe(title) })
     };
-    Ok(cast::get_in_order(&ids)?.into_iter().map(add_artwork).collect())
+    Ok(cast::get_in_order(&ids)?.into_iter().filter_map(complete).collect())
+}
+
+/// Such as "2026 · Drama, Romance".
+fn describe(title: &Credit) -> String {
+    let genres = title.genres.iter().take(MAX_GENRES).cloned().collect::<Vec<_>>().join(", ");
+    title.year.map(|x| x.to_string()).into_iter().chain((!genres.is_empty()).then_some(genres)).collect::<Vec<_>>().join(" · ")
 }
 
 #[cfg(test)]
@@ -146,7 +155,8 @@ mod test_popular {
     fn only_keeps_recent_ones() {
         let page = json!({"metas": [
             {"name": "Die Hard", "releaseInfo": "1988"},
-            {"name": "New", "releaseInfo": "2026", "background": "https://x/background/medium/tt1/img"},
+            {"name": "New", "releaseInfo": "2026", "background": "https://x/background/medium/tt1/img",
+                "genres": ["Drama", "Mystery", "Romance"]},
             {"name": "Last year", "releaseInfo": "2025"},
             {"name": "Over", "releaseInfo": "2008–2013"},
             {"name": "Just over", "releaseInfo": "2017–2026"},
@@ -156,6 +166,7 @@ mod test_popular {
         let titles = cast::read_titles(&keep_recent(page, 2025), true);
         assert_eq!(titles[0].wide.as_deref(), Some("https://x/background/small/tt1/img"));
         assert_eq!(titles[1].wide, None);
+        assert_eq!((describe(&titles[0]), describe(&titles[1])), ("2026 · Drama, Mystery".into(), "2025".into()));
         let names: Vec<String> = serde_json::to_value(&titles).unwrap().as_array().unwrap().iter()
             .map(|x| x["title"].as_str().unwrap().to_string()).collect();
         assert_eq!(names, ["New", "Last year", "Just over", "Running"]);

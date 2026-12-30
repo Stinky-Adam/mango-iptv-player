@@ -36,6 +36,8 @@ export class ChannelTileComponent implements OnDestroy {
   private closed = false;
   /** Artwork to show instead of the cover. */
   @Input() wide?: string;
+  /** The line below the name, instead of the year. The name then has one line too, with letters that are small enough. */
+  @Input() about?: string;
   /** For categories. */
   @Input() count?: number;
   /** A click hides the category, or shows it again. */

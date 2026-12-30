@@ -91,9 +91,9 @@
         @if (live) {
           <span class="name">{{ name }}</span>
         } @else {
-          <span class="name" [appWholeWords]="name"></span>
+          <span class="name" [smallest]="about ? 0.72 : 1" [appWholeWords]="name"></span>
         }
-        @for (tag of tags; track tag) {
+        @for (tag of about ? [about] : tags; track tag) {
           <span class="tag">{{ tag }}</span>
         }
         @if (channel.edited) {
