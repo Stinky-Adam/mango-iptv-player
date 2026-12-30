@@ -93,6 +93,9 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   of covers, the name on one line and "2026 · Drama, Romance" below it. Home keeps the covers. An edited title has its pencil at the end of its last line
   now (`popular.rs`, `Credit` in `cast.rs`, `popular-row.component`, `wide` of `channel-tile.component`).
 
+W33 to W37 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
+hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
+
 ## Done here, from `from-mac.md`
 
 Merged on 29 December 2026, up to 688b0ac. Checked on Windows 10 with real channels and the VPN on:
