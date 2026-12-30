@@ -6,6 +6,7 @@ use std::{collections::HashSet, time::Duration};
 use anyhow::Result;
 use chrono::{Datelike, Utc};
 use reqwest::Client;
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
@@ -28,8 +29,16 @@ const MAX_SHOWN: usize = 40;
 const MAX_ADDED: usize = 300;
 const KEEP_FOR: i64 = 6 * 60 * 60;
 
+/// With wide artwork, if there is any.
+#[derive(Serialize)]
+pub struct Popular {
+    #[serde(flatten)]
+    channel: Channel,
+    wide: Option<String>,
+}
+
 /// The most popular one first.
-pub async fn get(media_type: u8) -> Result<Vec<Channel>> {
+pub async fn get(media_type: u8) -> Result<Vec<Popular>> {
     let series = media_type == media_type::SERIE;
     let titles = get_titles(series).await?;
     tokio::task::spawn_blocking(move || find(&titles)).await?
@@ -61,7 +70,7 @@ fn keep_first(channels: Vec<Channel>) -> Vec<Channel> {
 
 async fn get_titles(series: bool) -> Result<Vec<Credit>> {
     let kind = if series { "series" } else { "movie" };
-    let key = format!("popular:{kind}");
+    let key = format!("popular, wide:{kind}");
     if let Some(known) = cache::recall(&key, |_: &Vec<Credit>| KEEP_FOR)? {
         return Ok(known);
     }
@@ -106,12 +115,16 @@ async fn fetch_page(client: &Client, url: String) -> Result<Value> {
     Ok(client.get(url).send().await?.error_for_status()?.json().await?)
 }
 
-fn find(titles: &[Credit]) -> Result<Vec<Channel>> {
+fn find(titles: &[Credit]) -> Result<Vec<Popular>> {
     let mut found = cast::pick(titles, None, &cast::read_names(sql::get_film_names()?));
     found.sort_by_key(|x| x.place);
     found.truncate(MAX_SHOWN);
-    let ids: Vec<i64> = found.into_iter().map(|x| x.id).collect();
-    cast::get_in_order(&ids)
+    let ids: Vec<i64> = found.iter().map(|x| x.id).collect();
+    let add_artwork = |channel: Channel| {
+        let place = found.iter().find(|x| channel.id == Some(x.id)).map(|x| x.place);
+        Popular { wide: place.and_then(|x| titles[x].wide.clone()), channel }
+    };
+    Ok(cast::get_in_order(&ids)?.into_iter().map(add_artwork).collect())
 }
 
 #[cfg(test)]
@@ -133,7 +146,7 @@ mod test_popular {
     fn only_keeps_recent_ones() {
         let page = json!({"metas": [
             {"name": "Die Hard", "releaseInfo": "1988"},
-            {"name": "New", "releaseInfo": "2026"},
+            {"name": "New", "releaseInfo": "2026", "background": "https://x/background/medium/tt1/img"},
             {"name": "Last year", "releaseInfo": "2025"},
             {"name": "Over", "releaseInfo": "2008–2013"},
             {"name": "Just over", "releaseInfo": "2017–2026"},
@@ -141,6 +154,8 @@ mod test_popular {
             {"name": "Unknown"},
         ]});
         let titles = cast::read_titles(&keep_recent(page, 2025), true);
+        assert_eq!(titles[0].wide.as_deref(), Some("https://x/background/small/tt1/img"));
+        assert_eq!(titles[1].wide, None);
         let names: Vec<String> = serde_json::to_value(&titles).unwrap().as_array().unwrap().iter()
             .map(|x| x["title"].as_str().unwrap().to_string()).collect();
         assert_eq!(names, ["New", "Last year", "Just over", "Running"]);

@@ -18,6 +18,8 @@ export class Channel {
   real_name?: string;
   /** Whether the picture is the one that the user chose. */
   own_image?: boolean;
+  /** Wide artwork, only of what is popular. */
+  wide?: string;
   /** Set for episodes. */
   series_id?: number;
   episode_num?: number;

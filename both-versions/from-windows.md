@@ -89,6 +89,8 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W35, **merge**: buttons at the top of the Football Centre and of the lists start on the left when they need a line of their own, instead of hanging on the
   right (`sports-page.component.css`, `home.component.css`).
 - W36, **merge**: the VPN pop-up hides both IP addresses until its eye button is pressed (`vpn-modal.component`).
+- W37, **merge**: "Popular right now" on the pages Movies and Series is a third lower, with wide artwork (Cinemeta's `background`, the small size) instead
+  of covers. Home keeps the covers (`popular.rs`, `Credit` in `cast.rs`, `popular-row.component`, `wide` of `channel-tile.component`).
 
 ## Done here, from `from-mac.md`
 

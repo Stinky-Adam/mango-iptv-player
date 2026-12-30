@@ -1211,7 +1211,7 @@ fn get_unfinished(source_ids: Vec<i64>, media_type: u8) -> Result<Vec<progress::
 }
 
 #[tauri::command]
-async fn get_popular(media_type: u8) -> Result<Vec<Channel>, String> {
+async fn get_popular(media_type: u8) -> Result<Vec<popular::Popular>, String> {
     popular::get(media_type).await.map_err(map_err_frontend)
 }
 

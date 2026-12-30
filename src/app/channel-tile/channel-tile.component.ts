@@ -34,6 +34,8 @@ export class ChannelTileComponent implements OnDestroy {
   /** So a poster that can't be shown isn't asked for again. */
   private askedPoster = false;
   private closed = false;
+  /** Artwork to show instead of the cover. */
+  @Input() wide?: string;
   /** For categories. */
   @Input() count?: number;
   /** A click hides the category, or shows it again. */
@@ -128,7 +130,7 @@ export class ChannelTileComponent implements OnDestroy {
           if (!entry.isIntersecting) return;
           this.watcher?.disconnect();
           this.posters.getRating(channel).then((rating) => this.update(channel, () => (this.rating = rating)));
-          if ((isShow && !channel.own_image) || !still) this.findPoster(channel, still);
+          if (!this.wide && ((isShow && !channel.own_image) || !still)) this.findPoster(channel, still);
         },
         { root: null, rootMargin: "300px" },
       );
@@ -151,9 +153,15 @@ export class ChannelTileComponent implements OnDestroy {
 
   /** The address doesn't work. */
   replaceImage() {
-    this.image = undefined;
     const film = this.channel.media_type === MediaType.movie && !this.channel.series_id;
-    if (film && !this.askedPoster) this.findPoster(this.channel);
+    if (this.wide) {
+      // Then the cover, which wasn't looked for yet.
+      this.wide = undefined;
+      if (!this.image) this.findPoster(this.channel, smallImage(this.channel.image || undefined));
+    } else {
+      this.image = undefined;
+      if (film && !this.askedPoster) this.findPoster(this.channel);
+    }
     // A cover that was put in by `update` tells it outside Angular, so nothing else draws this again.
     this.changes.detectChanges();
   }

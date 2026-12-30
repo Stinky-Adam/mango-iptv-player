@@ -177,7 +177,7 @@
 }
 
 .poster .picture {
-  aspect-ratio: 2 / 3;
+  aspect-ratio: var(--cover-shape, 2 / 3);
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--box);
@@ -226,7 +226,7 @@
 
 .poster .name {
   display: block;
-  max-height: 2.6em;
+  max-height: var(--cover-name-height, 2.6em);
   font-size: var(--cover-name, 0.875rem);
   line-height: 1.3;
   white-space: normal;

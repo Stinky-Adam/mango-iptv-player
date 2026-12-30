@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from "@angular/core";
+import { Component, EventEmitter, HostBinding, Input, OnChanges, OnDestroy, OnInit, Output } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { Subscription } from "rxjs";
 import { MemoryService } from "../memory.service";
@@ -21,6 +21,7 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
           <app-scroll-row [name]="name" icon="trending" [canRoll]="true" [atHome]="atHome">
             @for (channel of channels; track channel.id) {
               <app-channel-tile
+                [wide]="isWide && !channel.own_image ? channel.wide : undefined"
                 [channel]="channel"
                 (open)="open.emit(channel)"
                 (menu)="menu.emit({ event: $event, channel })"
@@ -45,6 +46,14 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
     }
   `,
   styles: `
+    :host(.wide) {
+      --cover: 12rem;
+      --cover-shape: 16 / 9;
+      --cover-name: 0.82rem;
+      --cover-name-height: 1.3em;
+      --popular-height: 9.6rem;
+    }
+
     app-channel-tile {
       flex: none;
       width: var(--cover, 9.75rem);
@@ -81,6 +90,11 @@ export class PopularRowComponent implements OnInit, OnChanges, OnDestroy {
   @Input() showsAdded = false;
   @Output() open = new EventEmitter<Channel>();
   @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
+  /** Low, as there is a whole list below it. */
+  @HostBinding("class.wide") get isWide(): boolean {
+    return !this.atHome;
+  }
+
   channels: Channel[] = [];
   recent: Channel[] = [];
   loading = false;

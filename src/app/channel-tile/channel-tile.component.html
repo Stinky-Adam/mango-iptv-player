@@ -29,8 +29,8 @@
     }
   } @else {
     <div class="picture">
-      @if (image) {
-        <img [src]="image | picture" alt="" loading="lazy" decoding="async" draggable="false" (error)="replaceImage()" />
+      @if (wide || image; as address) {
+        <img [src]="address | picture" alt="" loading="lazy" decoding="async" draggable="false" (error)="replaceImage()" />
       } @else {
         <span class="no-picture">{{ live ? shortName : name }}</span>
       }

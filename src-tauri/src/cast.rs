@@ -159,6 +159,9 @@ pub struct Credit {
     pub title: String,
     pub year: Option<i32>,
     pub series: bool,
+    /// Artwork without a title in it, about 500 pixels wide.
+    #[serde(default)]
+    pub wide: Option<String>,
 }
 
 /// The other films and shows in the playlists that this actor is in. The newest comes first.
@@ -281,7 +284,7 @@ async fn get_shows(id: Option<i64>) -> Result<Vec<Credit>> {
     let read = |x: &Value| {
         let show = &x["_embedded"]["show"];
         let year = show["premiered"].as_str().and_then(|x| x.get(..4)?.parse().ok());
-        Some(Credit { title: show["name"].as_str()?.to_string(), year, series: true })
+        Some(Credit { title: show["name"].as_str()?.to_string(), year, series: true, wide: None })
     };
     let credits: Vec<Credit> = answer.as_array().into_iter().flatten().filter_map(read).collect();
     cache::remember(&key, &credits)?;
@@ -318,7 +321,8 @@ pub fn read_titles(answer: &Value, series: bool) -> Vec<Credit> {
     let read = |x: &Value| {
         // Such as "2019–2027"
         let year = x["releaseInfo"].as_str().and_then(|x| x.get(..4)?.parse().ok());
-        Some(Credit { title: x["name"].as_str()?.to_string(), year, series })
+        let wide = x["background"].as_str().map(|x| x.replace("/background/medium/", "/background/small/"));
+        Some(Credit { title: x["name"].as_str()?.to_string(), year, series, wide })
     };
     answer["metas"].as_array().into_iter().flatten().filter_map(read).collect()
 }
