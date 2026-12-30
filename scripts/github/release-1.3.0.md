@@ -9,6 +9,7 @@
 ## New
 
 - Artwork, trailers, casts and age ratings from TMDB, for movies and series
+- Casting the sound to a Chromecast or Google speaker, now also on a Mac
 - See the moment you're going to when you point at the progress bar
 - "Other Sources": other copies of the same movie in your playlist
 - After a refresh, click what's new to see it
@@ -38,7 +39,7 @@
 
 SHA-256 of `MangoIPTV-setup.exe`: `961444325344364e3a3e440c05c884dbb2c260cffb05d5cd5fe2bac64434036d`
 
-SHA-256 of `MangoIPTV.dmg`: `5ee56d8c641ac4735608f5ba5437e74e606e913d466e2ee6e79ec200f24a7774`
+SHA-256 of `MangoIPTV.dmg`: `9870bcb687989a35237a9271a3b76d9fd37cab3a1e902bad47a534e5c6ce60a6`
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Included programs:
 [THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt) and, for the Mac,
