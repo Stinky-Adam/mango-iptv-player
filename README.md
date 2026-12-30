@@ -66,7 +66,7 @@ No account and no ads: just your own playlist.
     <td width="50%"><img src="screenshots/player-with-guide.jpg" alt="The TV guide next to the video" /><br /><b>The guide next to it.</b> See what's coming up without missing anything.</td>
   </tr>
   <tr>
-    <td><img src="screenshots/tv-guide.jpg" alt="The TV guide" /><br /><b>TV guide.</b> Every channel on one timeline.</td>
+    <td><img src="screenshots/tv-guide.jpg" alt="The TV guide" /><br /><b>TV guide.</b> Every channel on one timeline, with a star for your favourites.</td>
     <td><img src="screenshots/live-tv.jpg" alt="Live TV" /><br /><b>Live TV.</b> What's on now, how far along it is, and what's next.</td>
   </tr>
   <tr>
@@ -74,7 +74,7 @@ No account and no ads: just your own playlist.
     <td><img src="screenshots/series.jpg" alt="The page of a series" /><br /><b>Series.</b> Continue exactly where you stopped, or reset your progress and start fresh.</td>
   </tr>
   <tr>
-    <td><img src="screenshots/multiview.jpg" alt="Two channels next to each other" /><br /><b>Multiview.</b> Up to four at once, in any size you like.</td>
+    <td><img src="screenshots/multiview.jpg" alt="Four channels at once" /><br /><b>Multiview.</b> Up to four at once. Drag them to swap, and choose the layout.</td>
     <td><img src="screenshots/mini-player.jpg" alt="The mini player" /><br /><b>Mini player.</b> Keep watching while you look for something else. Drag its corner to make it bigger.</td>
   </tr>
 </table>
