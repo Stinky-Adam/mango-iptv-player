@@ -163,6 +163,15 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
+**W33 to W77 on the Mac: all 45 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
+
+1. The owner puts `src-tauri/tmdb-key.txt` on the Mac (W41). Without it, there is no artwork, and "Popular" and the actors stay empty.
+2. Merge the whole of `origin/main`, not one by one. With c9865d4 and cb36376 of `mac` there are no conflicts, and nothing that `mac/` uses is gone.
+3. `npm install` (W47), then `ngc` and `cargo test`.
+4. Check every number in the app, and write each one under "Done here", with how it was checked. Extra attention, as the Mac can differ: W33 (its window
+   buttons), W40 (the VPN), W48 (mini player), W58 (links open the browser), W60 (smallest window), W66 (its own ffmpeg) and W75 (window closed).
+5. Then W77.
+
 W33 to W76 are from 30 December 2026: in 1.3.0 for Windows, and not on the Mac yet. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`
