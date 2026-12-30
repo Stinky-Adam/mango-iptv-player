@@ -167,7 +167,7 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W80, **merge**: while an episode loads, it says "Loading Peep Show (Season 1 - Episode 5)", with the episode's name below. Everything else says "Loading"
   instead of "Opening" (`opening` in `embedded-player.component`).
 - W81, **merge**: when the provider gives no episodes of a show, that isn't remembered as all there is any more (`fetch_episodes` in `xtream.rs`).
-- W82, **merge**: every pop-up is in the middle of the window (`NgbModalConfig` in `app.component.ts`).
+- W82, **merge**, like W83 and W84 also in the Windows 1.3.0 now: every pop-up is in the middle of the window (`NgbModalConfig` in `app.component.ts`).
 - W83, **merge**: deleting the last episode also removes the folders of its season and show, when they're empty (`remove_empty_folders` in `saved.rs`). On a
   Mac, a hidden `.DS_Store` can keep a folder there: check that.
 - W84, **merge**: the x in "Continue watching" first asks, and says that the progress is kept (`remove` in `continue-row.component.ts`).
