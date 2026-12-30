@@ -103,8 +103,17 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   Mac too, before a `MangoIPTV.dmg` is made. Never print or commit it. The age badges have the British colours (`age.component.ts`).
 - W42, **merge**: on those cards, the star and the three dots are small and below each other, and the orange outline goes all the way round.
 - W43, **merge**: "Popular" and "Recently added" on Home have those cards too (`get_artwork` in `details.rs`).
+- W44, **merge**: a playlist file or link with letters that aren't UTF-8 keeps every channel with its own address (`read_lines` in `m3u.rs`). Such a line used to
+  be left out, so the channel before it got the wrong address. And a refresh stops when the favourites, history or hidden channels can't be read, instead of
+  going on without them (`get_preserve` in `sql.rs`).
+- W45, **merge**: searching takes `%` and `_` as normal text, with one function instead of five copies (`get_keywords` in `sql.rs`, and `find` in `edits.rs`).
+- W46, **merge**: when a network never answers for TMDB, the provider's information comes after 3 seconds instead of 12 (`CONNECT_TIMEOUT` in `details.rs`).
+- W47, **merge**: leftovers of the original project are gone: GitHub's two automatic jobs, the `Dockerfile`, `flatpak`, old fonts, page tests that never fitted,
+  the lock file of pnpm, unused functions and 8 packages. Run `npm install` once after merging.
 
-W33 to W43 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
+Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
+
+W33 to W47 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
 hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`

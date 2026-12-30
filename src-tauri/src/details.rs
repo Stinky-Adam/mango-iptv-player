@@ -20,6 +20,8 @@ use crate::{
 };
 
 const TIMEOUT: Duration = Duration::from_secs(12);
+/// Some networks never answer for a website they block. The provider's information shouldn't wait for that.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_PICTURE: usize = 20 * 1024 * 1024;
 const KEEP_FOR: i64 = 30 * 24 * 60 * 60;
 /// New films may still be added, and get their artwork later.
@@ -266,7 +268,7 @@ fn find_imdb_id(text: &str) -> Option<&str> {
 }
 
 pub(crate) fn get_client(address: &str) -> Result<Client> {
-    Ok(crate::vpn::client_for(address)?.timeout(TIMEOUT).build()?)
+    Ok(crate::vpn::client_for(address)?.connect_timeout(CONNECT_TIMEOUT).timeout(TIMEOUT).build()?)
 }
 
 /// The file of a picture, for finding out its colours.

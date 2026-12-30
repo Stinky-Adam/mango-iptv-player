@@ -167,13 +167,11 @@ pub fn run() {
             refresh_playlists,
             cancel_refresh,
             reorder_favorites,
-            get_episodes,
             favorite_channel,
             unfavorite_channel,
             source_name_exists,
             get_sources,
             delete_source,
-            get_enabled_sources,
             toggle_source,
             delete_database,
             create_backup,
@@ -901,13 +899,6 @@ fn reorder_favorites(ids: Vec<i64>, filters: Filters) -> Result<(), String> {
     sql::reorder_favorites(ids, filters).map_err(map_err_frontend)
 }
 
-#[tauri::command]
-async fn get_episodes(channel: Channel) -> Result<(), String> {
-    xtream::get_episodes(channel)
-        .await
-        .map_err(map_err_frontend)
-}
-
 #[tauri::command(async)]
 fn favorite_channel(channel_id: i64) -> Result<(), String> {
     sql::favorite_channel(channel_id, true).map_err(map_err_frontend)
@@ -943,11 +934,6 @@ fn source_name_exists(name: String) -> Result<bool, String> {
 #[tauri::command(async)]
 fn get_sources() -> Result<Vec<Source>, String> {
     sql::get_sources().map_err(map_err_frontend)
-}
-
-#[tauri::command(async)]
-fn get_enabled_sources() -> Result<Vec<Source>, String> {
-    sql::get_enabled_sources().map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

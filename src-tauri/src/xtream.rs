@@ -358,7 +358,7 @@ fn save(
         if saving == Saving::Switch {
             names_before = sql::get_names(&tx, source_id)?;
         }
-        preserved = sql::get_preserve(&tx, source_id, false).unwrap_or_default();
+        preserved = sql::get_preserve(&tx, source_id, false)?;
         episodes = sql::get_marked_episodes(&tx, source_id)?;
         sql::wipe(&tx, source_id)?;
     } else {

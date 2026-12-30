@@ -564,17 +564,30 @@ use crate::mac_system::recycle;
 #[cfg(not(target_os = "macos"))]
 fn recycle(path: &Path) -> Result<()> {
     use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::UI::Shell::{
-        FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, SHFILEOPSTRUCTW,
-        SHFileOperationW,
+    use windows_sys::Win32::UI::{
+        Shell::{
+            FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW,
+            SHFileOperationW,
+        },
+        WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
     };
     // A list of names, so it ends with two zeros.
     let from: Vec<u16> = std::path::absolute(path)?.as_os_str().encode_wide().chain([0, 0]).collect();
     let mut operation: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
     operation.wFunc = FO_DELETE;
     operation.pFrom = from.as_ptr();
-    operation.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT) as u16;
+    // Windows asks first when the file is too large for the Recycle Bin, and would be gone for good.
+    operation.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | FOF_WANTNUKEWARNING) as u16;
+    // In front of the app, but never of another program that is in use by now.
+    let (window, mut process) = (unsafe { GetForegroundWindow() }, 0);
+    unsafe { GetWindowThreadProcessId(window, &mut process) };
+    if process == std::process::id() {
+        operation.hwnd = window;
+    }
     let result = unsafe { SHFileOperationW(&mut operation) };
+    if operation.fAnyOperationsAborted != 0 && path.exists() {
+        bail!("The file was kept");
+    }
     if result != 0 || path.exists() {
         bail!("The file can't be deleted. Close it first if it's open somewhere");
     }

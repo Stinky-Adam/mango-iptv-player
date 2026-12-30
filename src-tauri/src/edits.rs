@@ -127,10 +127,10 @@ pub fn get_names(media_types: &[u8]) -> Vec<String> {
     edits.iter().filter(|((_, kind, _), _)| media_types.contains(kind)).filter_map(|(_, edit)| edit.name.clone()).collect()
 }
 
-/// The playlist's names of what has all of these in the name that someone gave it. They are written as for LIKE: "%sky%".
+/// The playlist's names of what has all of these in the name that someone gave it.
 pub fn find(keywords: &[String]) -> Vec<String> {
     let edits = EDITS.read().unwrap_or_else(PoisonError::into_inner);
-    let wanted: Vec<String> = keywords.iter().map(|x| x.trim_matches('%').to_lowercase()).filter(|x| !x.is_empty()).collect();
+    let wanted: Vec<String> = keywords.iter().map(|x| x.to_lowercase()).filter(|x| !x.is_empty()).collect();
     if wanted.is_empty() {
         return Vec::new();
     }
@@ -259,8 +259,8 @@ mod test_edits {
         let back: Channel = serde_json::from_value(sent).unwrap();
         assert_eq!(back.name, "SKY SP CRICKET");
         assert_eq!(back.id, Some(7));
-        assert_eq!(find(&["%sports%".into(), "%crick%".into()]), ["SKY SP CRICKET"]);
-        assert!(find(&["%%".into()]).is_empty());
+        assert_eq!(find(&["sports".into(), "crick".into()]), ["SKY SP CRICKET"]);
+        assert!(find(&["".into()]).is_empty());
         forget_source(-77);
         let plain = serde_json::to_value(&channel).unwrap();
         assert_eq!(plain["name"], "SKY SP CRICKET");
