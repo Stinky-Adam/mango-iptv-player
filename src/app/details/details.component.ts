@@ -128,10 +128,9 @@ export class DetailsComponent implements OnInit, OnDestroy {
     return (finished && this.episodes[last + 1]) || this.episodes[last];
   }
 
-  /** Whether there is something of a show to forget. A film has "Start again" here. Not while it plays, as that remembers it again. */
+  /** Whether there is something to forget. Not while it plays, as that remembers it again. */
   get canReset(): boolean {
-    if (!this.show) return false;
-    const watched = this.episodes.map((x) => x.channel);
+    const watched = this.show ? this.episodes.map((x) => x.channel) : [this.channel];
     return watched.some((x) => this.progress.get(x)) && !watched.some((x) => this.actions.isPlaying(x));
   }
 

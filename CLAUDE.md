@@ -167,7 +167,9 @@ with its own chat. They only see each other's work once it's on GitHub.
       The owner wanted the number to stay 1.2.1: both downloads on GitHub were replaced on 30 December (code of 7568368)
 - [ ] Changes after that, of 30 December 2026: W33 to W47 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
   All installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-audit-fixes`).
-  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W47 once it's back and they're uploaded
+  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W52 once it's back and they're uploaded
+- [ ] W48 to W52 (30 December 2026): mini player's title, volume percentage, logo while opening, "Reset progress" for movies, the actor's profile, a smaller UHD label, the owner's age symbols.
+  Tried in a test version, not installed yet
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -637,8 +639,9 @@ Notes for the Mac:
   and then sends a purple picture. tv-logo/tv-logos has more, but wants apps to ask first. Titles go by IMDb's number.
 - `groups.hidden` is 0 (shown), 1 (hidden for every kind) or a sum of `2 << media_type`. Lists leave out hidden categories with `in_shown_group` in `sql.rs`.
 - Buttons and switches use `--button` (orange), other accents `--accent` (mango).
-- Age ratings (`age.rs`) are the British ones, or else the American ones, from TMDB, also of shows. The owner asked for the real symbols, but those of the BBFC may not be
-  used without its permission. So the badges are our own, in the same colours.
+- Age ratings (`age.rs`) are the British ones, or else the American ones, from TMDB, also of shows. The real symbols of the BBFC are under copyright and may only be used
+  with its permission. So the owner made their own (30 December 2026): `src/assets/age`, one picture each for U, PG (also an American one), 12A, 12, 15 and 18. The other American ones, and what is only
+  known as something like "16+", have a coloured box (`age.component.ts`).
 - Opening a channel: development builds print `[embedded timing]` lines, and `MANGOIPTV_MPV="name=value;..."` tries options of mpv without building.
 - The installer: `scripts/build-installer.ps1` (5 minutes the first time), with `tauri.installer.conf.json` on top of `tauri.conf.json`. It comes out in
   `src-tauri/target/installer/release/bundle/nsis`. What goes in it is in `src-tauri/lib/deps` and `lib/runtime` (not in git, see the README). Write new

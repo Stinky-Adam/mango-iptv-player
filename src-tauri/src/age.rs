@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// From everyone to adults only.
-const BRITISH: [&str; 5] = ["U", "PG", "12", "15", "18"];
+const BRITISH: [&str; 6] = ["U", "PG", "12A", "12", "15", "18"];
 const AMERICAN: [&str; 5] = ["G", "PG", "PG-13", "R", "NC-17"];
 const AMERICAN_TV: [&str; 6] = ["TV-Y", "TV-Y7", "TV-G", "TV-PG", "TV-14", "TV-MA"];
 
@@ -18,22 +18,17 @@ pub struct Age {
 /// The strictest one, as some films have several versions.
 pub fn choose(british: &[&str], american: &[&str]) -> Option<Age> {
     let strictest = |found: &[&str], all: &[&str], country: &str| {
-        let place = found.iter().filter_map(|x| all.iter().position(|label| *label == at_home(x))).max()?;
+        let place = found.iter().filter_map(|x| all.iter().position(|label| label == x)).max()?;
         Some(Age { label: all[place].to_string(), country: Some(country.to_string()) })
     };
     strictest(british, &BRITISH, "UK").or_else(|| strictest(american, &AMERICAN, "US")).or_else(|| strictest(american, &AMERICAN_TV, "US"))
-}
-
-/// 12A is only for the cinema.
-fn at_home(label: &str) -> &str {
-    if label == "12A" { "12" } else { label }
 }
 
 /// What a provider gives is anything from "PG-13" or "Rated R for violence" to "0".
 pub fn read_provided(text: &str) -> Option<Age> {
     let text = text.trim();
     let text = text.strip_prefix("Rated ").unwrap_or(text);
-    let word = at_home(text.split_whitespace().next()?.trim_end_matches(','));
+    let word = text.split_whitespace().next()?.trim_end_matches(',');
     let known = BRITISH.iter().chain(&AMERICAN).chain(&AMERICAN_TV).find(|x| x.eq_ignore_ascii_case(word));
     let label = match known {
         Some(label) => label.to_string(),
@@ -53,7 +48,8 @@ mod test_age {
         let label = |british: &[&str], american: &[&str]| choose(british, american).map(|x| (x.label, x.country.unwrap()));
         let expect = |label: &str, country: &str| Some((label.to_string(), country.to_string()));
         assert_eq!(label(&["", "15"], &["R"]), expect("15", "UK"));
-        assert_eq!(label(&["12A"], &[]), expect("12", "UK"));
+        assert_eq!(label(&["12A"], &[]), expect("12A", "UK"));
+        assert_eq!(label(&["12", "12A"], &[]), expect("12", "UK"));
         assert_eq!(label(&["15", "18"], &[]), expect("18", "UK"));
         assert_eq!(label(&["something new"], &["PG-13"]), expect("PG-13", "US"));
         assert_eq!(label(&[], &["TV-MA"]), expect("TV-MA", "US"));

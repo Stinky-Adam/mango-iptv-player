@@ -109,6 +109,7 @@ h1 {
 .line {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.3rem 1.35rem;
   color: #d9d2d0;
   font-size: 0.95rem;

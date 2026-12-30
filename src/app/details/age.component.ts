@@ -1,22 +1,35 @@
 import { Component, Input } from "@angular/core";
 import { Age } from "../models/library";
 
-/** From everyone to adults only, each in the colour that the British symbols have. */
+/** The British ones, as src/assets/age has them. America also has a PG. */
+const SYMBOLS = ["U", "PG", "12A", "12", "15", "18"];
+
+/** The others, from everyone to adults only, each in a colour of its own. */
 const KINDS: Record<string, string[]> = {
-  everyone: ["U", "G", "TV-Y", "TV-G"],
-  parents: ["PG", "TV-PG", "TV-Y7"],
+  everyone: ["G", "TV-Y", "TV-G"],
+  parents: ["TV-PG", "TV-Y7"],
   twelve: ["PG-13", "TV-14"],
   adults: ["R", "NC-17", "TV-MA"],
 };
 
-/** The age rating of a film or show. A badge of our own: the symbols of the BBFC may only be used with permission. */
+/** The age rating of a film or show. The symbols were made by the owner, as those of the BBFC may only be used with permission. */
 @Component({
   selector: "app-age",
-  template: `<span [class]="kind" [title]="title">{{ age.label }}</span>`,
+  template: `
+    @if (hasSymbol) {
+      <img [src]="'assets/age/' + age.label + '.png'" [alt]="title" [title]="title" draggable="false" />
+    } @else {
+      <span [class]="kind" [title]="title">{{ age.label }}</span>
+    }
+  `,
   styles: `
     :host {
       display: inline-flex;
       align-items: center;
+    }
+
+    img {
+      height: 2rem;
     }
 
     span {
@@ -55,6 +68,10 @@ const KINDS: Record<string, string[]> = {
 })
 export class AgeComponent {
   @Input({ required: true }) age!: Age;
+
+  get hasSymbol(): boolean {
+    return SYMBOLS.includes(this.age.label);
+  }
 
   get kind(): string {
     const { label } = this.age;

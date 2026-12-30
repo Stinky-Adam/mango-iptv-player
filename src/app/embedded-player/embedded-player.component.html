@@ -21,7 +21,13 @@
   ></div>
   @if (!ready || reconnecting) {
     <div class="message" [class.with-button]="offersVersion">
-      <span><i></i>{{ ready ? "Connection lost. Reconnecting" : "Opening " + name.title }}</span>
+      <span>
+        <i></i>
+        @if (!ready && logo) {
+          <img [src]="logo | picture" alt="" draggable="false" (error)="logo = undefined" />
+        }
+        {{ ready ? "Connection lost. Reconnecting" : "Opening " + name.title }}
+      </span>
       @if (offersVersion) {
         <button (click)="player.tryAnother(session)">Try another version</button>
       }
@@ -71,7 +77,9 @@
   }
 
   <div class="bar top">
-    <button class="control words" (click)="stop()" [disabled]="stopping"><app-icon name="back"></app-icon>Close</button>
+    <button class="control words" title="Close" aria-label="Close" (click)="stop()" [disabled]="stopping">
+      <app-icon [name]="player.mini ? 'close' : 'back'"></app-icon>{{ player.mini ? "" : "Close" }}
+    </button>
     @if (logo) {
       <img class="logo" [src]="logo | picture" alt="" draggable="false" (error)="logo = undefined" />
     }
@@ -169,6 +177,7 @@
         [style.--filled]="(muted ? 0 : (volume ?? 100)) + '%'"
         (input)="onVolumeSlider($event)"
       />
+      <span class="percent" aria-hidden="true">{{ muted ? 0 : (volume ?? 100) }}%</span>
 
       @if (live && canCatchUp) {
         <button class="control words behind" (click)="backToLive()" title="Skip ahead as close to live as this channel can play smoothly">Go live</button>

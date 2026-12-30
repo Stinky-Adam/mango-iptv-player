@@ -110,10 +110,18 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W46, **merge**: when a network never answers for TMDB, the provider's information comes after 3 seconds instead of 12 (`CONNECT_TIMEOUT` in `details.rs`).
 - W47, **merge**: leftovers of the original project are gone: GitHub's two automatic jobs, the `Dockerfile`, `flatpak`, old fonts, page tests that never fitted,
   the lock file of pnpm, unused functions and 8 packages. Run `npm install` once after merging.
+- W48, **merge**: the player: a small title on two lines in the mini player, with a cross instead of "Close", the volume as a percentage next to its slider, and the
+  channel's logo in "Opening ..." (`embedded-player.component`).
+- W49, **merge**: a movie's page has "Reset progress" instead of "Start again". It asks first, and it's the same one as in the menu (`details.component`).
+- W50, **merge**: an actor's profile has a bigger photo, when and where they were born, a description from TMDB, and a row each of movies and series
+  (`actor-modal.component`, `get_person` in `cast.rs` and `tmdb.rs`).
+- W51, **merge**: the UHD and 4K labels on channel boxes are about half the size (`channel-tile.component.css`).
+- W52, **merge**: the British age ratings are symbols that the owner made (`src/assets/age`, `age.component.ts`), and "12A" is now shown as that instead of as "12"
+  (`age.rs`). An American PG has the symbol too. The other American ones, and those like "16+", keep the coloured box.
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-W33 to W47 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
+W33 to W52 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
 hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`

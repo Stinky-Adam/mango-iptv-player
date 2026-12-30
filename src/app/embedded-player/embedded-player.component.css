@@ -54,6 +54,15 @@
   animation: turn 0.8s linear infinite;
 }
 
+.message img {
+  flex-shrink: 0;
+  max-width: 4rem;
+  height: 1.75rem;
+  object-fit: contain;
+  /* Keeps dark logos readable */
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55));
+}
+
 /* When there is something to do about it */
 .message.with-button {
   z-index: 1;
@@ -352,7 +361,15 @@
 .volume {
   width: 7rem;
   min-width: 3rem;
-  margin-right: 0.5rem;
+}
+
+.percent {
+  flex-shrink: 0;
+  /* The same width for every number, so nothing jumps */
+  width: 2.9rem;
+  padding-left: 0.4rem;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .timeline {
@@ -487,6 +504,7 @@
 }
 
 .mini .volume,
+.mini .percent,
 .mini .menu-holder,
 .mini .record:not(.recording),
 .mini .live,
@@ -503,6 +521,33 @@
 .mini .control {
   min-width: 2.25rem;
   height: 2.25rem;
+  padding: 0;
+}
+
+/* Small enough to read all of it, on two lines if needed */
+.mini .top {
+  align-items: flex-start;
+}
+
+.mini .title {
+  margin: 0.45rem 0.35rem 0 0.15rem;
+  white-space: normal;
+}
+
+.mini .title strong {
+  display: -webkit-box;
+  flex-shrink: 1;
+  font-family: inherit;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mini .message {
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.82rem;
 }
 
 /* Two videos in the corner: each has its own few buttons, away from the small one when that lies on top */
@@ -603,6 +648,7 @@
 
 @container (max-width: 460px) {
   .volume,
+  .percent,
   .live,
   .ahead {
     display: none;

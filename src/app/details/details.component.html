@@ -51,7 +51,9 @@
               <span class="left">{{ progress.describe(channel) }}</span>
               <span class="through"><span [style.width.%]="progress.getPercent(channel)"></span></span>
             </button>
-            <button class="btn btn-secondary big" data-tile (click)="play(channel, true)">Start again</button>
+            @if (show) {
+              <button class="btn btn-secondary big" data-tile (click)="play(channel, true)">Start again</button>
+            }
           } @else {
             <button class="btn btn-primary big" data-tile (click)="play(channel)">
               <app-icon name="play"></app-icon>Play {{ show ? getCode(upNext!) : "" }}
@@ -62,7 +64,7 @@
           <button
             class="btn btn-secondary big"
             data-tile
-            title="Forget how far you got: in an episode, a season or the whole series"
+            [title]="'Forget how far you got' + (show ? ': in an episode, a season or the whole series' : '')"
             (click)="actions.resetProgress(channel, season)"
           >
             Reset progress

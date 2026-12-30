@@ -445,11 +445,11 @@
 }
 
 .ultra {
-  padding: 0.2rem 0.4rem;
-  border-radius: 5px;
+  padding: 0.14rem 0.24rem;
+  border-radius: 3px;
   color: var(--accent);
   background: rgba(24, 18, 21, 0.82);
-  font-size: 0.7rem;
+  font-size: 0.5rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.03em;

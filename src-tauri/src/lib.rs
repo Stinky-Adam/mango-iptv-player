@@ -230,6 +230,7 @@ pub fn run() {
             get_details,
             get_cast,
             get_with_actor,
+            get_person,
             search_actors,
             find_saved_title,
             get_episode_of,
@@ -1226,6 +1227,11 @@ async fn get_cast(channel: Channel) -> Result<Vec<cast::Actor>, String> {
 #[tauri::command]
 async fn get_with_actor(channel: Option<Channel>, name: String, id: Option<i64>) -> Result<Vec<Channel>, String> {
     cast::get_others(channel, &name, id).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_person(name: String, id: Option<i64>) -> Result<Option<cast::Person>, String> {
+    cast::get_person(&name, id).await.map_err(map_err_frontend)
 }
 
 #[tauri::command]

@@ -11,7 +11,7 @@ use url::Url;
 
 use crate::{
     age::{self, Age},
-    cast::{Actor, Credit},
+    cast::{Actor, Credit, Person},
     details::{self, Details, EpisodeDetails},
     settings,
     titles::simplify,
@@ -141,6 +141,10 @@ pub async fn find_people(query: &str) -> Result<Vec<Actor>> {
 /// The films and shows that someone plays in.
 pub async fn get_credits(person: i64) -> Result<Vec<Credit>> {
     Ok(read_credits(&fetch(&format!("person/{person}/combined_credits"), &[LANGUAGE]).await?))
+}
+
+pub async fn get_person(person: i64) -> Result<Person> {
+    Ok(read_person(&fetch(&format!("person/{person}"), &[LANGUAGE]).await?))
 }
 
 async fn fetch(path: &str, options: &[(&str, &str)]) -> Result<Value> {
@@ -318,6 +322,16 @@ fn read_actors(cast: &Value) -> Vec<Actor> {
     cast.as_array().into_iter().flatten().filter_map(read).take(MAX_CAST).collect()
 }
 
+fn read_person(answer: &Value) -> Person {
+    Person {
+        description: read_text(&answer["biography"]),
+        photo: read_picture(&answer["profile_path"], "h632"),
+        born: read_text(&answer["birthday"]),
+        died: read_text(&answer["deathday"]),
+        birthplace: read_text(&answer["place_of_birth"]),
+    }
+}
+
 fn read_episodes(answer: &Value) -> Vec<EpisodeDetails> {
     let seasons = answer.as_object().into_iter().flatten().filter(|x| x.0.starts_with("season/"));
     let episodes = seasons.flat_map(|x| x.1["episodes"].as_array().into_iter().flatten());
@@ -370,6 +384,13 @@ fn read_credits(answer: &Value) -> Vec<Credit> {
 mod test_tmdb {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn reads_a_person() {
+        let person = read_person(&json!({"biography": "", "birthday": "1940-04-25", "deathday": null, "profile_path": "/a.jpg"}));
+        assert_eq!((person.description, person.died, person.birthplace), (None, None, None));
+        assert_eq!((person.born.as_deref(), person.photo.as_deref()), (Some("1940-04-25"), Some("https://image.tmdb.org/t/p/h632/a.jpg")));
+    }
 
     #[test]
     fn reads_a_film() {

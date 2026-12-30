@@ -36,6 +36,35 @@ pub async fn get(channel: Channel) -> Result<Vec<Actor>> {
     Ok(details.cast.into_iter().map(|name| Actor { id: None, name, character: None, photo: None }).collect())
 }
 
+/// For the page about an actor. Dates are written like 1940-04-25.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Person {
+    pub description: Option<String>,
+    pub photo: Option<String>,
+    pub born: Option<String>,
+    pub died: Option<String>,
+    pub birthplace: Option<String>,
+}
+
+pub async fn get_person(name: &str, id: Option<i64>) -> Result<Option<Person>> {
+    let Some(id) = find_id(name, id).await? else { return Ok(None) };
+    let key = format!("about person:{id}");
+    if let Some(known) = cache::recall(&key, |_| KEEP_FOR)? {
+        return Ok(Some(known));
+    }
+    let person = tmdb::get_person(id).await?;
+    cache::remember(&key, &person)?;
+    Ok(Some(person))
+}
+
+/// The provider only gives names.
+async fn find_id(name: &str, id: Option<i64>) -> Result<Option<i64>> {
+    if id.is_some() {
+        return Ok(id);
+    }
+    Ok(find_people(&simplify(name)).await?.into_iter().find(|x| simplify(&x.name) == simplify(name)).and_then(|x| x.id))
+}
+
 /// Something that an actor is in, or that is popular.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Credit {
@@ -47,11 +76,7 @@ pub struct Credit {
 /// The other films and shows in the playlists that this actor is in. The newest comes first.
 /// Without a channel, all of them.
 pub async fn get_others(channel: Option<Channel>, name: &str, id: Option<i64>) -> Result<Vec<Channel>> {
-    let id = match id {
-        Some(id) => Some(id),
-        None => find_people(&simplify(name)).await?.into_iter().find(|x| simplify(&x.name) == simplify(name)).and_then(|x| x.id),
-    };
-    let Some(id) = id else { return Ok(Vec::new()) };
+    let Some(id) = find_id(name, id).await? else { return Ok(Vec::new()) };
     let credits = get_credits(id).await?;
     let find = move || find_in_playlists(&credits, channel.as_ref(), &read_names(sql::get_film_names()?));
     tokio::task::spawn_blocking(find).await?
