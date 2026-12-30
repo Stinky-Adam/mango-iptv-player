@@ -91,6 +91,9 @@ Each change gets the next number and one of these:
 - M31, **merge**: in a narrow square at the top right of Multiview, the channel's logo was half behind the window's buttons. It's now left out there.
   In a square under 288 pixels, "Close" is only its arrow, also for YouTube (`.under-buttons` in `embedded-player.component.css` and
   `youtube-player.component.css`).
+- M32, **merge**: on a Mac, deleting the last episode of a folder that was opened in Finder left the empty folders behind, as Finder puts a hidden
+  `.DS_Store` in them (`remove_if_empty` in `saved.rs`, only for the Mac). Also only for the Mac: `vpn/mod.rs` builds there again (`PAGE_PORT`). Nothing
+  changes on Windows.
 
 ## Done here, from `from-windows.md`
 
@@ -138,3 +141,45 @@ Merged on 30 December 2026, up to 51be3be, and tried on the Mac with made-up cha
   the mini player and Picture in Picture work. YouTube in the third square needed work on the Mac to start without sound (`mac/youtube_page.rs`).
 - W31: fine at the normal width. So is the smallest window.
 - W32: merged with 7568368. In a square of 317 pixels wide, the name ends before the buttons.
+
+Merged on 30 December 2026, up to 87e1b2b (1.3.0, W33 to W85). 152 tests pass. All of these were tried in the app on the Mac, with a made-up provider and
+the real TMDB. The real TMDB key is on the Mac too, and git leaves it out there as well:
+
+- W33: the small menu works, and its button stays clear of the window's own buttons at the top left.
+- W34, W35: the question is right below the greeting. In the smallest window (760 x 520) the buttons of the Football Centre start on the left.
+- W36: both addresses are hidden until the eye is pressed.
+- W37, W38, W43: the cards with artwork, the title as a picture, year and kind, on Home, Movies and Series.
+- W39: starts after 2 seconds, also while another app was in front. That it stops after 5 minutes comes from the code.
+- W40: with a pretend VPN server, looking many times a second at every connection of the app and its page. The provider only got anything through the
+  VPN, while browsing, playing and with the pictures above the bar. Outside it were only TMDB and YouTube's pictures. With a VPN that stopped
+  answering, the provider got nothing, "The VPN isn't connected" showed, and the information still came.
+- W41: descriptions, cast, ratings, artwork, trailers and age ratings come from TMDB, and the setting says so.
+- W42: small star and dots below each other, and the outline goes all the way round.
+- W44: a playlist by link with such a letter keeps all 3 channels, each with its own address.
+- W45: `%` in the search finds nothing, instead of everything.
+- W46: on a network that never answers, the provider's description came within 5 seconds of opening a movie.
+- W47: `npm install` once, and then everything builds.
+- W48: the small title, the cross, and "100%" next to the volume.
+- W49, W84: both ask first.
+- W50: photo, birth, description with "Read more", and what they're in.
+- W51 to W55: the small labels, the circle, the dots, the fading picture, and both rows of channels in one box.
+- W56, W68: only the play button plays, the rest opens the page. The row is small everywhere.
+- W57 to W59: the star after Download. A video opens the browser. The 4K copy is listed, and plays.
+- W60: all five buttons stay in view at 1280 x 560 and in the smallest window. The categories make room.
+- W61: three matches next to each other in the normal window.
+- W62 to W64, W79: "Continue" offers the furthest episode, skipping past 1 minute counts at once, and stopping in the credits is finished.
+- W65: the text mentions recaps.
+- W66: the time and picture above the bar, about half a second later. Also with the VPN on.
+- W67, W69, W70: the clock below the label, small messages at the top right, and the glow follows the picture.
+- W71: 22 minutes was set, and shown in the menu again. 90 was refused, as the programme started in 64.
+- W72, W73: "3 new" and Home's "5 new movies" open the list, and "Back to Peep Show?" opens its page.
+- W74: "Max connections" shows what the provider says, and follows it at a refresh.
+- W75: with the window closed and the settings left open, the refresh came by itself within 5 minutes.
+- W76: nothing of either is left in the code.
+- W78: the line is at the bottom of the card.
+- W80, W81: "Loading Peep Show (Season 1 - Episode 2)" with its name below. Episodes that the provider only got later appeared.
+- W82: pop-ups are in the middle.
+- W83: the folders go, also with Finder's hidden file in them (M32).
+- W85: with a provider that wrote every title differently, the favourite, the history and the progress moved along, and only the real new ones counted as new.
+
+Picture in Picture and a recording were tried again after the merge, and still work.

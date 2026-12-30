@@ -243,6 +243,11 @@ Stages, with the owner's OK after each:
     faults, which were fixed for both (M30 and M31 in `both-versions/from-mac.md`)
   - [x] On GitHub since 30 December 2026, still as 1.2.1, together with Windows. `MangoIPTV.dmg` is made from c9865d4 (with W32)
 
+- [ ] Version 1.3.0 (30 December 2026): W33 to W85 of Windows merged into the Mac, and each one tried in the app with a made-up provider and the real TMDB:
+  see "Done here" in `both-versions/from-mac.md`. Only the empty folders of W83 needed work there (M32)
+  - [ ] `MangoIPTV.dmg` of 1.3.0: the owner still has to install and try it, with real channels and the VPN
+  - [ ] Not on GitHub yet. Then also what W77 says about the README and the patch notes
+
 Notes for the Mac:
 
 - Fred TV's data there, never to be touched: `dev.fredol.open-tv` in `~/Library/Application Support`, `~/Library/Caches` and `~/Library/WebKit`, and
@@ -251,7 +256,7 @@ Notes for the Mac:
   `~/Library/WebKit`: `com.mangoiptv.desktop` for the packed app, `open_tv` for `tauri dev`. Checked at the first run.
 - Node 20 is in `~/.mangoiptv-tools/node20/bin` and Rust in `~/.cargo/bin`. Neither is on PATH by itself: put both first. No password was needed.
 - Homebrew on this Mac is too old for its macOS and crashes. mpv 0.39, ffmpeg 7.1 and yt-dlp from it still work.
-- Tests: `cargo test` in `src-tauri`. 140 pass on the Mac; the others belong to parts that are only for Windows. Not while building at the same time.
+- Tests: `cargo test` in `src-tauri`. 152 pass on the Mac; the others belong to parts that are only for Windows. Not while building at the same time.
 - To see it as a real app, also for screenshots: `npm run tauri build -- --debug --bundles app --no-sign`. It comes out in
   `src-tauri/target/debug/bundle/macos`. With test data: `open --env MANGOIPTV_TEST_DATA=demo "<the app>"`, and `scripts/demo/provider.cjs` for the
   made-up playlist (works with Node 20).
