@@ -97,6 +97,8 @@ Each change gets the next number and one of these:
 - M33, **merge**: casting on the Mac, the same as on Windows. Windows itself doesn't change: only the search for speakers (`mac/speakers.rs`), the texts and
   the button to the firewall are the Mac's own. Shared files that were touched: `speaker/find.rs`, `speaker/keeper.rs`, `speaker/mod.rs`, `lib.rs`
   (`open_firewall`), `embedded-player.component.html`, `speaker-menu.component.html` and `speaker.service.ts`. The README no longer says "(Windows)" there.
+  On GitHub since 30 December 2026: `MangoIPTV.dmg` in `v1.3.0` was replaced (made from d9aba22), and the README, patch notes and credits are changed on
+  `main` (28530f0). `MangoIPTV-setup.exe` stayed the same.
 
 ## Done here, from `from-windows.md`
 

@@ -251,7 +251,7 @@ Stages, with the owner's OK after each:
 - [x] Casting (30 December 2026): M33 in `both-versions/from-mac.md`. It works like on Windows, also on a real Google display, which the owner heard
   - [x] Built, and tried with a channel, episodes, skipping, pause, volume, recording, Multiview, the mini player and Picture in Picture
   - [x] A new `MangoIPTV.dmg`, still 1.3.0, with LAME in its ffmpeg. The finished app casts with only its own parts
-  - [x] The owner installed it and says it works (30 December 2026)
+  - [x] The owner installed it and says it works. On GitHub since 30 December 2026, still as 1.3.0, made from d9aba22. The Windows installer stayed the same
   - [ ] The button to the Mac's firewall settings was never seen to open the right page
 
 Notes for the Mac:
