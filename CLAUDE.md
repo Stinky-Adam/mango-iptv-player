@@ -225,6 +225,10 @@ Stages, with the owner's OK after each:
   - [x] W18 to W24 of Windows (the new Football Centre, favourites in the EPG view) merged into the Mac and tried (29 December 2026)
   - [x] A new `MangoIPTV.dmg` with them, and with M29, took the place of the first one on GitHub that day, still as 1.2.1 (W25). Made from d99491b
 
+- [ ] After 1.2.1 (30 December 2026, not in a version yet): W26 to W31 of Windows merged into the Mac and tried with made-up channels. Also for the Mac only:
+  Picture in Picture's buttons appear as soon as the mouse is over it, and YouTube in the third or fourth square starts without sound
+  - [ ] Try them with real channels, and then bring them out together with Windows
+
 Notes for the Mac:
 
 - Fred TV's data there, never to be touched: `dev.fredol.open-tv` in `~/Library/Application Support`, `~/Library/Caches` and `~/Library/WebKit`, and
@@ -269,6 +273,8 @@ Notes for the Mac:
   `video-sync=display-resample`, with the screen's rate given to mpv.
 - Picture in Picture (`mac/pip.rs`): Tauri can't make a window that stays above another program's full screen. So the app makes an `NSPanel` itself, and
   the page of Tauri's own "pip" window (which stays hidden) and the videos move into it. It never takes the keyboard, and stays when the app is hidden.
+- Its panel says that it has the keyboard (`isKeyWindow`), although it never does: the page otherwise ignores a mouse without a button down, and the buttons
+  only came after a click. Clicks sent in the background don't show that, so test hovering with the real mouse.
 - Dragging it follows the mouse in the app itself (`drag`): the Mac's own way (`performWindowDragWithEvent`) did nothing in the tests.
 - Quitting waits as long as `is_recording` says so, also while a scheduled recording is being made into an mp4 (`may_quit`).
 - `installTapOnBus` gets no format on purpose: the Mac closes the app when that isn't the microphone's own, like with a headset that just connected.
@@ -290,6 +296,9 @@ Notes for the Mac:
   start of the app, when a channel closes, and after recording or trimming. Not in downloads. Scheduled recordings are `.ts`, and become `.mp4` when they're done
   (`make_mp4`). Parts of one that was interrupted stay `.ts`.
 - The Keychain is read on another thread (`is_asking` in `mac/secret.rs`), so the window comes first. Until the question is answered nothing gets out.
+- Multiview on the MacBook Air M1 (30 December 2026, window of 1280 x 801): four in Full HD at 50 fps lost no frames, with 45% of one core and 500 MB. Three
+  in 4K HDR also none. Four in 4K HDR are too much for its video decoder (184 of 200 frames a second), and sound and picture then drift apart.
+- What the page adds to YouTube's address (like `mute=1`) only counts on the Mac if `mac/youtube_page.rs` passes it on.
 - YouTube refuses a page from inside a Mac app (error 153), so its player is in a small page at 127.0.0.1:47164 (`mac/youtube_page.rs`). Its full screen
   would be a white window, so there YouTube only thinks it's full screen (`FULL_SCREEN`), and the app lets it fill the window. Development builds
   print `[youtube]` lines with the quality.

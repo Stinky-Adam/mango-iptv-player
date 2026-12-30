@@ -14,7 +14,7 @@ use std::{
 
 use anyhow::{Context, Result};
 use block2::RcBlock;
-use objc2::{AllocAnyThread, MainThreadMarker, MainThreadOnly, rc::Retained, runtime::AnyObject};
+use objc2::{AllocAnyThread, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSBackingStoreType, NSColor, NSEvent, NSEventMask, NSEventType, NSFloatingWindowLevel, NSPanel,
     NSScreen, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior,
@@ -50,7 +50,23 @@ const MAIN_THREAD_TIMEOUT: Duration = Duration::from_secs(5);
 static STATE: Mutex<Value> = Mutex::new(Value::Null);
 static PANEL: Mutex<Option<MainOnly>> = Mutex::new(None);
 
-struct MainOnly(Retained<NSPanel>);
+define_class!(
+    // SAFETY: nothing special is needed of a class below this one, and it does nothing when it goes.
+    #[unsafe(super(NSPanel))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "MangoPipPanel"]
+    struct Panel;
+
+    impl Panel {
+        /// It never gets the keyboard, but a page that hears that ignores a mouse without a button down, so its buttons stayed away.
+        #[unsafe(method(isKeyWindow))]
+        fn is_key(&self) -> bool {
+            true
+        }
+    }
+);
+
+struct MainOnly(Retained<Panel>);
 // SAFETY: only the main thread uses it, and lets go of it.
 unsafe impl Send for MainOnly {}
 
@@ -181,14 +197,17 @@ fn show(app: &AppHandle) -> Result<()> {
     })?
 }
 
-fn make_panel(main: MainThreadMarker, frame: NSRect) -> Result<Retained<NSPanel>> {
-    let panel = NSPanel::initWithContentRect_styleMask_backing_defer(
-        NSPanel::alloc(main),
-        frame,
-        NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel,
-        NSBackingStoreType::Buffered,
-        false,
-    );
+fn make_panel(main: MainThreadMarker, frame: NSRect) -> Result<Retained<Panel>> {
+    // SAFETY: the ordinary way to make one.
+    let panel: Retained<Panel> = unsafe {
+        msg_send![
+            super(Panel::alloc(main).set_ivars(())),
+            initWithContentRect: frame,
+            styleMask: NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel,
+            backing: NSBackingStoreType::Buffered,
+            defer: false
+        ]
+    };
     // SAFETY: Rust lets go of it, so the Mac shouldn't do that too.
     unsafe { panel.setReleasedWhenClosed(false) };
     // In front of the app itself too, when that has to stay on top.

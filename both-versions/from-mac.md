@@ -121,3 +121,14 @@ Merged after that, up to 0266e8e, and tried on the Mac with the made-up playlist
 - W19 to W23: work. Later days come while scrolling, and live matches have orange channel buttons. It also fits in the smallest window.
 - W24: "engl" finds England, and its matches of March are there. The real feed answers for all competitions.
 - W25: done. The new `MangoIPTV.dmg` is in `v1.2.1`, made from d99491b, so with M29 in it. The text there has its checksum.
+
+Merged on 30 December 2026, up to 51be3be, and tried on the Mac with made-up channels (not with real ones yet):
+
+- W26: works in the EPG view and the boxes, and a double click removes only one.
+- W27: works. A long name stays clear of the star, the clock and the pencil. Dragging a favourite by its name wasn't tried again.
+- W28: hiding a channel, "Edit info" and the star change the list and the numbers at once. The History and renamed reminders weren't tried here.
+- W29: mute and close work, with two, three and four videos. A very small mini player wasn't tried.
+- W30: the Mac's mpv takes `Drawing::SIMPLE`, and the normal drawing comes back with the last video. Four in Full HD, one in 4K HDR with three in Full HD,
+  and three in 4K HDR lost no frames while playing. Four in 4K HDR are too much for an M1. Swapping, sizes, full screen, recording, the limit's message,
+  the mini player and Picture in Picture work. YouTube in the third square needed work on the Mac to start without sound (`mac/youtube_page.rs`).
+- W31: fine at the normal width. A narrow window wasn't tried.

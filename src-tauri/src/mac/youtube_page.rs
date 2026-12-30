@@ -73,11 +73,16 @@ fn get_page(head: &str) -> Option<String> {
         println!("[youtube] {}", news.chars().take(200).collect::<String>());
         return Some(String::new());
     }
-    let id = target.split('?').next().filter(|x| is_id(x))?;
+    let (id, options) = target.split_once('?').unwrap_or((target, ""));
+    if !is_id(id) {
+        return None;
+    }
+    // The third and fourth video of Multiview start without sound.
+    let mute = if options.split('&').any(|x| x == "mute=1") { "&amp;mute=1" } else { "" };
     Some(format!(
         r#"<!doctype html><meta charset="utf-8"><title>YouTube</title>
 <style>html,body{{height:100%;margin:0;overflow:hidden;background:black}}iframe{{display:block;width:100%;height:100%;border:0}}</style>
-<iframe src="https://www.youtube.com/embed/{id}?autoplay=1&amp;playsinline=1&amp;rel=0{EXTRA}" title="YouTube"
+<iframe src="https://www.youtube.com/embed/{id}?autoplay=1&amp;playsinline=1&amp;rel=0{mute}{EXTRA}" title="YouTube"
 allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>{PASS_ON}{NEWS}"#
     ))
 }
@@ -147,6 +152,9 @@ mod test_youtube_page {
         assert!(address.starts_with("http://127.0.0.1:"));
         let page = reqwest::get(&address).await.unwrap().text().await.unwrap();
         assert!(page.contains("https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1"));
+        assert!(!page.contains("mute=1"));
+        let silent = reqwest::get(format!("{address}?autoplay=1&rel=0&mute=1")).await.unwrap().text().await.unwrap();
+        assert!(silent.contains("rel=0&amp;mute=1"));
         let wrong = reqwest::get(address.replace("dQw4w9WgXcQ", "%22%3E%3Cscript%3E")).await.unwrap();
         assert_eq!(wrong.status(), 404);
     }
