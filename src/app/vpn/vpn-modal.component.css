@@ -149,6 +149,26 @@ li::marker {
   overflow-wrap: anywhere;
 }
 
+.address {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.address button {
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: none;
+  line-height: 1;
+}
+
+.address button:hover {
+  color: var(--text);
+  background: var(--box-hover);
+}
+
 .places .proven {
   background: color-mix(in srgb, var(--good) 13%, transparent);
 }

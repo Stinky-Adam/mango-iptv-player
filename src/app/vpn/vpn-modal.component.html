@@ -15,6 +15,14 @@
     </li>
   </ol>
 </ng-template>
+<ng-template #address let-ip let-of="of">
+  <span class="address">
+    <span [class.selectable]="revealed.has(of)">{{ revealed.has(of) ? ip : "•••.•••.•••.•••" }}</span>
+    <button [title]="revealed.has(of) ? 'Hide the IP address' : 'Show the IP address'" (click)="reveal(of)">
+      <app-icon [name]="revealed.has(of) ? 'hidden' : 'eye'"></app-icon>
+    </button>
+  </span>
+</ng-template>
 <div class="modal-body">
   @if (vpn.state === "none") {
     <div class="start">
@@ -51,7 +59,7 @@
         <small>{{ 'Rest of your PC' | own }}</small>
         @if (vpn.status.direct; as place) {
           <strong>{{ getCountry(place.country) }}</strong>
-          <span class="selectable">{{ place.ip }}</span>
+          <ng-container *ngTemplateOutlet="address; context: { $implicit: place.ip, of: 'direct' }"></ng-container>
         } @else {
           <strong>{{ checking ? "Checking" : "Not known" }}</strong>
         }
@@ -62,7 +70,7 @@
         @if (vpn.status.on) {
           @if (vpn.status.through; as place) {
             <strong>{{ getCountry(place.country) }}</strong>
-            <span class="selectable">{{ place.ip }}</span>
+            <ng-container *ngTemplateOutlet="address; context: { $implicit: place.ip, of: 'through' }"></ng-container>
           } @else {
             <strong>{{ vpn.state === "failing" ? "Blocked until it's back" : checking || vpn.state === "connecting" ? "Checking" : "Not known" }}</strong>
           }

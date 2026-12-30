@@ -88,6 +88,7 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W34, **merge**: on Home, the question sits right below the greeting (the last rule of `styles.css`), unless something else was put above it.
 - W35, **merge**: buttons at the top of the Football Centre and of the lists start on the left when they need a line of their own, instead of hanging on the
   right (`sports-page.component.css`, `home.component.css`).
+- W36, **merge**: the VPN pop-up hides both IP addresses until its eye button is pressed (`vpn-modal.component`).
 
 ## Done here, from `from-mac.md`
 

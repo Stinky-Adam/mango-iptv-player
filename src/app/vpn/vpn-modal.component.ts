@@ -27,6 +27,8 @@ export class VpnModalComponent implements OnInit {
   username = "";
   password = "";
   checking = false;
+  /** Whose IP address can be read: hidden at first, for when someone else can see the screen. */
+  revealed = new Set<"direct" | "through">();
   getCountry = getCountry;
   formatSpeed = formatSpeed;
   formatSize = formatSize;
@@ -41,6 +43,10 @@ export class VpnModalComponent implements OnInit {
   ngOnInit() {
     // Not during this check of the page, as the switch in the sidebar changes too.
     setTimeout(() => this.check());
+  }
+
+  reveal(address: "direct" | "through") {
+    if (!this.revealed.delete(address)) this.revealed.add(address);
   }
 
   async check() {
