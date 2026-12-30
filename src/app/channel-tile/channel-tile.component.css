@@ -274,6 +274,7 @@
 }
 
 .showcase .picture {
+  overflow: visible;
   aspect-ratio: 16 / 9;
   border-radius: 0;
   background: none;
@@ -317,6 +318,11 @@
   padding: 0 0.7rem 0.55rem;
   text-align: center;
   pointer-events: none;
+}
+
+/* At the bottom of the card, or it goes through the title: what .text is higher than its margin */
+.showcase .download {
+  bottom: -2.45rem;
 }
 
 .showcase .heading {

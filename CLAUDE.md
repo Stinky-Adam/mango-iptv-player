@@ -176,7 +176,7 @@ with its own chat. They only see each other's work once it's on GitHub.
   still as 1.2.1 (a copy of the data from before: `data\backup-before-videos`)
 - [x] Version 1.3.0 for Windows (30 December 2026): W33 to W76 in `both-versions/from-windows.md`. Installed on the owner's PC (a copy of the data from
   before: `data\backup-before-1.3.0`), and on GitHub that day
-- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W77, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
+- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W78, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -331,6 +331,7 @@ Notes for the Mac:
 - This file is public. Anything personal (devices, providers, names) goes in `CLAUDE.local.md`, which git leaves alone.
 - The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that. Made-up football
   comes from `sports.js`, so no real clubs are in them.
+- The GitHub page is short and easy to skim, as the owner asked (30 December 2026): a few words per feature, and details in fold-out parts (`<details>`).
 - Patch notes on GitHub are short, as the owner asked (30 December 2026): one line per change, only what users notice, like `release-1.3.0.md`.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
   with that name, as the download button on the page points to it. The Mac's is `MangoIPTV.dmg`: every new version needs both files.

@@ -160,10 +160,12 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W77, **make**: version 1.3.0, on GitHub for Windows only (30 December 2026), with W33 to W76. The Mac needs a `MangoIPTV.dmg` of 1.3.0, uploaded to the same
   `v1.3.0`. Until then the README's two Mac links go to 1.2.1. Once it's there: make them `releases/latest/download/MangoIPTV.dmg` again, and change the
   Mac's part and add its checksum in `scripts/github/release-1.3.0.md`. The owner wants patch notes short from now on.
+- W78, **merge**, after 1.3.0 for Windows: on the cards of the popular rows, the line of how far a movie was watched is at the bottom of the card. It went through
+  the title (`.showcase .download` in `channel-tile.component.css`). The page on GitHub is much shorter too, with new pictures: keep it that way.
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-**W33 to W77 on the Mac: all 45 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
+**W33 to W78 on the Mac: all 46 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
 
 1. The owner puts `src-tauri/tmdb-key.txt` on the Mac (W41). Without it, there is no artwork, and "Popular" and the actors stay empty.
 2. Merge the whole of `origin/main`, not one by one. With c9865d4 and cb36376 of `mac` there are no conflicts, and nothing that `mac/` uses is gone.

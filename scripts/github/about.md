@@ -2,7 +2,7 @@
 
 Description (350 characters at most):
 
-Powerful, modern IPTV player for Windows 10, 11 and Mac. Watch live TV, movies and series from your M3U playlist or Xtream Codes login, with a TV guide (EPG), catch-up, recording, Multiview, 4K HDR and VPN support. Fast, free and open source, no ads. Built on Fred TV.
+Fast, free IPTV player for Windows and Mac. Live TV, movies and series from M3U or Xtream Codes, with TV guide (EPG), catch-up, recording, Multiview, 4K HDR and VPN. Open source, no ads. Built on Fred TV.
 
 Website:
 
