@@ -244,3 +244,9 @@ Merged on 30 December 2026, up to cbff65d, without conflicts, and tried on Windo
 
 - M30: with the fix off, a double-click opened "Add YouTube video"; with it on, it doesn't. A normal click there still works.
 - M31: works from the smallest window up, also for YouTube, and its arrow closes it. The name still went under the buttons in wider squares: see W32.
+
+Merged on 30 December 2026, up to e4c3a1a, after 1.3.0 came out for both, without conflicts. 148 tests pass. Tried in a test version with a real channel in 4K:
+
+- M32: nothing changes on Windows, and its test passes here too.
+- M33: speakers are found, and the texts are still those of Windows. Casting to a pretend speaker on this PC sent sound, and its volume and stopping work. A
+  speaker that doesn't answer gives the Windows message. Nothing was played on a real one. The installer of 1.3.0 wasn't made again, as Windows itself is the same.

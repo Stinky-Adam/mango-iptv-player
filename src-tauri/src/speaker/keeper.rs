@@ -726,11 +726,13 @@ impl<V: Video> Keeper<V> {
             return Ok(false);
         }
         if self.begun_at.elapsed() > GIVE_UP_REQUEST {
-            bail!(
-                "{} can't reach this PC, because Windows' firewall is in the way. In Windows, search for \"Allow an app \
-                through Windows Firewall\" and tick both boxes for Mango IPTV Player",
-                self.name()
-            );
+            #[cfg(windows)]
+            const ADVICE: &str = "Windows' firewall is in the way. In Windows, search for \"Allow an app through Windows Firewall\" and tick \
+                both boxes for Mango IPTV Player";
+            #[cfg(not(windows))]
+            const ADVICE: &str = "its firewall is in the way. In System Settings, go to Network > Firewall > Options, and allow incoming \
+                connections for Mango IPTV Player";
+            bail!("{} can't reach this PC, because {ADVICE}", self.name());
         }
         if self.begun_at.elapsed() > EXPECT_REQUEST {
             self.news.phase = Phase::Blocked;
@@ -790,7 +792,13 @@ impl<V: Video> Keeper<V> {
 }
 
 async fn open(speaker: &Speaker) -> Result<Connection> {
-    let problem = || format!("{} doesn't answer. Check that it's on, and on the same network as this PC", speaker.name);
+    // A Mac refuses this until its question about the local network was answered.
+    let allowed = if cfg!(target_os = "macos") {
+        ". Also check that Mango IPTV Player is on in System Settings, under Privacy & Security, Local Network"
+    } else {
+        ""
+    };
+    let problem = || format!("{} doesn't answer. Check that it's on, and on the same network as this PC{allowed}", speaker.name);
     let address = resolve(speaker).await.with_context(problem)?;
     Connection::open(address).await.map_err(|e| anyhow!(e).context(problem()))
 }

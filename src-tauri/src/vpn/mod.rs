@@ -17,6 +17,8 @@ use std::{
     },
     time::{Duration, Instant},
 };
+#[cfg(target_os = "macos")]
+use std::sync::atomic::{AtomicU16, Ordering::Relaxed};
 
 use anyhow::{Context, Result, anyhow, bail};
 use reqwest::{Client, ClientBuilder, Proxy};
@@ -167,7 +169,7 @@ fn get_path() -> Result<PathBuf> {
 
 /// Where the page's own connections go on a Mac. If the way through the VPN can't be made, this leads nowhere.
 #[cfg(target_os = "macos")]
-static PAGE_PORT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(9);
+static PAGE_PORT: AtomicU16 = AtomicU16::new(9);
 
 #[cfg(target_os = "macos")]
 pub fn get_page_proxy() -> Result<url::Url> {

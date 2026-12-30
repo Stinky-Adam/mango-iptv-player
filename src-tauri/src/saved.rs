@@ -535,11 +535,20 @@ fn remove_empty_folders(path: &Path) {
         name.starts_with("Season ") || name == "Specials"
     };
     if let Some(season) = path.parent().filter(is_season)
-        && fs::remove_dir(season).is_ok()
+        && remove_if_empty(season)
         && let Some(show) = season.parent()
     {
-        _ = fs::remove_dir(show);
+        remove_if_empty(show);
     }
+}
+
+fn remove_if_empty(folder: &Path) -> bool {
+    // Finder leaves this hidden file in folders that someone looked at.
+    #[cfg(target_os = "macos")]
+    if fs::read_dir(folder).is_ok_and(|mut x| x.all(|x| x.is_ok_and(|x| x.file_name() == ".DS_Store"))) {
+        _ = fs::remove_file(folder.join(".DS_Store"));
+    }
+    fs::remove_dir(folder).is_ok()
 }
 
 // Both
@@ -676,6 +685,10 @@ mod test_saved {
         fs::create_dir_all(&one).unwrap();
         fs::create_dir_all(&two).unwrap();
         fs::write(two.join("b.mp4"), "").unwrap();
+        #[cfg(target_os = "macos")]
+        for folder in [&one, &two] {
+            fs::write(folder.join(".DS_Store"), "").unwrap();
+        }
         remove_empty_folders(&one.join("a.mp4"));
         remove_empty_folders(&two.join("a.mp4"));
         assert!(!one.exists() && two.join("b.mp4").exists());

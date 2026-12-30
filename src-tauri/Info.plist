@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>NSBonjourServices</key>
+  <array>
+    <string>_googlecast._tcp</string>
+  </array>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>To find your speakers and play the sound of a video on them. If your provider is on your own network, it's also for that.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>To search with your voice. It only listens after you click the microphone.</string>
   <key>NSSpeechRecognitionUsageDescription</key>

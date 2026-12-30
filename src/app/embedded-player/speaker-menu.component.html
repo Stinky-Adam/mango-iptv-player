@@ -36,7 +36,8 @@
   @if (speakers.searching) {
     <p><i></i>Looking for speakers</p>
   } @else if (speakers.searched && speakers.speakers.length === 0) {
-    <p>No speakers found. Check that yours is on, and on the same network as this PC.</p>
+    <p>{{ "No speakers found. Check that yours is on, and on the same network as this PC." | own }}</p>
+    <p class="mac-only">Also check that Mango IPTV Player is on in System Settings, under Privacy &amp; Security, Local Network. Then look again.</p>
   }
   @if (adding) {
     <form (ngSubmit)="add()">
