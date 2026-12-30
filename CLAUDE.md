@@ -225,11 +225,11 @@ Stages, with the owner's OK after each:
   - [x] W18 to W24 of Windows (the new Football Centre, favourites in the EPG view) merged into the Mac and tried (29 December 2026)
   - [x] A new `MangoIPTV.dmg` with them, and with M29, took the place of the first one on GitHub that day, still as 1.2.1 (W25). Made from d99491b
 
-- [ ] After 1.2.1 (30 December 2026, not in a version yet): W26 to W31 of Windows merged into the Mac and tried with made-up channels. Also for the Mac only:
+- [x] 1.2.1 replaced (30 December 2026): W26 to W32 of Windows merged into the Mac and tried with made-up channels. Also for the Mac only:
   Picture in Picture's buttons appear as soon as the mouse is over it, and YouTube in the third or fourth square starts without sound
   - [x] Tried in the finished app with two real channels, YouTube and the VPN. A third channel is refused, as the provider allows 2. That showed two small
     faults, which were fixed for both (M30 and M31 in `both-versions/from-mac.md`)
-  - [ ] Bring them out together with Windows
+  - [x] On GitHub since 30 December 2026, still as 1.2.1, together with Windows. `MangoIPTV.dmg` is made from c9865d4 (with W32)
 
 Notes for the Mac:
 
