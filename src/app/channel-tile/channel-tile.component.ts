@@ -39,6 +39,8 @@ export class ChannelTileComponent implements OnDestroy {
   logo?: string;
   /** The title is in the artwork already. */
   titled = false;
+  /** Without the buttons, for a list in a pop-up. */
+  @Input() plain = false;
   /** For categories. */
   @Input() count?: number;
   /** A click hides the category, or shows it again. */

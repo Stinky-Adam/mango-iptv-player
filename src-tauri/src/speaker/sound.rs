@@ -105,7 +105,7 @@ impl Track {
     }
 }
 
-fn create_secret() -> String {
+pub fn create_secret() -> String {
     let mut secret = [0; 16];
     aws_lc_rs::rand::fill(&mut secret).expect("random numbers");
     secret.iter().map(|x| format!("{x:02x}")).collect()

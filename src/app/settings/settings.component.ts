@@ -10,7 +10,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { Router } from "@angular/router";
 import { open } from "@tauri-apps/plugin-dialog";
-import { Source } from "../models/source";
+import { Source, Login } from "../models/source";
 import { WhatsNewModalComponent } from "../whats-new-modal/whats-new-modal.component";
 import { PlayerService } from "../embedded-player/player.service";
 import { ErrorService } from "../error.service";
@@ -48,7 +48,8 @@ export class SettingsComponent {
   readonly maxName = MAX_NAME;
   private saved: Promise<unknown> = Promise.resolve();
   sources: Source[] = [];
-  expiries: Record<number, number> = {};
+  /** By playlist, once the provider has answered. */
+  logins: Record<number, Login> = {};
   sortTypes = SORT_TYPES;
   /** What is typed in the search box. */
   query = "";
@@ -114,7 +115,7 @@ export class SettingsComponent {
     getVersion().then((x) => (this.version = x));
     this.getSettings();
     this.getSources();
-    this.getExpiries();
+    this.getLogins();
     // A video that filled the window has to make room first.
     this.subscriptions.push(this.tray.findAsked.subscribe(() => setTimeout(() => this.focusSearch())));
   }
@@ -181,10 +182,10 @@ export class SettingsComponent {
     });
   }
 
-  getExpiries() {
+  getLogins() {
     this.memory.XtreamSourceIds.forEach(sourceId => {
-      invoke("get_expiry", { sourceId })
-        .then(expiry => this.expiries[sourceId] = expiry as number)
+      invoke<Login>("get_subscription", { sourceId })
+        .then(login => this.logins[sourceId] = login)
         .catch(e => console.error(e));
     });
   }

@@ -3,7 +3,7 @@ import { Subscription } from "rxjs";
 import { ExtraGuideModalComponent } from "../../guide/extra-guide-modal.component";
 import { GuideService } from "../../guide/guide.service";
 import { GuideInfo } from "../../models/library";
-import { Source } from "../../models/source";
+import { Source, Login } from "../../models/source";
 import { SourceType } from "../../models/sourceType";
 import { invoke } from "@tauri-apps/api/core";
 import { RefreshService } from "../../refresh/refresh.service";
@@ -29,8 +29,8 @@ const DAY_MS = 86_400_000;
 export class SourceTileComponent implements OnInit, OnDestroy {
   @Input("source")
   source?: Source;
-  @Input("expiry")
-  expiry?: number;
+  /** What the provider says, once it has answered. */
+  @Input() login?: Login;
   /** How many channels, films and shows it has. */
   counts: { name: string; total: number }[] = [];
   /** Where its channels get their TV guide. */
@@ -113,7 +113,7 @@ export class SourceTileComponent implements OnInit, OnDestroy {
   }
 
   get daysLeft(): number {
-    return Math.floor((this.expiry! * 1000 - Date.now()) / DAY_MS);
+    return Math.floor((this.login!.expires! * 1000 - Date.now()) / DAY_MS);
   }
 
   /** Such as "3 months left". */

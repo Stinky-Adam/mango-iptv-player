@@ -72,10 +72,12 @@ pub struct Chapter {
 
 /// For an episode that is playing. Whatever isn't known is left out.
 pub async fn get(app: AppHandle, session: u32, channel: Channel, duration: f64) -> Result<Skips> {
+    let own = read_chapters(&embedded::get_chapters(app, session).await?, duration).check(duration);
+    let id = channel.id;
+    embedded::set_credits(session, id, own.credits);
     if get_settings()?.skip_buttons == Some(false) {
         return Ok(Skips::default());
     }
-    let own = read_chapters(&embedded::get_chapters(app, session).await?, duration).check(duration);
     let Some(key) = progress::get_keys(&[channel])?.pop().flatten().filter(Key::is_episode) else {
         return Ok(own);
     };
@@ -87,7 +89,9 @@ pub async fn get(app: AppHandle, session: u32, channel: Channel, duration: f64) 
             Skips::default()
         }
     };
-    Ok(own.or(found))
+    let skips = own.or(found);
+    embedded::set_credits(session, id, skips.credits);
+    Ok(skips)
 }
 
 /// Named by whoever made the file.
@@ -102,7 +106,8 @@ fn read_chapters(chapters: &[Chapter], duration: f64) -> Skips {
             skips.recap = skips.recap.or(part);
         } else if has(&["intro", "opening", "title sequence", "main title"]) || title == "op" {
             skips.intro = skips.intro.or(part);
-        } else if has(&["credits", "outro", "ending"]) || title == "ed" {
+        } else if has(&["credits", "outro"]) || title.starts_with("ending") || title == "ed" {
+            // Not "Defending the castle".
             skips.credits = skips.credits.or(Some(chapter.time));
         }
     }
@@ -188,6 +193,8 @@ mod test_skips {
         assert_eq!(skips.recap, Some(Part { start: 0.0, end: 40.0 }));
         assert_eq!(skips.intro, Some(Part { start: 40.0, end: 100.5 }));
         assert_eq!(skips.credits, Some(2600.0));
+        let scene: Vec<Chapter> = serde_json::from_str(r#"[{"title":"Defending the castle","time":2000}]"#).unwrap();
+        assert_eq!(read_chapters(&scene, 2700.0), Skips::default());
         // "Opening credits" are an intro.
         let opening: Vec<Chapter> = serde_json::from_str(r#"[{"title":"Opening Credits","time":5},{"title":"","time":65}]"#).unwrap();
         let skips = read_chapters(&opening, 2700.0);

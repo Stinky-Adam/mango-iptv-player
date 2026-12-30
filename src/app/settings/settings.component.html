@@ -74,7 +74,7 @@
       </select>
     </label>
     <label class="setting">
-      <span data-words="credits binge">Skip intro and next episode<small>Shows a button during intros and credits. The times come from introdb.app, so not every show has them</small></span>
+      <span data-words="credits binge previously">Skip intro, skip recap and next episode<small>Shows a button during recaps, intros and credits. The times come from introdb.app, so not every show has them</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.skip_buttons" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
@@ -238,7 +238,7 @@
     <button [disabled]="memory.Loading" (click)="addSource()" class="btn btn-sm btn-primary"><app-icon name="plus"></app-icon>Add</button>
   </div>
   @for (source of sources; track source.id) {
-    <app-source-tile [source]="source" [expiry]="source.source_type == 2 ? expiries[source.id!] : undefined"></app-source-tile>
+    <app-source-tile [source]="source" [login]="logins[source.id!]"></app-source-tile>
   }
 
   <h2>VPN</h2>
@@ -284,25 +284,6 @@
       <span class="form-switch">
         <input [(ngModel)]="settings.enable_gpu" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
-    </label>
-    <label class="setting">
-      <span data-words="sound audio loud external">Volume in the separate window<small>Only used if "Play inside the app" is off</small></span>
-      <span class="volume">
-        <input
-          type="range"
-          step="1"
-          min="0"
-          max="100"
-          [style.--filled]="settings.volume + '%'"
-          [(ngModel)]="settings.volume"
-          (ngModelChange)="updateSettings()"
-        />
-        <output>{{ settings.volume }}</output>
-      </span>
-    </label>
-    <label class="setting windows-only">
-      <span data-words="share network">Re-stream port<small>Only change this if sharing a channel with "Re-stream" fails</small></span>
-      <input class="form-control number" type="number" [(ngModel)]="settings.restream_port" />
     </label>
     <div class="setting">
       <span data-words="delete remove forget recently watched progress">Clear history<small>Forgets everything you've watched</small></span>

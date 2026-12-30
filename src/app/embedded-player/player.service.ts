@@ -299,18 +299,16 @@ export class PlayerService {
     return true;
   }
 
-  /** Tells it before anything closes. The provider is only asked when it matters, as every one allows two in practice or says no itself. */
+  /** Tells it before anything closes. */
   private async isLimitReached({ source_id }: Channel): Promise<boolean> {
     if (!this.choosing || source_id === undefined) return false;
     const { replace } = this.choosing;
     const busy = this.sessions.filter((x) => x !== replace && !x.youtube && x.channel.source_id === source_id).length;
     if (busy === 0) return false;
-    const own = this.memory.Sources.get(source_id)?.max_streams;
-    const limit = own ?? (busy > 1 ? await invoke<number | null>("get_stream_limit", { sourceId: source_id }).catch(() => null) : null);
+    const limit = await invoke<number | null>("get_stream_limit", { sourceId: source_id }).catch(() => null);
     if (!limit || busy < limit) return false;
     const streams = limit === 1 ? "1 stream" : `${limit} streams`;
-    const who = own ? `This playlist is set to ${streams} at a time in the settings` : `Your provider allows ${streams} at a time`;
-    this.error.problemWithButton(`${who}, and ${limit === 1 ? "that one is" : "those are"} in use`, "Use YouTube video", () => this.askYoutube());
+    this.error.problemWithButton(`Your provider allows ${streams} at a time, and ${limit === 1 ? "that one is" : "those are"} in use`, "Use YouTube video", () => this.askYoutube());
     return true;
   }
 

@@ -121,7 +121,7 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
       console.error(e);
     }
     const [last] = this.items;
-    if (request === this.request) this.loaded.emit(last && { title: last.title, play: () => this.play(last) });
+    if (request === this.request) this.loaded.emit(last && { title: last.title, open: () => this.open.emit(last.channel) });
   }
 
   private describe(item: Unfinished, known: Map<string, string | undefined>): Item {

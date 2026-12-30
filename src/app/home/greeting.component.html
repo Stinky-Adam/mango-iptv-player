@@ -1,6 +1,6 @@
 <p>
   @if (suggests) {
-    Carry on with <button class="title" (click)="suggestion!.play()">{{ suggestion!.title }}</button>?
+    {{ carryOn[0] }}<button class="title" (click)="suggestion!.open()">{{ suggestion!.title }}</button>{{ carryOn[1] }}
   } @else {
     {{ question }}
   }

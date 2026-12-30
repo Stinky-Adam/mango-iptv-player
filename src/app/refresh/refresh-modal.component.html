@@ -54,8 +54,12 @@
             <dt><app-icon [name]="section.icon"></app-icon>{{ section.name }}</dt>
             <dd>{{ totals[section.type] || 0 | number }}</dd>
             <dd class="change" [class.more]="getChange(section.type) > 0">
-              @if (getChange(section.type); as change) {
-                {{ change > 0 ? "+" : "" }}{{ change | number }}
+              @if (added[section.type].length > 0) {
+                <button class="new" title="See what's new" (click)="showNew(added[section.type])">
+                  {{ added[section.type].length | number }} new<app-icon name="right"></app-icon>
+                </button>
+              } @else if (getChange(section.type)) {
+                {{ getChange(section.type) > 0 ? "+" : "" }}{{ getChange(section.type) | number }}
               } @else {
                 No change
               }

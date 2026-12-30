@@ -1,0 +1,53 @@
+:host {
+  position: relative;
+  display: flex;
+  flex: 0 0 100%;
+  margin-bottom: 0.25rem;
+}
+
+.preview {
+  --half: 1.9rem;
+  position: absolute;
+  bottom: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.with-picture {
+  --half: 6.5rem;
+}
+
+img,
+.waiting {
+  width: 13rem;
+  min-height: 5rem;
+  border: 2px solid white;
+  border-radius: 9px;
+  background: black;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.waiting {
+  height: 7.3rem;
+  /* Not when the picture comes at once */
+  animation: appear 0.2s 0.15s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+span {
+  padding: 0.15rem 0.55rem;
+  border-radius: 7px;
+  color: white;
+  background: rgba(0, 0, 0, 0.78);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}

@@ -54,15 +54,6 @@
   animation: turn 0.8s linear infinite;
 }
 
-.message img {
-  flex-shrink: 0;
-  max-width: 4rem;
-  height: 1.75rem;
-  object-fit: contain;
-  /* Keeps dark logos readable */
-  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55));
-}
-
 /* When there is something to do about it */
 .message.with-button {
   z-index: 1;
@@ -373,8 +364,7 @@
 }
 
 .timeline {
-  flex: 0 0 100%;
-  margin-bottom: 0.25rem;
+  flex: 1;
 }
 
 .live,

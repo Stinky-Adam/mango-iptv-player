@@ -216,7 +216,7 @@ async fn run(app: &AppHandle, download: &Download, token: &CancellationToken) ->
 }
 
 /// Takes a stream, if there is one to spare.
-async fn reserve(app: &AppHandle, source: &Source, key: &str, token: &CancellationToken) -> bool {
+pub async fn reserve(app: &AppHandle, source: &Source, key: &str, token: &CancellationToken) -> bool {
     if !crate::vpn::is_ready() {
         return false;
     }
@@ -479,7 +479,7 @@ async fn ask_size(client: &Client, url: &str) -> Result<Option<u64>> {
 }
 
 /// Where the answer starts, and how large the whole file is.
-fn get_range(response: &reqwest::Response) -> Option<(u64, Option<u64>)> {
+pub fn get_range(response: &reqwest::Response) -> Option<(u64, Option<u64>)> {
     parse_range(response.headers().get("content-range")?.to_str().ok()?)
 }
 

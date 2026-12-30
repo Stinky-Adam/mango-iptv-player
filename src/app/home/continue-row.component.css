@@ -2,9 +2,9 @@
   position: relative;
   display: flex;
   flex: none;
-  width: var(--item-width, 19rem);
+  width: 17.75rem;
   gap: 0.9rem;
-  height: var(--item-height, 6.6rem);
+  height: 5.2rem;
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--box);
@@ -40,7 +40,7 @@
 .picture {
   position: relative;
   display: flex;
-  flex: 0 0 var(--item-picture, 4.4rem);
+  flex: 0 0 3.5rem;
   align-items: center;
   justify-content: center;
   background: var(--well);
@@ -79,7 +79,7 @@ strong {
   flex-shrink: 0;
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--item-name, inherit);
+  font-size: 0.88rem;
   font-weight: 600;
   line-height: 1.3;
   -webkit-box-orient: vertical;

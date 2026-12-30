@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
-  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
+  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.2.1/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
 </p>
 
 <p align="center">
@@ -86,7 +86,8 @@ No account and no ads: just your own playlist.
 **Watching**
 - Picture in Picture: a small window that stays in front, also when the app is minimised
 - Other versions of the same channel, in one click, for when one is down
-- Skip the intro, and go to the next episode when the credits start
+- Skip the recap and the intro, and go to the next episode when the credits start
+- Point at the progress bar of a movie or episode to see that moment
 - 4K and HDR, converted for screens without HDR
 - Subtitles in the size, place and colour you like
 - Picture and sound settings, and a sleep timer
@@ -100,7 +101,7 @@ No account and no ads: just your own playlist.
 - Voice search: click the microphone and say what you want to watch
 - A Football Centre with your own leagues and favourite teams, and a button that hides the scores
 - Favourites in your own order, history and categories
-- Reminders when a programme starts, or 5, 15 or 30 minutes before
+- Reminders when a programme starts, or as many minutes before as you like
 - Age ratings on the pages of movies, when they're known
 
 **Making it yours**
@@ -135,7 +136,7 @@ No account and no ads: just your own playlist.
 
 It needs a Mac with an Apple chip (M1 or newer: the Apple menu > **About This Mac** shows it after "Chip") and macOS 14 or newer.
 
-1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg)
+1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.2.1/MangoIPTV.dmg)
    and open the file.
 2. Drag **Mango IPTV Player** to **Applications**, and open it from there.
 3. Your Mac stops it, because this free app has no paid Apple certificate. Only do the next step if you downloaded it from this
@@ -236,7 +237,6 @@ features use another service:
 - TMDB, IntroDB and those pictures are only information, so the app gets them without the VPN. Like any website, they can see your internet address. Everything of
   your provider goes through the VPN when it's on.
 - The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
-- Re-streaming to other people (only on Windows) looks up your public internet address with ipify.
 
 Voice search is done by Windows or your Mac, on your own computer. What you say isn't sent anywhere.
 

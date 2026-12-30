@@ -23,7 +23,6 @@ const ARG_RECORD: &str = "--stream-record=";
 const ARG_TITLE: &str = "--title=";
 const ARG_MSG_LEVEL: &str = "--msg-level=all=error";
 const ARG_YTDLP_PATH: &str = "--script-opts=ytdl_hook-ytdl_path=";
-const ARG_VOLUME: &str = "--volume=";
 const ARG_HTTP_HEADERS: &str = "--http-header-fields=";
 const ARG_USER_AGENT: &str = "--user-agent=";
 const ARG_IGNORE_SSL: &str = "--ytdl-raw-options=no-check-certificates=True";
@@ -90,7 +89,7 @@ pub async fn play(
 
     if let Some(source) = source.as_ref() {
         crate::utils::check_room(source, false, &state).await?;
-        _ = crate::utils::handle_max_streams(source, &state)
+        _ = crate::utils::close_oldest(source, &state)
             .await
             .map_err(|e| log::log(format!("{:?}", e)));
     }
@@ -210,9 +209,6 @@ pub(crate) fn get_play_args(
     }
     args.push(reconnect);
     args.extend(get_languages(&settings));
-    if let Some(volume) = settings.volume {
-        args.push(format!("{ARG_VOLUME}{volume}"));
-    }
     if headers.is_some() || source.is_some() {
         set_headers(headers, &mut args, source);
     }

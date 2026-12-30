@@ -2,10 +2,12 @@ import { Component, NgZone, OnDestroy, OnInit } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
+import { ChannelActionsService } from "../channel-actions.service";
 import { PlayerService } from "../embedded-player/player.service";
 import { ErrorService } from "../error.service";
 import { GuideService } from "../guide/guide.service";
 import { MemoryService } from "../memory.service";
+import { Channel } from "../models/channel";
 import { Source } from "../models/source";
 import { SourceType } from "../models/sourceType";
 import { EXPLANATIONS, Failure } from "../setup/problems";
@@ -23,6 +25,7 @@ type Progress = { name: string; place: number; count: number } & (
 interface Outcome {
   name: string;
   failure: Failure | null;
+  added: Channel[];
 }
 
 type Totals = Record<number, number>;
@@ -47,6 +50,8 @@ export class RefreshModalComponent implements OnInit, OnDestroy {
   cancelling = false;
   failures: { name: string; failure: Failure }[] = [];
   totals: Totals = {};
+  /** What is new, of each kind. */
+  added: Record<number, Channel[]> = {};
   /** So that Cancel never stops another one. */
   private readonly id = Date.now();
   private before: Totals = {};
@@ -57,6 +62,7 @@ export class RefreshModalComponent implements OnInit, OnDestroy {
     public activeModal: NgbActiveModal,
     public memory: MemoryService,
     public player: PlayerService,
+    private actions: ChannelActionsService,
     private guide: GuideService,
     private error: ErrorService,
     private zone: NgZone,
@@ -137,6 +143,8 @@ export class RefreshModalComponent implements OnInit, OnDestroy {
       await invoke("organise_library");
       this.totals = await this.getTotals();
       this.failures = (outcomes ?? []).flatMap(({ name, failure }) => (failure ? [{ name, failure }] : []));
+      const added = (outcomes ?? []).flatMap((x) => x.added);
+      this.added = Object.fromEntries(SECTIONS.map(({ type }) => [type, added.filter((x) => x.media_type === type)]));
       this.finish(!outcomes);
     } catch (e) {
       this.error.handleError(e, "Your playlists couldn't be refreshed");
@@ -144,6 +152,11 @@ export class RefreshModalComponent implements OnInit, OnDestroy {
     } finally {
       this.memory.Loading = false;
     }
+  }
+
+  /** Closes this one too when something was chosen. */
+  async showNew(channels: Channel[]) {
+    if (await this.actions.showNew(channels)) this.activeModal.close();
   }
 
   private finish(cancelled: boolean) {
@@ -155,7 +168,9 @@ export class RefreshModalComponent implements OnInit, OnDestroy {
     this.activeModal.close();
     if (cancelled) return;
     const [failed] = this.failures;
+    const added = Object.values(this.added).flat();
     if (failed) this.error.handleError(failed.failure.details, `"${failed.name}" couldn't be refreshed`);
+    else if (added.length > 0) this.error.successWithButton("Your playlists are up to date", "See what's new", () => this.actions.showNew(added));
     else this.error.success("Your playlists are up to date");
   }
 

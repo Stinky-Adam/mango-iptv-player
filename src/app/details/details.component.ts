@@ -138,19 +138,17 @@ export class DetailsComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.episodes.filter((x) => x.season === this.season);
   }
 
-  /** The one watched last, or what comes after it. Of something new, the first. */
+  /** The furthest one that was watched, or what comes after it, like `find_next` in progress.rs. Of something new, the first. */
   get upNext(): ListedEpisode | undefined {
-    let last = -1;
-    let lastTime = 0;
-    this.episodes.forEach((x, place) => {
-      const time = Math.max(x.last_watched ?? 0, this.progress.get(x.channel)?.updated ?? 0);
-      if (time <= lastTime) return;
-      last = place;
-      lastTime = time;
-    });
-    if (last < 0) return this.episodes.find((x) => x.season > 0) ?? this.episodes[0];
-    const finished = this.progress.get(this.episodes[last].channel)?.finished;
-    return (finished && this.episodes[last + 1]) || this.episodes[last];
+    let times = this.episodes.map((x) => this.progress.get(x.channel)?.updated ?? 0);
+    // In a separate window it isn't known how far things were watched.
+    if (!times.some((x) => x)) times = this.episodes.map((x) => x.last_watched ?? 0);
+    const furthest = times.reduce((last, time, place) => (time ? place : last), -1);
+    if (furthest < 0) return this.episodes.find((x) => x.season > 0) ?? this.episodes[0];
+    const goOn = (place: number) => this.episodes[this.progress.get(this.episodes[place].channel)?.finished ? place + 1 : place];
+    // After the last one, someone may be watching it all again.
+    const latest = times.indexOf(Math.max(...times));
+    return goOn(furthest) ?? goOn(latest) ?? this.episodes[latest];
   }
 
   /** Whether there is something to forget. Not while it plays, as that remembers it again. */

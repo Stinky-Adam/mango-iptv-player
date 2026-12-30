@@ -60,13 +60,14 @@ fn get_first_year() -> i32 {
 
 /// What the provider added last, the newest first and each title once.
 pub fn get_added(media_type: u8) -> Result<Vec<Channel>> {
-    Ok(keep_first(sql::get_last_added(media_type, MAX_ADDED)?))
+    let mut channels = keep_first(sql::get_last_added(media_type, 0, MAX_ADDED)?);
+    channels.truncate(MAX_SHOWN);
+    Ok(channels)
 }
 
-/// How many the provider added since then, each title once.
-pub fn count_added_movies(since: i64) -> Result<usize> {
-    let names = sql::get_names_added(media_type::MOVIE, since)?;
-    Ok(names.iter().map(|x| parse_title(x)).collect::<HashSet<_>>().len())
+/// What the provider added since then, each title once.
+pub fn get_added_movies(since: i64) -> Result<Vec<Channel>> {
+    Ok(keep_first(sql::get_last_added(media_type::MOVIE, since, i64::MAX as usize)?))
 }
 
 fn keep_first(channels: Vec<Channel>) -> Vec<Channel> {
@@ -78,7 +79,6 @@ fn keep_first(channels: Vec<Channel>) -> Vec<Channel> {
         // Names in another script may leave nothing.
         title.is_empty() || seen.insert((title, year))
     });
-    channels.truncate(MAX_SHOWN);
     channels
 }
 

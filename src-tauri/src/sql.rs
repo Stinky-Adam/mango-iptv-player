@@ -1123,34 +1123,46 @@ pub fn get_film_names() -> Result<Vec<(i64, String, u8)>> {
 
 /// The films or shows that were added last. Without those in hidden categories, or from the future, as some providers say.
 /// The address of a show is its number.
-pub fn get_last_added(media_type: u8, limit: usize) -> Result<Vec<Channel>> {
+pub fn get_last_added(media_type: u8, since: i64, limit: usize) -> Result<Vec<Channel>> {
     let channels = get_conn()?
         .prepare(&format!(
             "SELECT * FROM channels
-             WHERE media_type = ? AND added IS NOT NULL AND added <= ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL
+             WHERE media_type = ? AND added BETWEEN ? AND ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL
                AND source_id IN (SELECT id FROM sources WHERE enabled = 1)
                AND {}
              ORDER BY added DESC, CAST(url AS INTEGER) DESC, id DESC LIMIT ?",
             in_shown_group("")
         ))?
-        .query_map(params![media_type, chrono::Utc::now().timestamp(), limit as i64], row_to_channel)?
+        .query_map(params![media_type, since, chrono::Utc::now().timestamp(), limit as i64], row_to_channel)?
         .collect::<rusqlite::Result<_>>()?;
     Ok(channels)
 }
 
-/// Leaves out the same as `get_last_added`.
-pub fn get_names_added(media_type: u8, since: i64) -> Result<Vec<String>> {
-    let names = get_conn()?
+/// The names and addresses of everything in a playlist but the episodes, with their kind.
+pub fn get_names_and_urls(source_id: i64) -> Result<HashSet<(u8, String)>> {
+    let known = get_conn()?
+        .prepare(
+            "SELECT media_type, name FROM channels WHERE source_id = ?1 AND series_id IS NULL
+             UNION ALL SELECT media_type, url FROM channels WHERE source_id = ?1 AND series_id IS NULL AND url IS NOT NULL",
+        )?
+        .query_map([source_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(known)
+}
+
+/// What isn't hidden in a playlist, apart from the episodes. The newest first, as far as the provider says when it was added.
+pub fn find_shown(source_id: i64, mut keep: impl FnMut(&Channel) -> bool) -> Result<Vec<Channel>> {
+    let channels = get_conn()?
         .prepare(&format!(
-            "SELECT name FROM channels
-             WHERE media_type = ? AND added BETWEEN ? AND ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL
-               AND source_id IN (SELECT id FROM sources WHERE enabled = 1)
-               AND {}",
+            "SELECT * FROM channels
+             WHERE source_id = ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL AND {}
+             ORDER BY added DESC, id",
             in_shown_group("")
         ))?
-        .query_map(params![media_type, since, chrono::Utc::now().timestamp()], |row| row.get(0))?
+        .query_map([source_id], row_to_channel)?
+        .filter(|x| x.as_ref().map_or(true, &mut keep))
         .collect::<rusqlite::Result<_>>()?;
-    Ok(names)
+    Ok(channels)
 }
 
 /// For voice search. Not the episodes, as those are only listed on the page of their show.
@@ -2053,7 +2065,7 @@ pub fn update_source(source: Source) -> Result<()> {
     sql.execute(
         r#"
         UPDATE sources
-        SET username = ?, password = ?, url = ?, use_tvg_id = ?, user_agent = ?, max_streams = ?, stream_user_agent = ?
+        SET username = ?, password = ?, url = ?, use_tvg_id = ?, user_agent = ?, stream_user_agent = ?
         WHERE id = ?"#,
         params![
             source.username,
@@ -2061,11 +2073,16 @@ pub fn update_source(source: Source) -> Result<()> {
             source.url,
             source.use_tvg_id,
             source.user_agent,
-            source.max_streams,
             source.stream_user_agent,
             source.id
         ],
     )?;
+    Ok(())
+}
+
+/// What the provider allows. Nothing when it doesn't say, or has no limit.
+pub fn set_max_streams(source_id: i64, max: Option<u8>) -> Result<()> {
+    get_conn()?.execute("UPDATE sources SET max_streams = ? WHERE id = ?", params![max, source_id])?;
     Ok(())
 }
 

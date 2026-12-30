@@ -21,13 +21,7 @@
   ></div>
   @if (!ready || reconnecting) {
     <div class="message" [class.with-button]="offersVersion">
-      <span>
-        <i></i>
-        @if (!ready && logo) {
-          <img [src]="logo | picture" alt="" draggable="false" (error)="logo = undefined" />
-        }
-        {{ ready ? "Connection lost. Reconnecting" : "Opening " + name.title }}
-      </span>
+      <span><i></i>{{ ready ? "Connection lost. Reconnecting" : "Opening " + name.title }}</span>
       @if (offersVersion) {
         <button (click)="player.tryAnother(session)">Try another version</button>
       }
@@ -122,18 +116,20 @@
       @if (session.trim && !player.mini) {
         <app-trim-bar [session]="session" [position]="position" [duration]="duration" [paused]="paused" (cancel)="stop()"></app-trim-bar>
       } @else if (!player.mini && !live && seekable && duration > 0) {
-        <input
-          class="timeline"
-          type="range"
-          min="0"
-          step="1"
-          aria-label="Position"
-          [max]="duration"
-          [value]="position"
-          [style.--filled]="(position / duration) * 100 + '%'"
-          (input)="onTimelineInput($event)"
-          (change)="onTimelineChange()"
-        />
+        <app-timeline-preview [session]="session" [duration]="duration">
+          <input
+            class="timeline"
+            type="range"
+            min="0"
+            step="1"
+            aria-label="Position"
+            [max]="duration"
+            [value]="position"
+            [style.--filled]="(position / duration) * 100 + '%'"
+            (input)="onTimelineInput($event)"
+            (change)="onTimelineChange()"
+          />
+        </app-timeline-preview>
       }
 
       <button class="control" (click)="togglePause()" [attr.aria-label]="paused ? 'Play' : 'Pause'" [title]="paused ? 'Play' : 'Pause'">

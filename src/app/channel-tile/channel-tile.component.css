@@ -420,8 +420,10 @@
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
+  /* The clock goes under the label: next to it, it would cover the logo */
   display: flex;
-  align-items: center;
+  flex-direction: column-reverse;
+  align-items: flex-end;
   gap: 0.3rem;
 }
 

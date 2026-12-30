@@ -110,8 +110,8 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W46, **merge**: when a network never answers for TMDB, the provider's information comes after 3 seconds instead of 12 (`CONNECT_TIMEOUT` in `details.rs`).
 - W47, **merge**: leftovers of the original project are gone: GitHub's two automatic jobs, the `Dockerfile`, `flatpak`, old fonts, page tests that never fitted,
   the lock file of pnpm, unused functions and 8 packages. Run `npm install` once after merging.
-- W48, **merge**: the player: a small title on two lines in the mini player, with a cross instead of "Close", the volume as a percentage next to its slider, and the
-  channel's logo in "Opening ..." (`embedded-player.component`).
+- W48, **merge**: the player: a small title on two lines in the mini player, with a cross instead of "Close", and the volume as a percentage next to its slider
+  (`embedded-player.component`). The logo in "Opening ..." was taken out again: the owner didn't like it.
 - W49, **merge**: a movie's page has "Reset progress" instead of "Start again". It asks first, and it's the same one as in the menu (`details.component`).
 - W50, **merge**: an actor's profile has a bigger photo, when and where they were born, a description from TMDB, and a row each of movies and series
   (`actor-modal.component`, `get_person` in `cast.rs` and `tmdb.rs`).
@@ -132,11 +132,38 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W60, **merge**: VPN, Recordings, Downloads, Refresh and Settings always stay in view in the side panel. In a low window the categories make room
   (`sidebar.component`). The Mac's smallest window may be another size: check it there.
 - W61, **merge**: smaller matches in the Football Centre, so more fit next to each other (`match-card.component.css`, `sports-page.component.css`).
+- W62, **merge**: "Continue" offers the furthest episode, also after looking at an earlier one again. Only when nothing comes after it, the one watched last
+  (`get_shows` and `find_next` in `progress.rs`, `upNext` in `details.component`).
+- W63, **merge**: movies and episodes only count as started, also in the history, after playing for a minute without pauses. Channels still do at once
+  (`STARTED_AFTER` in `embedded.rs`, `started` in `PlayerState`).
+- W64, **merge**: finished is when the credits start, or from 95%. Going to the next episode at 80% doesn't count any more (`is_finished` in `progress.rs`,
+  `set_credits` in `embedded.rs`).
+- W65, **merge**: the setting's text now says that recaps can be skipped too. The button was already there (`settings.component.html`).
+- W66, **merge**: with the mouse on the progress bar of a movie or episode, the time and a small picture of that moment show above it, and the controls stay
+  (`preview.rs`, `timeline-preview.component`). It needs ffmpeg with the mjpeg and nut formats: check that the Mac's own ffmpeg has those.
+- W67, **merge**: on a channel's box, the catch-up clock is under the UHD label instead of next to it, so it doesn't cover the logo (`.corner` in
+  `channel-tile.component.css`).
+- W68, **merge**: "Continue watching" is as small on Movies and Series as on Home (`continue-row.component.css`, `dashboard.component.css`).
+- W69, **merge**: messages are smaller, only as wide as their text, and right in the top right corner (`.toast-container` in `styles.css`).
+  Confirmations go away after 3 seconds instead of 5 (`app.module.ts`), problems still after 5 (`error.service.ts`).
+- W70, **merge**: the glow on a movie or series takes its colour from the top of the picture first, where the two meet (`glow.service.ts`).
+- W71, **merge**: a box for your own number of minutes in the reminder menu (`reminder-menu.component`, `reminder.service.ts`).
+- W72, **merge**: after a refresh, "14 new" can be clicked to see what is new, also in the message of an automatic refresh and with the new movies in Home's
+  greeting (`new-modal.component`, `showNew` in `channel-actions.service.ts`, `find_new` in `refresh.rs`, `popular.rs`, `sql.rs`).
+- W73, **merge**: "Carry on with ..." on Home opens the page of the movie or series instead of playing it, and there are many more of those lines
+  (`greeting.ts`, `greeting.component`).
+- W74, **merge**: a playlist shows "Max connections", as the provider reports it, instead of the setting "Videos at the same time". The app goes by it for
+  Multiview, downloads and recordings (`get_subscription` in `xtream.rs`, `close_oldest` in `utils.rs`, `source-tile.component`).
+- W75, **merge**: the automatic refresh also comes when the app was left on the settings, or with a pop-up open in the background (`startIfDue` in
+  `refresh.service.ts`, no longer in `home.component.ts`). Try it on the Mac with the window closed.
+- W76, **merge**: gone are Re-stream (`restream.rs`, `restream-modal`, and `warp` and `if-addrs` in `Cargo.toml`) and "Volume in the separate window".
+- W77, **make**: version 1.3.0, on GitHub for Windows only (30 December 2026), with W33 to W76. The Mac needs a `MangoIPTV.dmg` of 1.3.0, uploaded to the same
+  `v1.3.0`. Until then the README's two Mac links go to 1.2.1. Once it's there: make them `releases/latest/download/MangoIPTV.dmg` again, and change the
+  Mac's part and add its checksum in `scripts/github/release-1.3.0.md`. The owner wants patch notes short from now on.
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-W33 to W61 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
-hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
+W33 to W76 are from 30 December 2026: in 1.3.0 for Windows, and not on the Mac yet. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`
 

@@ -10,7 +10,7 @@ mod keeper;
 mod matroska;
 mod picture;
 mod protocol;
-mod sound;
+pub mod sound;
 #[cfg(test)]
 mod test_speaker;
 

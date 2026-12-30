@@ -22,7 +22,7 @@ use chrono::NaiveDateTime;
 use rusqlite::Transaction;
 use serde::Deserialize;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 use tokio::join;
@@ -308,18 +308,27 @@ pub async fn get_xtream(
 ) -> Result<()> {
     let url = build_xtream_url(&mut source)?;
     let user_agent = get_user_agent_from_source(&source)?;
-    let live_extension = timeout(
+    let status = timeout(
         STATUS_TIMEOUT,
         fetch_json::<XtreamStatus>(url.clone(), &user_agent),
     )
     .await
     .context("Timed out while getting allowed formats")
-    .flatten()
-    .map(|status| get_live_extension(status.user_info.allowed_output_formats))
-    .unwrap_or_else(|e| {
-        log::log(format!("{:?}", e));
-        DEFAULT_EXTENSION.to_string()
-    });
+    .flatten();
+    let live_extension = match status {
+        Ok(XtreamStatus { user_info, .. }) => {
+            source.max_streams = read_limit(&user_info.max_connections);
+            // A new one is saved with it.
+            if let Some(id) = source.id {
+                sql::set_max_streams(id, source.max_streams)?;
+            }
+            get_live_extension(user_info.allowed_output_formats)
+        }
+        Err(e) => {
+            log::log(format!("{:?}", e));
+            DEFAULT_EXTENSION.to_string()
+        }
+    };
     let lists = Lists { url: &url, user_agent: &user_agent, received: AtomicU8::new(0), report: &report };
     report(Step::Lists { received: 0, total: LISTS })?;
     let (live, live_cats, vods, vods_cats, series, series_cats) = join!(
@@ -894,39 +903,43 @@ pub fn get_origin(source: Source) -> Result<(Url, String, String)> {
     Ok((origin, source.username.context("no username")?, source.password.context("no password")?))
 }
 
-/// How many streams the provider allows at a time, if it says so. Asked once.
-pub async fn get_stream_limit(source_id: i64) -> Result<Option<u64>> {
-    static KNOWN: std::sync::Mutex<BTreeMap<i64, Option<u64>>> = std::sync::Mutex::new(BTreeMap::new());
-    let known = || KNOWN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(limit) = known().get(&source_id) {
-        return Ok(*limit);
+/// How many streams the provider allows at a time, if it says so.
+pub async fn get_stream_limit(source_id: i64) -> Result<Option<u8>> {
+    let source = sql::get_source_from_id(source_id)?;
+    if source.max_streams.is_some() || with_login(source.clone()).is_none() {
+        return Ok(source.max_streams);
     }
-    let Some(mut source) = with_login(sql::get_source_from_id(source_id)?) else {
-        return Ok(None);
-    };
-    let url = build_xtream_url(&mut source)?;
-    let user_agent = get_user_agent_from_source(&source)?;
-    let status = timeout(LIMIT_TIMEOUT, fetch_json::<XtreamStatus>(url, &user_agent))
+    let subscription = timeout(LIMIT_TIMEOUT, get_subscription(source_id))
         .await
         .context("Timed out while asking how many streams are allowed")??;
-    let limit = read_limit(&status.user_info.max_connections);
-    known().insert(source_id, limit);
-    Ok(limit)
+    Ok(subscription.streams)
 }
 
 /// Zero means that there is no limit.
-fn read_limit(value: &serde_json::Value) -> Option<u64> {
-    get_serde_json_u64(value).filter(|x| *x > 0)
+fn read_limit(value: &serde_json::Value) -> Option<u8> {
+    get_serde_json_u64(value).filter(|x| *x > 0).map(|x| x.try_into().unwrap_or(u8::MAX))
 }
 
-pub async fn get_expiry(source_id: i64) -> Result<Option<i64>> {
-    let mut source = sql::get_source_from_id(source_id)?;
+/// What the provider says about the login. Matches `Subscription` in source.ts
+#[derive(Serialize)]
+pub struct Subscription {
+    /// Since 1970.
+    pub expires: Option<i64>,
+    /// At a time.
+    streams: Option<u8>,
+}
+
+/// Also remembers how many streams are allowed.
+pub async fn get_subscription(source_id: i64) -> Result<Subscription> {
+    let mut source = with_login(sql::get_source_from_id(source_id)?).context("This source has no login")?;
     let url = build_xtream_url(&mut source)?;
     let user_agent = get_user_agent_from_source(&source)?;
     let status = timeout(STATUS_TIMEOUT, fetch_json::<XtreamStatus>(url, &user_agent))
         .await
-        .context("Timed out while getting expiry")??;
-    Ok(get_serde_json_i64(&status.user_info.exp_date))
+        .context("Timed out while asking about the subscription")??;
+    let streams = read_limit(&status.user_info.max_connections);
+    sql::set_max_streams(source_id, streams)?;
+    Ok(Subscription { expires: get_serde_json_i64(&status.user_info.exp_date), streams })
 }
 
 #[cfg(test)]

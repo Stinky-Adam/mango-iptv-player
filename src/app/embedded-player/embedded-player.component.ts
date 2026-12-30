@@ -98,6 +98,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   /** What was opened. Its next episodes follow by themselves. */
   private opened!: Channel;
   private nextOnes?: Promise<Channel[]>;
+  private started = false;
   /** Where the intro and the credits of this episode are. */
   private skips?: Skips;
   /** What `skips` belongs to. */
@@ -504,7 +505,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   private update(state: PlayerState) {
     if (state.ready && !this.ready) {
       this.player.becomeReady(this.session);
-      this.actions.markWatched(this.session.channel);
+      if (state.live) this.actions.markWatched(this.session.channel);
       this.showControls();
       if (state.resumed > 0 && state.episode === 0) {
         this.resumedAt = state.resumed;
@@ -523,6 +524,8 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
       this.skips = this.resumedAt = undefined;
       this.followEpisode(state.episode);
     }
+    if (state.started && !this.started) this.actions.markWatched(this.session.channel);
+    this.started = state.started;
     this.episodes = state.episodes;
     this.duration = state.duration;
     this.seekable = state.seekable;
@@ -562,7 +565,6 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
       if (!channel || place !== this.episode) return;
       this.session.channel = channel;
       this.showName(channel);
-      this.actions.markWatched(channel);
     } catch (e) {
       console.error(e);
     }
@@ -574,6 +576,8 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.hideTimer = setTimeout(() => {
         if (!this.ready || this.paused || this.openMenu || this.session.trim) return;
+        // Not while choosing a moment. It starts again with the next move.
+        if (this.el.nativeElement.querySelector(".timeline:hover")) return;
         this.zone.run(() => (this.controlsVisible = false));
       }, HIDE_CONTROLS_AFTER_MS);
     });

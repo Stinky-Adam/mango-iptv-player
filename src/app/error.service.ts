@@ -5,6 +5,8 @@ import { ErrorModalComponent } from "./error-modal/error-modal.component";
 import { take } from "rxjs";
 import { publicDir } from "@tauri-apps/api/path";
 
+/** Problems and explanations take longer to read than a confirmation. */
+export const PROBLEM_MS = 5000;
 const WITH_BUTTON = { toastClass: "ngx-toastr with-button", timeOut: 10000 };
 
 @Injectable({
@@ -24,6 +26,8 @@ export class ErrorService {
         message
           ? message + ". Click here for more info"
           : "Something went wrong. Click here for more info",
+        undefined,
+        { timeOut: PROBLEM_MS },
       )
       .onTap.pipe(take(1))
       .subscribe(() => this.showError(error));
@@ -35,8 +39,8 @@ export class ErrorService {
     modalRef.componentInstance.error = error;
   }
 
-  public info(message: string, timeOut?: number) {
-    this.toastr.info(message, undefined, timeOut ? { timeOut } : undefined);
+  public info(message: string, timeOut = PROBLEM_MS) {
+    this.toastr.info(message, undefined, { timeOut });
   }
 
   /** Takes away the messages, which can cover buttons. */

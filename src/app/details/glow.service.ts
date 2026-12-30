@@ -4,6 +4,8 @@ import { smallImage } from "../names";
 
 /** The picture is shrunk to this many pixels a side, as only its main colour matters. */
 const SIZE = 64;
+/** The glow meets the top of the picture, so what is up there counts first. */
+const TOP = 26;
 /** Neighbouring colours, such as two shades of blue, are counted together. */
 const HUES = 24;
 /** Always as dark as the orange, so the text on top stays easy to read. */
@@ -68,12 +70,13 @@ export class GlowService {
     const context = new OffscreenCanvas(SIZE, SIZE).getContext("2d")!;
     context.drawImage(picture, 0, 0);
     picture.close();
-    return getMainColour(context.getImageData(0, 0, SIZE, SIZE).data);
+    const find = (height: number) => getMainColour(context.getImageData(0, 0, SIZE, height).data);
+    return find(TOP) ?? find(SIZE) ?? `oklch(${LIGHTNESS} 0 0)`;
   }
 }
 
-/** The colour that stands out most, as a dark CSS colour. */
-export function getMainColour(pixels: Uint8ClampedArray): string {
+/** The colour that stands out most, as a dark CSS colour. Nothing when it's black and white. */
+export function getMainColour(pixels: Uint8ClampedArray): string | undefined {
   const groups = Array.from({ length: HUES }, () => ({ weight: 0, a: 0, b: 0, count: 0 }));
   for (let i = 0; i < pixels.length; i += 4) {
     const { lightness, a, b } = toOklab(pixels[i], pixels[i + 1], pixels[i + 2]);
@@ -92,7 +95,7 @@ export function getMainColour(pixels: Uint8ClampedArray): string {
   const sum = (i: number, key: "weight" | "a" | "b" | "count") =>
     near(i).reduce((total, group) => total + group[key], 0);
   const best = groups.reduce((top, _, i) => (sum(i, "weight") > sum(top, "weight") ? i : top), 0);
-  if (sum(best, "count") < (pixels.length / 4) * MIN_COLOURED) return `oklch(${LIGHTNESS} 0 0)`;
+  if (sum(best, "count") < (pixels.length / 4) * MIN_COLOURED) return undefined;
   const a = sum(best, "a") / sum(best, "weight");
   const b = sum(best, "b") / sum(best, "weight");
   const chroma = Math.min(MAX_CHROMA, Math.hypot(a, b));

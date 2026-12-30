@@ -26,9 +26,7 @@ export class Settings {
   start_close_to_live = true;
   mpv_params?: string | null;
   default_view: number = ViewMode.All;
-  volume = 100;
   refresh_on_start = false;
-  restream_port = 3000;
   enable_tray_icon = true;
   zoom = 100;
   default_sort: number = SortType.provider;

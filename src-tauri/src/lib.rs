@@ -7,7 +7,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tokio::sync::Mutex;
 use types::{
     AppState, Channel, CustomChannel, CustomChannelExtraData, EPGNotify, Filters, Group,
-    IdName, NetworkInfo, Settings, Source,
+    IdName, Settings, Source,
 };
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use {
@@ -69,9 +69,9 @@ pub mod pictures;
 #[cfg_attr(target_os = "macos", path = "mac/pip.rs")]
 pub mod pip;
 pub mod popular;
+pub mod preview;
 pub mod progress;
 pub mod refresh;
-pub mod restream;
 pub mod saved;
 pub mod scheduled;
 pub mod settings;
@@ -205,11 +205,6 @@ pub fn run() {
             remove_epg,
             get_reminders,
             on_start_check_epg,
-            start_restream,
-            stop_restream,
-            watch_self,
-            get_network_info,
-            share_restream,
             add_last_watched,
             backup_favs,
             restore_favs,
@@ -219,7 +214,7 @@ pub fn run() {
             hide_channel,
             hide_group,
             remove_from_history,
-            get_expiry,
+            get_subscription,
             get_home_news,
             listen,
             stop_listening,
@@ -245,7 +240,9 @@ pub fn run() {
             get_popular,
             get_artwork,
             get_recently_added,
+            get_added_movies,
             get_skips,
+            get_preview,
             get_poster,
             get_rating,
             get_edit,
@@ -364,14 +361,12 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|app, event| match event {
+        .run(|_app, event| match event {
             tauri::RunEvent::Exit => {
-                let state = app.state::<Mutex<AppState>>();
-                restream::kill_ffmpeg(&mut *state.blocking_lock());
                 vpn::stop();
             }
             #[cfg(target_os = "macos")]
-            tauri::RunEvent::Reopen { .. } => open_window(app),
+            tauri::RunEvent::Reopen { .. } => open_window(_app),
             _ => {}
         });
 }
@@ -1214,6 +1209,12 @@ fn get_recently_added(media_type: u8) -> Result<Vec<Channel>, String> {
     popular::get_added(media_type).map_err(map_err_frontend)
 }
 
+/// The ones that `get_home_news` counts.
+#[tauri::command(async)]
+fn get_added_movies(days: i64) -> Result<Vec<Channel>, String> {
+    popular::get_added_movies(chrono::Utc::now().timestamp() - days * home::DAY).map_err(map_err_frontend)
+}
+
 #[tauri::command(async)]
 fn get_episode_of(channel: Channel) -> Result<Option<saved::EpisodeOf>, String> {
     saved::get_episode_of(&channel).map_err(map_err_frontend)
@@ -1247,13 +1248,18 @@ fn find_saved_title(id: i64) -> Result<Option<Channel>, String> {
 }
 
 #[tauri::command]
+async fn get_preview(app: AppHandle, channel: Channel, seconds: f64) -> Result<Option<String>, String> {
+    preview::get(&app, channel, seconds).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
 async fn get_skips(app: AppHandle, session: u32, channel: Channel, duration: f64) -> Result<skips::Skips, String> {
     skips::get(app, session, channel, duration).await.map_err(map_err_frontend)
 }
 
 /// The age rating of a film.
 #[tauri::command]
-async fn get_stream_limit(source_id: i64) -> Result<Option<u64>, String> {
+async fn get_stream_limit(source_id: i64) -> Result<Option<u8>, String> {
     xtream::get_stream_limit(source_id).await.map_err(map_err_frontend)
 }
 
@@ -1437,42 +1443,6 @@ async fn on_start_check_epg(
         .map_err(map_err_frontend)
 }
 
-#[tauri::command]
-async fn start_restream(
-    port: u16,
-    state: State<'_, Mutex<AppState>>,
-    app: AppHandle,
-    channel: Channel,
-) -> Result<(), String> {
-    crate::restream::start_restream(port, state, app, channel)
-        .await
-        .map_err(map_err_frontend)
-}
-
-#[tauri::command]
-async fn stop_restream(state: State<'_, Mutex<AppState>>) -> Result<(), String> {
-    crate::restream::stop_restream(state)
-        .await
-        .map_err(map_err_frontend)
-}
-
-#[tauri::command]
-async fn watch_self(port: u16, state: State<'_, Mutex<AppState>>) -> Result<(), String> {
-    restream::watch_self(port, state)
-        .await
-        .map_err(map_err_frontend)
-}
-
-#[tauri::command]
-async fn get_network_info() -> Result<NetworkInfo, String> {
-    restream::get_network_info().await.map_err(map_err_frontend)
-}
-
-#[tauri::command(async)]
-fn share_restream(address: String, channel: Channel, path: String) -> Result<(), String> {
-    restream::share_restream(address, channel, path).map_err(map_err_frontend)
-}
-
 #[tauri::command(async)]
 fn add_last_watched(id: i64) -> Result<(), String> {
     sql::add_last_watched(id).map_err(map_err_frontend)
@@ -1536,8 +1506,8 @@ fn stop_listening() {
 }
 
 #[tauri::command]
-async fn get_expiry(source_id: i64) -> Result<Option<i64>, String> {
-    xtream::get_expiry(source_id)
+async fn get_subscription(source_id: i64) -> Result<xtream::Subscription, String> {
+    xtream::get_subscription(source_id)
         .await
         .map_err(map_err_frontend)
 }

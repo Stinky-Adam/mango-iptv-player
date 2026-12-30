@@ -61,6 +61,7 @@
       @if (rating) {
         <app-rating [rating]="rating"></app-rating>
       }
+      @if (!plain) {
       <div class="actions">
         <button
           type="button"
@@ -82,6 +83,7 @@
           <app-icon name="more"></app-icon>
         </button>
       </div>
+      }
       @if (actions.getProgress(channel); as percent) {
         <div class="progress-line download"><span [style.width.%]="percent"></span></div>
       } @else if (progress.get(channel)) {

@@ -88,6 +88,8 @@ const STOP_TIMEOUT: Duration = Duration::from_secs(8);
 const SAVE_PLACE_EVERY: Duration = Duration::from_secs(10);
 /// After the next episode has begun, mpv can still give the place in the last one for a moment.
 const SETTLE_EPISODE: Duration = Duration::from_secs(2);
+/// Less than this was only a look, and doesn't count as watched.
+const STARTED_AFTER: Duration = Duration::from_secs(60);
 const PROGRESS_EVENT: &str = "progress";
 const FIND_CUT_EVERY: Duration = Duration::from_millis(60);
 const FIND_CUT_FOR: Duration = Duration::from_secs(8);
@@ -115,6 +117,8 @@ pub(crate) struct Active {
     pub(crate) opened: AtomicU32,
     /// The viewer skipped since then, so where to play is up to them.
     skipped: AtomicBool,
+    /// When the credits start, and of which film or episode.
+    credits: StdMutex<Option<(Option<i64>, f64)>>,
     #[cfg(debug_assertions)]
     asked: Instant,
     /// Whether these were printed: what is in it, and that there is a picture.
@@ -549,6 +553,8 @@ struct PlayerState {
     received: Option<f64>,
     /// Where it went on from the last time, in whole seconds. 0 when it started from the beginning.
     resumed: i64,
+    /// Enough of this film or episode was watched to count. Never for live channels.
+    started: bool,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -666,6 +672,14 @@ pub async fn get_chapters(app: AppHandle, session: u32) -> Result<Vec<crate::ski
         Ok(player.text("chapter-list").and_then(|x| serde_json::from_str(&x).ok()).unwrap_or_default())
     })
     .await
+}
+
+/// So it counts as finished from there on.
+pub fn set_credits(session: u32, id: Option<i64>, credits: Option<f64>) {
+    // It may have been closed in the meantime.
+    if let Ok(active) = find(session) {
+        *lock(&active.credits) = credits.map(|x| (id, x));
+    }
 }
 
 /// Moves and resizes the videos.
@@ -951,6 +965,7 @@ pub async fn play(
             channel: channel.clone(),
             opened: AtomicU32::new(0),
             skipped: AtomicBool::new(false),
+            credits: StdMutex::new(None),
             #[cfg(debug_assertions)]
             asked: Instant::now(),
             #[cfg(debug_assertions)]
@@ -995,8 +1010,7 @@ async fn play_in_turn(
         .count();
     if let Some(limit) = limit.filter(|limit| same_source > 0 && same_source >= usize::from(*limit)) {
         bail!(
-            "This source is set to {limit} stream{} at a time. If your provider allows more, change \
-            \"Max streams\" for it in the settings",
+            "Your provider allows {limit} stream{} at a time",
             if limit == 1 { "" } else { "s" }
         );
     }
@@ -1044,10 +1058,8 @@ async fn play_in_turn(
     let key = format!("embedded-{}", active.session);
     let source_id = source.as_ref().and_then(|s| s.id);
 
-    // Without a limit of its own a source gets 1 stream, unless more are asked for like this.
-    let asked_for_more = !request.alongside.is_empty() && limit.is_none();
-    if let Some(source) = source.as_ref().filter(|_| !asked_for_more) {
-        _ = utils::handle_max_streams(source, &state)
+    if let Some(source) = source.as_ref().filter(|_| request.alongside.is_empty()) {
+        _ = utils::close_oldest(source, &state)
             .await
             .map_err(|e| log::log(format!("{:?}", e)));
     }
@@ -1178,12 +1190,15 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
     let mut place: Option<Place> = None;
     let mut saved = Instant::now();
     let mut changed_episode: Option<Instant> = None;
+    // How long this film or episode has played, without pauses.
+    let mut watched = Duration::ZERO;
+    let mut last_poll = Instant::now();
     #[cfg(debug_assertions)]
     let mut polls = 0;
     loop {
         tokio::select! {
             _ = active.token.cancelled() => {
-                save_place(player, &stream, place, false).await;
+                save_place(player, &stream, active, place, watched).await;
                 return Ok(());
             }
             _ = route.changed() => {
@@ -1247,15 +1262,23 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
 
         let item = state.episode as usize;
         if let Some(last) = place.filter(|x| playing && x.item != item) {
-            save_place(player, &stream, Some(last), item > last.item).await;
+            save_place(player, &stream, active, Some(last), watched).await;
             place = None;
+            watched = Duration::ZERO;
             changed_episode = Some(Instant::now());
         }
+        // Not all of the time that the PC was asleep.
+        let passed = last_poll.elapsed().min(Duration::from_secs(1));
+        last_poll = Instant::now();
+        if playing && state.ready && !state.paused && !state.buffering && !stream.live {
+            watched += passed;
+        }
+        state.started = watched >= STARTED_AFTER;
         if playing && state.duration > 0 && changed_episode.is_none_or(|x| x.elapsed() > SETTLE_EPISODE) {
             place = Some(Place { item, position: state.position as f64, duration: state.duration as f64 });
             if saved.elapsed() > SAVE_PLACE_EVERY && !state.paused {
                 saved = Instant::now();
-                save_place(player, &stream, place, false).await;
+                save_place(player, &stream, active, place, watched).await;
             }
         }
 
@@ -1291,7 +1314,7 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
                 bail!("The stream could not be opened");
             }
             if !stream.live {
-                save_place(player, &stream, place, false).await;
+                save_place(player, &stream, active, place, watched).await;
                 if !vpn::is_ready() {
                     bail!("The VPN isn't connected, so the video stopped");
                 }
@@ -1486,14 +1509,15 @@ fn keep_recording(player: &Player, active: &Active) {
     }
 }
 
-/// Lets it go on from there the next time, and tells the page. `skipped` when the next episode has begun.
-async fn save_place(player: &Player, stream: &Stream, place: Option<Place>, skipped: bool) {
+/// Lets it go on from there the next time, and tells the page. `watched` is how long it has played now.
+async fn save_place(player: &Player, stream: &Stream, active: &Active, place: Option<Place>, watched: Duration) {
     let Some(place) = place else { return };
     let Some(Item { id, key: Some(key) }) = stream.items.get(place.item) else {
         return;
     };
     let key = key.clone();
-    let save = move || progress::save(&key, place.position, place.duration, skipped);
+    let credits = lock(&active.credits).filter(|x| x.0 == *id).map(|x| x.1);
+    let save = move || progress::save(&key, place.position, place.duration, credits, watched >= STARTED_AFTER);
     match tauri::async_runtime::spawn_blocking(save).await.map_err(Into::into).and_then(|x| x) {
         Ok(Some(progress)) => _ = player.app.emit_to(WINDOW, PROGRESS_EVENT, json!({ "id": id, "progress": progress })),
         Ok(None) => {}
@@ -1675,6 +1699,7 @@ fn get_snapshot(player: &Player, active: &Active, live: bool, was_ready: bool) -
             .filter(|_| live)
             .map(|(_, range)| (range.end * 10.0).round() / 10.0),
         resumed: 0,
+        started: false,
         tracks: tracks.into_iter().filter(|t| t.kind != "video").collect(),
     };
     Some(Snapshot {

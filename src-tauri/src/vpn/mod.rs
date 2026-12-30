@@ -14,7 +14,6 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, LazyLock, Mutex, MutexGuard, PoisonError,
-        atomic::Ordering::Relaxed,
     },
     time::{Duration, Instant},
 };
@@ -615,7 +614,6 @@ async fn switch(app: &AppHandle) {
     let state = app.state::<tokio::sync::Mutex<AppState>>();
     let state = state.lock().await;
     // These can't be changed anymore, so they stop.
-    state.restream_stop_signal.store(true, Relaxed);
     for token in state.play_stop.values().flatten().filter(|(key, _)| key.parse::<i64>().is_ok()).map(|x| x.1) {
         token.cancel();
     }

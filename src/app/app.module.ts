@@ -29,6 +29,7 @@ import { RatingComponent } from "./channel-tile/rating.component";
 import { AgeComponent } from "./details/age.component";
 import { SeenDirective } from "./channel-tile/seen.directive";
 import { WholeWordsDirective } from "./channel-tile/whole-words.directive";
+import { NewModalComponent } from './new-modal/new-modal.component';
 import { RefreshModalComponent } from './refresh/refresh-modal.component';
 import { ConfirmModalComponent } from './confirm-modal/confirm-modal.component';
 import { ResetModalComponent } from './reset-modal/reset-modal.component';
@@ -36,13 +37,13 @@ import { ConfirmDeleteModalComponent } from './confirm-delete-modal/confirm-dele
 import { SavedFilesComponent } from "./saved/saved-files.component";
 import { DownloadModalComponent } from "./saved/download-modal.component";
 import { ProgrammeModalComponent } from "./guide/programme-modal.component";
-import { RestreamModalComponent } from './restream-modal/restream-modal.component';
 import { SortButtonComponent } from './home/sort-button/sort-button.component';
 import { DownloadManagerComponent } from './download-manager/download-manager.component';
 
 
 import { EmbeddedPlayerComponent } from "./embedded-player/embedded-player.component";
 import { YoutubeModalComponent } from "./embedded-player/youtube-modal.component";
+import { TimelinePreviewComponent } from "./embedded-player/timeline-preview.component";
 import { TrimBarComponent } from "./embedded-player/trim-bar.component";
 import { YoutubePlayerComponent } from "./embedded-player/youtube-player.component";
 import { SplitMenuComponent } from "./embedded-player/split-menu.component";
@@ -112,12 +113,12 @@ import { VpnService } from "./vpn/vpn.service";
     SavedFilesComponent,
     DownloadModalComponent,
     RefreshModalComponent,
+    NewModalComponent,
     ReorderDirective,
     WholeWordsDirective,
     SeenDirective,
     RatingComponent,
     AgeComponent,
-    RestreamModalComponent,
     SortButtonComponent,
     DownloadManagerComponent,
     EmbeddedPlayerComponent,
@@ -125,6 +126,7 @@ import { VpnService } from "./vpn/vpn.service";
     SplitMenuComponent,
     YoutubeModalComponent,
     YoutubePlayerComponent,
+    TimelinePreviewComponent,
     TrimBarComponent,
     PlayerOptionsComponent,
     ChannelVersionsComponent,
@@ -172,7 +174,8 @@ import { VpnService } from "./vpn/vpn.service";
     BrowserAnimationsModule,
     AppRoutingModule,
     NgbTooltipModule,
-    ToastrModule.forRoot({ closeButton: true }),
+    // Long enough for a confirmation. Problems stay longer, see error.service.ts
+    ToastrModule.forRoot({ closeButton: true, timeOut: 3000 }),
     KeyboardShortcutsModule.forRoot(),
     MatMenuModule,
     MatDividerModule,

@@ -15,6 +15,7 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - The owner is a complete beginner: explain in plain English.
 - One stage at a time. Stop for the owner's OK after each stage.
 - Make small changes, check they work, and commit once the owner is happy.
+- After every change, leave the test version open and in front, on Home and with sound, so the owner can try it (asked on 30 December 2026).
 - Push only to the fork, never the original project.
 - Keep the GPL licence and the original credits.
 - The fork is public. Never ask for IPTV login details in chat, print them or commit them.
@@ -167,8 +168,8 @@ with its own chat. They only see each other's work once it's on GitHub.
       The owner wanted the number to stay 1.2.1: both downloads on GitHub were replaced on 30 December (code of 7568368)
 - [ ] Changes after that, of 30 December 2026: W33 to W47 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
   All installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-audit-fixes`).
-  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W61 once it's back and they're uploaded
-- [x] W48 to W55 (30 December 2026): mini player's title, volume percentage, logo while opening, "Reset progress" for movies, the actor's profile, a smaller UHD label, age ratings in a circle, dots between the details,
+  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W76 once it's back and they're uploaded
+- [x] W48 to W55 (30 December 2026): mini player's title, volume percentage, "Reset progress" for movies, the actor's profile, a smaller UHD label, age ratings in a circle, dots between the details,
   pictures that end where the text starts, and a box for the TV channels on Home.
   Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-age-circles`)
 - [x] W56 to W61 (30 December 2026): "Continue watching" only plays with its play button, the star after Download, Videos and Other Sources on the movie page,
@@ -183,7 +184,7 @@ with its own chat. They only see each other's work once it's on GitHub.
 
 - Made on the owner's Mac, in the branch `mac`. The Windows app stays as it is: Mac code goes behind `cfg(target_os = "macos")` or in files of its own.
 - Goal: a copy of the Windows app without what is awkward on a Mac. The video has to play inside the window.
-- Leave out: re-streaming and casting (at least at first). YouTube in Multiview and Picture in Picture were left out too, until the owner wanted them.
+- Leave out: casting (at least at first). YouTube in Multiview and Picture in Picture were left out too, until the owner wanted them.
 - Keep the rest, also the VPN. Its password then goes in the Keychain (`secret.rs`).
 - No paid Apple account: explain "Open Anyway" on the download page.
 
@@ -328,6 +329,7 @@ Notes for the Mac:
 - This file is public. Anything personal (devices, providers, names) goes in `CLAUDE.local.md`, which git leaves alone.
 - The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that. Made-up football
   comes from `sports.js`, so no real clubs are in them.
+- Patch notes on GitHub are short, as the owner asked (30 December 2026): one line per change, only what users notice, like `release-1.3.0.md`.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
   with that name, as the download button on the page points to it. The Mac's is `MangoIPTV.dmg`: every new version needs both files.
 - Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv-player`, as it may otherwise pick
@@ -412,6 +414,12 @@ Notes for the Mac:
 - A link that contains a login becomes a login at its next refresh (`switch_to_login`): the provider's lists take
   seconds, a whole playlist from a link almost a minute. It stays a link if under 90% of the names match. Episodes
   then come when a show is opened (`episodes_listed`); watched ones are kept through a refresh.
+- The automatic refresh (`startIfDue` in `refresh.service.ts`) looks every 5 minutes whether the playlist is a day or week old, on every page and also from the
+  tray. It waits while something plays. A pop-up only stops it while the window is on the screen.
+- How many streams are allowed (`max_streams`) is what the provider reports, saved at every refresh and whenever it's asked (`get_subscription` in `xtream.rs`).
+  When it doesn't say, downloads and recordings go by 2.
+- What a refresh found is in `added` of its `Outcome` (`find_new` in `refresh.rs`): neither its name nor its address was there before, as some channels are
+  named after what is on. At most 500 of each kind.
 - Every `report` of a refresh is also where Cancel stops it, by failing; the transaction is then undone.
 - "Go live" and forward skip whatever isn't needed to bridge the 10 seconds between two bursts (`getCatchUp`). It's
   offered once that is known, about 13 seconds after opening, and after a press only when playback fell behind again.
@@ -455,7 +463,7 @@ Notes for the Mac:
   where the app should open (`dev_desktop.rs`, development builds only). It then never takes the focus.
 - Bootstrap already styles class names like `.row`: don't use those in components.
 - The glow at the top of every page is `--glow` in `src/styles.css`: orange, or the main colour of the
-  artwork on a film or show's page (`glow.service.ts`).
+  artwork on a film or show's page (`glow.service.ts`): of the top of the picture first, as Breaking Bad's desert looked like the normal orange.
 - The window opens where it was last (`window_place.rs`, `window.json` in the data folder). It starts
   hidden in `tauri.conf.json`, so it doesn't jump.
 - VPN (`src-tauri/src/vpn/`): `tunnel.rs` is WireGuard inside the app (boringtun and smoltcp), `proxy.rs` a local way into
@@ -463,7 +471,7 @@ Notes for the Mac:
   gets out. Every connection has to go through it, except information about movies and series (`INFORMATION` in `vpn/mod.rs`): the owner wants the VPN
   only for video and the provider (30 December 2026). Use `vpn::client()` or `vpn::client_for(address)` instead of reqwest's own, `vpn::get_proxy()` for
   mpv and ffmpeg, and the `picture` pipe for every `<img>` from the internet (`pictures.rs`). Only the address check goes around
-  it on purpose, and the outside address for "Re-stream".
+  it on purpose. Re-stream, from Fred TV, was taken out on 30 December 2026, as the owner asked.
 - OpenVPN (`vpn/openvpn/`): `config.rs` reads the file, `session.rs` is the conversation with the server, `crypto.rs` and `tls.rs` the encryption,
   `mod.rs` the connection. The owner types the VPN login in the pop-up: it's in `vpn.json`, protected by Windows (`secret.rs`), and never goes back
   to the page. A file that needs a login isn't used until there is one. After a refused login it only tries again every 5 minutes.
@@ -498,9 +506,11 @@ Notes for the Mac:
 - How far things were watched is in the table `progress` (`progress.rs`, `progress.service.ts`). It goes by the title, not the
   channel's id, so it survives a refresh. Before it was added: a copy of the database in `data\backup-before-progress`. In
   the separate mpv window only mpv's own memory works, for films.
+- Something only counts as watched after playing for a minute (`STARTED_AFTER` in `embedded.rs`), and as finished when the credits start or from 95%, as the
+  owner asked (30 December 2026).
 - The rows (`continue-row`, `popular-row`, both in `scroll-row.component`) are only at the top of all movies and all series.
-  "Continue" comes from `get_unfinished` in `progress.rs`: after a finished episode it offers the next one, or opens the show when
-  the provider has to be asked. The x only hides it (`continue-removed` in the page's storage) until it's watched again.
+  "Continue" comes from `get_unfinished` in `progress.rs`: it goes on from the furthest episode, or the one after it, and opens the show when
+  the provider has to be asked. `upNext` in `details.component` has the same rule. The x only hides it (`continue-removed` in the page's storage) until it's watched again.
 - "Popular right now" (`popular.rs`) is what TMDB calls trending this week, renewed every 6 hours and matched with the playlist by title and
   year. The owner wants recent ones only: films from this year and last, and shows that weren't over before that.
 - Home (`dashboard.component`, `atHome` in `home.component`): continue watching, favourite and recently watched channels, both popular rows. Empty rows
@@ -532,7 +542,10 @@ Notes for the Mac:
   `get_from_tmdb`. All 180 titles that were tried were found. To see what happens without TMDB: start a development build with `HTTPS_PROXY=http://127.0.0.1:9`.
 - Rotten Tomatoes scores: the owner only wants them if free, without a key or limit. Looked for in December 2026: there is no such source.
 - Films without a working cover get TMDB's (`findPoster` in `channel-tile.component`).
-- Skip intro and the start of the credits (`skips.rs`): chapters in the file, or else IntroDB (introdb.app), which only gets the
+- Pictures above the progress bar (`preview.rs`, `timeline-preview.component`): the app reads the video in blocks of 512 KB over one connection and gives them to
+  ffmpeg from a local address: 0.3 to 0.6 seconds each, the first about 2 (30 December 2026). ffmpeg alone took 3, as it connects again for every part. Two steps
+  on purpose: in one, it reads on until the next whole pictures. They count as a download, so without a stream to spare only the time shows. HDR isn't converted.
+- Skip intro, skip recap and the start of the credits (`skips.rs`): chapters in the file, or else IntroDB (introdb.app), which only gets the
   IMDb number, season and episode. Many shows aren't in it. Without a time for the credits, "Next episode" comes near the end.
 - Cast (`cast.rs`): what an actor is in is matched with the playlist by title and year. Left out is where they are themselves, like talk shows, and shows they were in once.
 - Searching in Movies or Series also finds actors (`search` in `cast.rs`, `actor-results.component`): people whose name has every word that was typed, and only

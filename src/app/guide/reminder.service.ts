@@ -57,8 +57,19 @@ export class ReminderService {
     return CHOICES.filter((x) => x === 0 || programme.start - x * 60 > Date.now() / 1000);
   }
 
+  /** How many minutes before the start there still are, for a number of their own. */
+  getMost(programme: Programme): number {
+    return Math.max(0, Math.ceil((programme.start - Date.now() / 1000) / 60) - 1);
+  }
+
+  /** The one that was set, if it isn't one of the choices. */
+  getOwn(channel: Channel, programme: Programme): number | undefined {
+    const minutes = this.get(channel, programme);
+    return minutes === undefined || CHOICES.includes(minutes) ? undefined : minutes;
+  }
+
   describe(minutes: number): string {
-    return minutes === 0 ? "When it starts" : `${minutes} minutes before`;
+    return minutes === 0 ? "When it starts" : `${minutes} minute${minutes === 1 ? "" : "s"} before`;
   }
 
   getHint(channel: Channel, programme: Programme): string {
@@ -83,7 +94,7 @@ export class ReminderService {
       start_timestamp: programme.start,
       minutes_before: minutes,
     };
-    const moment = minutes === 0 ? "when" : `${minutes} minutes before`;
+    const moment = minutes === 0 ? "when" : this.describe(minutes);
     await this.change(() => invoke("add_epg", { epg }), `You will be reminded ${moment} "${programme.title}" starts`);
   }
 
