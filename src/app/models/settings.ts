@@ -66,6 +66,8 @@ export class Settings {
   sports_teams: string | null = null;
   /** For the greeting on the home page. Null when it was never asked, empty when there is none. */
   first_name: string | null = null;
+  /** Where descriptions, casts and artwork of movies and series come from. Null is TMDB. */
+  metadata_source: "provider" | null = null;
 }
 
 /** Long enough for any first name, and short enough for the title. */

@@ -236,7 +236,7 @@ features use another service:
 - Once a day, the app asks GitHub whether there is a new version. It never installs one by itself.
 - When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that
   off in the settings.
-- The wide pictures of popular movies and series come from TMDB, by the address that your provider gives, or else from Cinemeta.
+- The wide pictures and title logos of popular movies and series come from TMDB, which gets the number of each.
 - Cinemeta, TMDB, TVmaze, IntroDB and Wikidata only have information, so the app asks them without the VPN. Like any website, they can see
   your internet address. Everything of your provider goes through the VPN when it's on.
 - The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
@@ -245,6 +245,9 @@ features use another service:
 Voice search is done by Windows or your Mac, on your own computer. What you say isn't sent anywhere.
 
 ## Building it
+
+The artwork of the popular rows needs a free key of [TMDB](https://www.themoviedb.org/settings/api), in the file `src-tauri/tmdb-key.txt`. Without it, the app
+uses Cinemeta's.
 
 Mango IPTV Player is built and tested on 64-bit Windows, and on Macs with an Apple chip.
 
@@ -314,6 +317,8 @@ of Homebrew.
   [consider donating to Fred TV](https://github.com/Fredolx/open-tv/discussions/69).
 - [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp),
   which do the playing, recording and downloading
+- [TMDB](https://www.themoviedb.org), for artwork and title logos. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or
+  otherwise approved by TMDB
 - [IntroDB](https://introdb.app), for when intros and credits start
 - [TVmaze](https://www.tvmaze.com), for the photos of actors and who they play
   ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/))

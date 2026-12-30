@@ -165,6 +165,9 @@ pub struct Credit {
     /// The title as a picture.
     #[serde(default)]
     pub logo: Option<String>,
+    /// TMDB's number of it.
+    #[serde(default)]
+    pub tmdb: Option<i64>,
     /// The main one, such as "Drama".
     #[serde(default)]
     pub genre: Option<String>,
@@ -290,7 +293,7 @@ async fn get_shows(id: Option<i64>) -> Result<Vec<Credit>> {
     let read = |x: &Value| {
         let show = &x["_embedded"]["show"];
         let year = show["premiered"].as_str().and_then(|x| x.get(..4)?.parse().ok());
-        Some(Credit { title: show["name"].as_str()?.to_string(), year, series: true, wide: None, logo: None, genre: None })
+        Some(Credit { title: show["name"].as_str()?.to_string(), year, series: true, wide: None, logo: None, tmdb: None, genre: None })
     };
     let credits: Vec<Credit> = answer.as_array().into_iter().flatten().filter_map(read).collect();
     cache::remember(&key, &credits)?;
@@ -328,7 +331,7 @@ pub fn read_titles(answer: &Value, series: bool) -> Vec<Credit> {
         // Such as "2019–2027"
         let year = x["releaseInfo"].as_str().and_then(|x| x.get(..4)?.parse().ok());
         let text = |x: &Value| x.as_str().map(str::to_string);
-        Some(Credit { title: x["name"].as_str()?.to_string(), year, series, wide: text(&x["background"]), logo: text(&x["logo"]), genre: text(&x["genres"][0]) })
+        Some(Credit { title: x["name"].as_str()?.to_string(), year, series, wide: text(&x["background"]), logo: text(&x["logo"]), tmdb: x["moviedb_id"].as_i64(), genre: text(&x["genres"][0]) })
     };
     answer["metas"].as_array().into_iter().flatten().filter_map(read).collect()
 }

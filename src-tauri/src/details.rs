@@ -1,5 +1,5 @@
 //! Descriptions, ratings, casts and artwork of films and shows. The provider's own information
-//! comes first. What it leaves out is added from Cinemeta, a free database based on IMDb.
+//! comes first, or TMDB's if the user chose that (tmdb.rs). What it leaves out is added from Cinemeta, a free database based on IMDb.
 
 use std::time::Duration;
 
@@ -15,6 +15,7 @@ use crate::{
     age::{self, Age},
     cache, edits, log, media_type, source_type, sql,
     titles::{parse_title, simplify},
+    tmdb,
     types::Channel,
     xtream,
 };
@@ -51,6 +52,8 @@ pub struct Details {
     /// Id of a YouTube video.
     pub trailer: Option<String>,
     pub imdb_id: Option<String>,
+    /// TMDB's number of it.
+    pub tmdb: Option<i64>,
     pub episodes: Vec<EpisodeDetails>,
 }
 
@@ -135,6 +138,63 @@ pub async fn get_rating(channel: Channel) -> Result<Option<Rating>> {
 }
 
 pub async fn get_details(channel: Channel) -> Result<Details> {
+    if !tmdb::is_chosen() {
+        return get_from_provider_first(channel).await;
+    }
+    let kind = get_kind(channel.media_type)?;
+    let chosen = edits::get_imdb_id(&channel);
+    let key = format!("tmdb:{kind}:{}", chosen.as_ref().unwrap_or(&channel.name));
+    if let Some(saved) = load(&key)? {
+        return Ok(saved);
+    }
+    let (title, year) = parse_title(&channel.name);
+    let known = match &chosen {
+        Some(id) => get_chosen(kind, id).await,
+        None => get_from_database(kind, &title, year).await.map(|x| Details { title: title.clone(), ..x }),
+    };
+    // Then it's looked up again the next time.
+    let failed = known.is_err();
+    let known = known.unwrap_or(Details { title, ..Default::default() });
+    let series = channel.media_type == media_type::SERIE;
+    match tmdb::get_details(series, known.tmdb, &known.title, year).await {
+        Ok(Some(found)) => {
+            let mut details = prefer(found, known);
+            if details.rating.is_none() {
+                // The same as on the cover.
+                details.rating = get_rating(channel).await.ok().flatten().map(|x| x.rating);
+            }
+            if !failed {
+                save(&key, &details);
+            }
+            return Ok(details);
+        }
+        Ok(None) => {}
+        Err(e) => log::log(format!("No details from TMDB: {e:#}")),
+    }
+    get_from_provider_first(channel).await
+}
+
+/// TMDB's, completed with Cinemeta's. That one has the rating of IMDb, the episodes, and how long a show ran.
+fn prefer(found: Details, known: Details) -> Details {
+    let either = |a: Vec<String>, b: Vec<String>| if a.is_empty() { b } else { a };
+    Details {
+        year: known.year.or(found.year),
+        description: found.description.or(known.description),
+        minutes: found.minutes.or(known.minutes),
+        genres: either(found.genres, known.genres),
+        cast: either(found.cast, known.cast),
+        directors: either(found.directors, known.directors),
+        country: known.country.or(found.country),
+        poster: found.poster.or(known.poster),
+        background: found.background.or(known.background),
+        logo: found.logo.or(known.logo),
+        trailer: found.trailer.or(known.trailer),
+        imdb_id: known.imdb_id.or(found.imdb_id),
+        ..known
+    }
+}
+
+async fn get_from_provider_first(channel: Channel) -> Result<Details> {
     let kind = get_kind(channel.media_type)?;
     if let Some(id) = edits::get_imdb_id(&channel) {
         return get_chosen(kind, &id).await;
@@ -187,6 +247,7 @@ fn merge(provided: Details, found: Details) -> Details {
         logo: found.logo,
         trailer: provided.trailer.or(found.trailer),
         imdb_id: found.imdb_id,
+        tmdb: found.tmdb,
         episodes: found.episodes,
     }
 }
@@ -292,7 +353,7 @@ async fn get_from_database(kind: &str, title: &str, year: Option<i32>) -> Result
     Ok(read_database(&fetch_title(&client, kind, id).await?))
 }
 
-fn get_client(address: &str) -> Result<Client> {
+pub(crate) fn get_client(address: &str) -> Result<Client> {
     Ok(crate::vpn::client_for(address)?.timeout(TIMEOUT).build()?)
 }
 
@@ -341,7 +402,7 @@ async fn fetch(client: &Client, url: Url) -> Result<Value> {
 }
 
 /// Finds the right film among the results. Rather none than a wrong one.
-fn pick<'a>(results: &'a Value, title: &str, year: Option<i32>) -> Option<&'a Value> {
+pub(crate) fn pick<'a>(results: &'a Value, title: &str, year: Option<i32>) -> Option<&'a Value> {
     let wanted = simplify(title);
     let score = |result: &Value| {
         let name = simplify(result["name"].as_str()?);
@@ -406,11 +467,12 @@ fn read_database(meta: &Value) -> Details {
         logo: text(meta, "logo"),
         trailer: meta["trailers"][0]["source"].as_str().map(str::to_string),
         imdb_id: text(meta, "imdb_id"),
+        tmdb: meta["moviedb_id"].as_i64(),
         episodes: episodes.unwrap_or_default(),
     }
 }
 
-pub(crate) async fn get_from_provider(channel: &Channel) -> Result<Details> {
+async fn get_from_provider(channel: &Channel) -> Result<Details> {
     let source = sql::get_source_from_id(channel.source_id.context("no source id")?)?;
     let info = match channel.media_type {
         media_type::MOVIE => xtream::get_movie_info(source, channel).await?,

@@ -25,7 +25,13 @@ export class PosterService {
   }
 
   getArtwork(channel: Channel): Promise<Artwork | undefined> {
-    return this.find("get_artwork", channel, channel.wide);
+    const { media_type: mediaType, tmdb: number } = channel;
+    return this.find("get_artwork", channel, { mediaType, number });
+  }
+
+  /** After another source was chosen for it. */
+  forgetArtwork() {
+    for (const key of this.found.keys()) if (key.startsWith("get_artwork ")) this.found.delete(key);
   }
 
   /** Without the empty space around it. */
@@ -50,21 +56,21 @@ export class PosterService {
     }
   }
 
-  private find<T>(command: string, channel: Channel, other?: string): Promise<T | undefined> {
+  private find<T>(command: string, channel: Channel, question: object = { channel }): Promise<T | undefined> {
     const key = `${command} ${channel.media_type} ${channel.name}`;
     let result = this.found.get(key) as Promise<T | undefined> | undefined;
     if (!result) {
-      result = this.ask<T>(command, { channel, other }, key);
+      result = this.ask<T>(command, question, key);
       this.found.set(key, result);
     }
     return result;
   }
 
-  private async ask<T>(command: string, question: { channel: Channel; other?: string }, key: string): Promise<T | undefined> {
+  private async ask<T>(command: string, question: object, key: string): Promise<T | undefined> {
     if (this.busy >= AT_ONCE) await new Promise<void>((resolve) => this.waiting.push(resolve));
     this.busy++;
     try {
-      return (await invoke<T | null>(command, question)) ?? undefined;
+      return (await invoke<T | null>(command, { ...question })) ?? undefined;
     } catch {
       // Without internet, for example. Tried again the next time.
       this.found.delete(key);

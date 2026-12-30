@@ -293,13 +293,20 @@
   display: none;
 }
 
-.showcase:hover,
-.showcase.playing {
-  outline-color: var(--accent);
+/* On top, as the picture would otherwise cover its upper part */
+.showcase:hover::after,
+.showcase.playing::after,
+.showcase:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-.showcase:focus-visible {
-  outline: 2px solid var(--text);
+.showcase:focus-visible::after {
+  border-color: var(--text);
 }
 
 /* The menu's buttons and the progress are part of the picture */

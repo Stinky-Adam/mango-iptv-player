@@ -51,6 +51,11 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
       --popular-height: 9.6rem;
       --popular-padding: 0.75rem 1.15rem 0.9rem;
       --row-heading-gap: 0.5rem;
+      --action-direction: column;
+      --action-icon: 0.8rem;
+      --action-padding: 0.2rem;
+      --action-gap: 0.13rem;
+      --action-edge: 0.3rem;
     }
 
     app-channel-tile {

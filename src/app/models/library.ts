@@ -19,11 +19,12 @@ export interface Episode {
 
 /** Matches `Details` in src-tauri/src/details.rs */
 /** Matches `Rating` in details.rs */
-/** Wide, to put the title on. */
+/** Matches `Artwork` in src-tauri/src/artwork.rs. */
 export interface Artwork {
-  picture: string;
+  picture: string | null;
   /** The title is part of the picture. */
   titled: boolean;
+  logo: string | null;
 }
 
 export interface Rating {

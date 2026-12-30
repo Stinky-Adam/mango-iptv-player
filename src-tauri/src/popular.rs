@@ -36,6 +36,7 @@ pub struct Popular {
     channel: Channel,
     wide: Option<String>,
     logo: Option<String>,
+    tmdb: Option<i64>,
     about: String,
 }
 
@@ -72,7 +73,7 @@ fn keep_first(channels: Vec<Channel>) -> Vec<Channel> {
 
 async fn get_titles(series: bool) -> Result<Vec<Credit>> {
     let kind = if series { "series" } else { "movie" };
-    let key = format!("popular, with artwork:{kind}");
+    let key = format!("popular, with numbers:{kind}");
     if let Some(known) = cache::recall(&key, |_: &Vec<Credit>| KEEP_FOR)? {
         return Ok(known);
     }
@@ -124,7 +125,7 @@ fn find(titles: &[Credit]) -> Result<Vec<Popular>> {
     let ids: Vec<i64> = found.iter().map(|x| x.id).collect();
     let complete = |channel: Channel| {
         let title = &titles[found.iter().find(|x| channel.id == Some(x.id))?.place];
-        Some(Popular { channel, wide: title.wide.clone(), logo: title.logo.clone(), about: describe(title) })
+        Some(Popular { channel, wide: title.wide.clone(), logo: title.logo.clone(), tmdb: title.tmdb, about: describe(title) })
     };
     Ok(cast::get_in_order(&ids)?.into_iter().filter_map(complete).collect())
 }

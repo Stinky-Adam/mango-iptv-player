@@ -92,14 +92,17 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W37, **merge**: "Popular right now" on the pages Movies and Series is much lower, with wide artwork (Cinemeta's `background`, the small size) instead
   of covers, the name on one line and "2026 · Drama, Romance" below it. Home keeps the covers. An edited title has its pencil at the end of its last line
   now (`popular.rs`, `Credit` in `cast.rs`, `popular-row.component`, `wide` of `channel-tile.component`).
-- W38, **merge**, and a **make**: the popular rows of W37 are cards now: wide artwork that fades to black, the title as a picture (its empty space cut off, `trim-logo.ts`), and
-  "2026 · Horror" below it. `artwork.rs` picks the artwork: the provider's, or else Cinemeta's, preferably without the title in it. Windows reads the picture for
-  that. To make on the Mac: `has_text` in `artwork.rs` (Vision's VNRecognizeTextRequest), as titles otherwise show twice.
+- W38, **merge**: the popular rows of W37 are cards now: wide artwork that fades to black, the title as a picture (its empty space cut off, `trim-logo.ts`), and
+  "2026 · Horror" below it. The artwork is TMDB's (W41), or else Cinemeta's.
 - W39, **merge**: auto-scroll starts after 2 seconds, and goes on for 5 minutes while another app is used (`auto-roll.ts`).
 - W40, **merge**: information about movies, series and actors, with its pictures, takes the normal connection, also with the VPN on (`INFORMATION` and `client_for` in
   `vpn/mod.rs`). The VPN pop-up says what the VPN is for. Check on the Mac that nothing else gets around it.
+- W41, **merge**, and an **ask**: descriptions, casts, artwork, title logos and trailers of movies and series come from TMDB (`tmdb.rs`), and what it leaves out
+  from Cinemeta and the provider. The setting "Movie and series information" switches to the provider's. It needs a key in `src-tauri/tmdb-key.txt`, which is
+  not in git: `build.rs` puts it in the program. The owner has to put that file on the Mac too, before a `MangoIPTV.dmg` is made. Never print or commit it.
+- W42, **merge**: on those cards, the star and the three dots are small and below each other, and the orange outline goes all the way round.
 
-W33 to W40 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
+W33 to W42 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
 hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`

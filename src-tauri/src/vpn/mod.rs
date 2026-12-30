@@ -49,7 +49,7 @@ const MAX_NAME: usize = 40;
 const MAX_LOGIN: usize = 128;
 
 /// Information about movies, series and actors, and its pictures. The owner wants the VPN for what plays and for the provider, not for these.
-const INFORMATION: [&str; 6] = ["strem.io", "metahub.space", "image.tmdb.org", "tvmaze.com", "introdb.app", "query.wikidata.org"];
+const INFORMATION: [&str; 7] = ["strem.io", "metahub.space", "themoviedb.org", "image.tmdb.org", "tvmaze.com", "introdb.app", "query.wikidata.org"];
 
 #[derive(Default, Clone, Serialize, Deserialize)]
 struct Saved {

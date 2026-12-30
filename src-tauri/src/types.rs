@@ -172,6 +172,8 @@ pub struct Settings {
     pub sports_teams: Option<String>,
     /// For the greeting on the home page. Nothing when it was never asked, empty when there is none.
     pub first_name: Option<String>,
+    /// "provider", or TMDB when it was never chosen.
+    pub metadata_source: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]

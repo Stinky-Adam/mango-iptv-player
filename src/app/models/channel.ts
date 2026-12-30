@@ -21,6 +21,7 @@ export class Channel {
   /** Only of what is popular: wide artwork, the title as a picture, and its year and main genre. */
   wide?: string;
   logo?: string;
+  tmdb?: number;
   about?: string;
   /** Set for episodes. */
   series_id?: number;

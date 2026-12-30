@@ -212,3 +212,8 @@ footer {
     width: 100%;
   }
 }
+
+.tmdb {
+  height: 0.7rem;
+  margin-right: 0.35rem;
+}

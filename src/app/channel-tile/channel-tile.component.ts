@@ -84,7 +84,7 @@ export class ChannelTileComponent implements OnDestroy {
     this.askedPoster = false;
     // With a name that the user chose, that one is shown.
     this.titled = false;
-    this.logo = this.showcase && !channel.real_name && channel.logo ? "" : undefined;
+    this.logo = this.showcase && !channel.real_name ? "" : undefined;
     if (this.live) {
       const { title, event, idle, tags, ultra } = describeChannel(channel.name);
       this.name = title;
@@ -137,8 +137,7 @@ export class ChannelTileComponent implements OnDestroy {
           if (!entry.isIntersecting) return;
           this.watcher?.disconnect();
           this.posters.getRating(channel).then((rating) => this.update(channel, () => (this.rating = rating)));
-          if (this.logo === "") this.posters.getLogo(channel.logo!).then((logo) => this.update(channel, () => (this.logo = logo)));
-          if (this.showcase && !channel.own_image) this.findArtwork(channel, still);
+          if (this.showcase) this.findArtwork(channel, still);
           else if ((isShow && !channel.own_image) || !still) this.findPoster(channel, still);
         },
         { root: null, rootMargin: "300px" },
@@ -154,12 +153,21 @@ export class ChannelTileComponent implements OnDestroy {
   }
 
   private async findArtwork(channel: Channel, otherwise?: string) {
-    const artwork = await this.posters.getArtwork(channel);
-    if (!artwork) return this.findPoster(channel, otherwise);
-    this.update(channel, () => {
-      this.image = artwork.picture;
-      this.titled = artwork.titled;
-    });
+    const artwork = channel.tmdb ? await this.posters.getArtwork(channel) : undefined;
+    const picture = artwork?.picture ?? channel.wide;
+    if (!channel.own_image) {
+      if (!picture) this.findPoster(channel, otherwise);
+      else {
+        this.update(channel, () => {
+          this.image = picture;
+          this.titled = !!artwork?.picture && artwork.titled;
+        });
+      }
+    }
+    if (this.logo !== "") return;
+    const address = artwork?.logo ?? channel.logo;
+    const logo = address && (await this.posters.getLogo(address));
+    this.update(channel, () => (this.logo = logo || undefined));
   }
 
   /** Only draws this tile again. */

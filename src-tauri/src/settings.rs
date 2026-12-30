@@ -38,6 +38,7 @@ const HOME_ORDER: &str = "homeOrder";
 const SPORTS_HIDDEN: &str = "sportsHidden";
 const SPORTS_TEAMS: &str = "sportsTeams";
 const FIRST_NAME: &str = "firstName";
+const METADATA_SOURCE: &str = "metadataSource";
 
 pub fn get_settings() -> Result<Settings> {
     let map = sql::get_settings()?;
@@ -78,6 +79,7 @@ pub fn get_settings() -> Result<Settings> {
         sports_hidden: map.get(SPORTS_HIDDEN).cloned(),
         sports_teams: map.get(SPORTS_TEAMS).cloned(),
         first_name: map.get(FIRST_NAME).cloned(),
+        metadata_source: map.get(METADATA_SOURCE).cloned(),
     };
     Ok(settings)
 }
@@ -152,6 +154,7 @@ pub fn update_settings(settings: Settings) -> Result<()> {
     set(SPORTS_HIDDEN, settings.sports_hidden);
     set(SPORTS_TEAMS, settings.sports_teams);
     set(FIRST_NAME, settings.first_name);
+    set(METADATA_SOURCE, settings.metadata_source);
     sql::update_settings(map)?;
     Ok(())
 }

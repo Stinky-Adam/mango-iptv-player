@@ -20,7 +20,6 @@ use {
 
 pub mod age;
 pub mod app_dirs;
-pub mod artwork;
 pub mod backup;
 pub mod bulk_action_type;
 pub mod cache;
@@ -85,6 +84,7 @@ pub mod sort_type;
 pub mod source_type;
 pub mod sql;
 pub mod titles;
+pub mod tmdb;
 pub mod trim;
 pub mod types;
 pub mod update;
@@ -1218,8 +1218,8 @@ async fn get_popular(media_type: u8) -> Result<Vec<popular::Popular>, String> {
 }
 
 #[tauri::command]
-async fn get_artwork(channel: Channel, other: Option<String>) -> Result<Option<artwork::Artwork>, String> {
-    artwork::get(channel, other).await.map_err(map_err_frontend)
+async fn get_artwork(media_type: u8, number: i64) -> Result<tmdb::Artwork, String> {
+    tmdb::get_artwork(media_type == media_type::SERIE, number).await.map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

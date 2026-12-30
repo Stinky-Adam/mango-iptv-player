@@ -12,6 +12,7 @@ WORK=${WORK:-/private/tmp/mangoiptv-parts}
 name="Mango IPTV Player"
 cd "$project"
 [ -f "$parts/Frameworks/libmpv.2.dylib" ] || { echo "First run scripts/build-mac-parts.sh"; exit 1; }
+[ -s "$project/src-tauri/tmdb-key.txt" ] || echo "There is no src-tauri/tmdb-key.txt, so no artwork from TMDB. See the README."
 
 # Rust and C put the place of their files in the program, which has the name of the account in it.
 export CARGO_ENCODED_RUSTFLAGS
