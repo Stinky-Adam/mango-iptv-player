@@ -50,7 +50,7 @@ No account and no ads: just your own playlist.
 | ⏺️ **Recording and downloads** | Record live TV now or on a schedule, and download movies or whole seasons. |
 | ⚽ **Football Centre** | Fixtures, live scores and tables, and which of your own channels shows each match. |
 | ✏️ **Make it yours** | Your own channel names, logos and TV guides, and a Home page in the order you like. |
-| 🔲 **Multiview** | Two channels side by side, each with its own volume. |
+| 🔲 **Multiview** | Up to four at once, channels or YouTube videos, each with its own volume. Drag them to swap. |
 | 🎬 **4K and HDR** | Powered by mpv, one of the best video players there is. |
 | 🔒 **VPN only for this app** | Use the WireGuard or OpenVPN file of your own VPN provider. The rest of your computer stays as it is. |
 | ⚡ **Fast with huge playlists** | Tested with 290,000 channels, movies and episodes. |
@@ -74,7 +74,7 @@ No account and no ads: just your own playlist.
     <td><img src="screenshots/series.jpg" alt="The page of a series" /><br /><b>Series.</b> Continue exactly where you stopped, or reset your progress and start fresh.</td>
   </tr>
   <tr>
-    <td><img src="screenshots/multiview.jpg" alt="Two channels next to each other" /><br /><b>Multiview.</b> Two channels at once, in any size you like.</td>
+    <td><img src="screenshots/multiview.jpg" alt="Two channels next to each other" /><br /><b>Multiview.</b> Up to four at once, in any size you like.</td>
     <td><img src="screenshots/mini-player.jpg" alt="The mini player" /><br /><b>Mini player.</b> Keep watching while you look for something else. Drag its corner to make it bigger.</td>
   </tr>
 </table>

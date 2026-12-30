@@ -161,10 +161,10 @@ with its own chat. They only see each other's work once it's on GitHub.
       whole channel names in it, and a TV guide of your own. The database got a new table; a copy from before: `data\backup-before-own-guide`
 - [x] The added TV guide tried with two real ones (epgshare01's UK1 and Freeview-EPG), against the provider's own guide: 291 and 172 of 352 UK
       channel names got one, and of those that could be compared (243 and 158) none was wrong
-- [ ] After 1.2.1 (29 December 2026, not in a version yet): W26 to W31 in `both-versions/from-windows.md`: Multiview with up to four, the star in the EPG view,
+- [ ] After 1.2.1 (29 and 30 December 2026): W26 to W32 in `both-versions/from-windows.md`: Multiview with up to four, the star in the EPG view,
       buttons for Multiview in the mini player, and lists that follow every change. Installed on the owner's PC that day, still as 1.2.1 (a
-      copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac. The plan is to bring both out together as 1.3.0, as people with the app aren't told
-      about a version with the same number. Then also: the README still says Multiview is for two channels (the table and the picture), and patch notes
+      copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac.
+      The owner wants the number to stay 1.2.1: both downloads on GitHub are replaced together, once the Mac's is ready
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the

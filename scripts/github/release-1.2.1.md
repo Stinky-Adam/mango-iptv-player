@@ -27,6 +27,19 @@ behind another window. With a VPN, your Mac may also ask twice whether the app c
 - **Age ratings** on the page of a movie, when they're known.
 - **A welcome tour** for new users. "Replay" in the settings shows it again.
 
+## Multiview with up to four
+
+Added to 1.2.1 on 30 December 2026, for Windows and the Mac. Did you install 1.2.1 before that? Download it again to get these.
+
+- **Watch up to four at once.** Click Multiview and choose 2, 3 or 4 squares. Then fill each one with a channel or a YouTube video. Your
+  provider decides how many channels you can watch at the same time, and the app tells you when you've reached that.
+- **Drag one video onto another** to swap them, and pick a layout, like one big and three small.
+- **Buttons in the mini player** when you watch more than one: pause, sound and close for each.
+- **Star a channel in the EPG view**, at the top right of its name.
+- **Lists follow what you do.** Removed favourites, hidden channels, new names and what you just watched show at once, without the list
+  jumping.
+- Reminders of a channel that you gave another name are found again.
+
 ## Football Centre and favourites
 
 Added to 1.2.1 later on 29 December 2026, for Windows and the Mac. Did you install 1.2.1 before that? Download it again to get these.
@@ -53,7 +66,7 @@ Added to 1.2.1 later on 29 December 2026, for Windows and the Mac. Did you insta
 **To check your download:** the SHA-256 of `MangoIPTV-setup.exe` is
 
 ```
-a7782f69256b628c284d134e3cd87b568c4dd0195e55fb6887246cadfdde0ca0
+23db88a68c2b56667b4f42e816c0a1874324aac83758a36f76ac98cfd0c93e45
 ```
 
 and of `MangoIPTV.dmg`:
