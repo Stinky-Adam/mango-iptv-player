@@ -3,7 +3,8 @@
 **To install or update on Windows:** close the app, then download and open `MangoIPTV-setup.exe`. Your playlists and settings stay. If Windows
 "protected your PC", click **More info** and **Run anyway**.
 
-**On a Mac:** 1.3.0 is coming soon. Until then, get [1.2.1](https://github.com/Stinky-Adam/mango-iptv-player/releases/tag/v1.2.1).
+**To install or update on a Mac** (M1 or newer, macOS 14 or newer): quit the app, open `MangoIPTV.dmg` and drag the app to Applications. Choose
+**Replace** if it asks. If your Mac blocks it, click **Done**, and then **Open Anyway** in **System Settings** > **Privacy & Security**.
 
 ## New
 
@@ -26,7 +27,7 @@
 
 ## Fixed
 
-- Casting channels with AAC sound
+- Casting channels with AAC sound (Windows)
 - Empty folders left behind after deleting a downloaded series
 - Progress, history and favourites lost when your provider renames its movies
 - Playlists with unusual letters mixing up channels
@@ -37,5 +38,8 @@
 
 SHA-256 of `MangoIPTV-setup.exe`: `961444325344364e3a3e440c05c884dbb2c260cffb05d5cd5fe2bac64434036d`
 
+SHA-256 of `MangoIPTV.dmg`: `5ee56d8c641ac4735608f5ba5437e74e606e913d466e2ee6e79ec200f24a7774`
+
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Included programs:
-[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt)
+[THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt) and, for the Mac,
+[THIRD-PARTY-MAC.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY-MAC.txt)

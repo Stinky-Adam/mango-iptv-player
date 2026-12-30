@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
-  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.2.1/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
+  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
 </p>
 
 <p align="center">
@@ -95,9 +95,7 @@
 
 ### Mac (M1 or newer, macOS 14 or newer)
 
-*Version 1.2.1 for now. 1.3 is on its way.*
-
-1. [Download](https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.2.1/MangoIPTV.dmg), open the file and drag the app to **Applications**.
+1. [Download](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg), open the file and drag the app to **Applications**.
 2. Open it. Your Mac blocks it, as there is no paid certificate: click **Done**, not "Move to Bin".
 3. Go to **System Settings** > **Privacy & Security**, scroll down and click **Open Anyway**.
 4. Add your playlist.
