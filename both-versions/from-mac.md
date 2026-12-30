@@ -137,3 +137,4 @@ Merged on 30 December 2026, up to 51be3be, and tried on the Mac with made-up cha
   and three in 4K HDR lost no frames while playing. Four in 4K HDR are too much for an M1. Swapping, sizes, full screen, recording, the limit's message,
   the mini player and Picture in Picture work. YouTube in the third square needed work on the Mac to start without sound (`mac/youtube_page.rs`).
 - W31: fine at the normal width. So is the smallest window.
+- W32: merged with 7568368. In a square of 317 pixels wide, the name ends before the buttons.
