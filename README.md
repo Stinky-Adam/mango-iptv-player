@@ -50,7 +50,7 @@
 | 🔍 **Search** | Channels, movies, series, actors and the guide, by typing or by voice |
 | ✨ **4K and HDR** | Played by mpv. Also looks right on screens without HDR |
 | 🔒 **VPN for this app only** | With your provider's WireGuard or OpenVPN file |
-| 🔊 **Casting** | Sound to a Chromecast or Google speaker, in step with the picture (Windows) |
+| 🔊 **Casting** | Sound to a Chromecast or Google speaker, in step with the picture |
 | ✏️ **Make it yours** | Rename channels, change logos, reorder Home, hide what you don't watch |
 | ⚡ **Fast** | Tested with 290,000 channels, movies and episodes |
 
@@ -104,6 +104,7 @@
 <summary>Mac tips</summary>
 
 - Your Mac asks this again after every update.
+- Casting for the first time? Choose **Allow** when your Mac asks about devices on your local network.
 - Nothing happens after **Open Anyway**? The password question may be behind another window: click **System Settings** in the Dock.
 - With a VPN login, your Mac asks twice about "Mango IPTV Player VPN" in your keychain. Choose **Always Allow** both times.
 - To remove the app, drag it to the Bin. Playlists and settings stay in `~/Library/Application Support/MangoIPTV`.

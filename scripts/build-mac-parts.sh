@@ -44,6 +44,8 @@ get dav1d-1.6.0.tar.xz bf6e056c1260cd0de03bacc41a49c738809750c7c3544ec2629070dc5
   https://downloads.videolan.org/pub/videolan/dav1d/1.6.0/dav1d-1.6.0.tar.xz
 get lua-5.2.4.tar.gz b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b \
   https://www.lua.org/ftp/lua-5.2.4.tar.gz
+get lame-3.100.tar.gz ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e \
+  https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
 get yt-dlp_macos 1f5896e8d8f6a29c97ce1b9831923284cbe852d086a52b9d7286065e5bbed619 \
   https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_macos
 
@@ -146,6 +148,20 @@ if [ ! -f build/lua.done ]; then
   touch build/lua.done
 fi
 
+# Makes MP3, which speakers get. In a folder of its own, as ffmpeg would otherwise also find its own earlier parts there.
+if [ ! -f build/lame.done ]; then
+  echo "== lame"
+  rm -rf build/lame && mkdir build/lame
+  (
+    cd build/lame
+    ../../src/lame-3.100/configure --prefix="$WORK/lame" --disable-shared --disable-frontend --disable-decoder --disable-dependency-tracking
+    make -j"$jobs" install
+  ) > build/lame.log 2>&1 || { tail -30 build/lame.log; exit 1; }
+  # mpv is told to look for everything that ffmpeg uses.
+  cp lame/lib/libmp3lame.a $root$prefix/lib
+  touch build/lame.done
+fi
+
 if [ ! -f build/ffmpeg.done ]; then
   echo "== ffmpeg"
   rm -rf build/ffmpeg && mkdir build/ffmpeg
@@ -155,8 +171,8 @@ if [ ! -f build/ffmpeg.done ]; then
       --install-name-dir=@rpath --enable-shared --disable-static --disable-autodetect --disable-debug --disable-doc \
       --disable-devices --disable-avdevice --disable-ffplay --disable-ffprobe --enable-pthreads --enable-neon \
       --enable-videotoolbox --enable-audiotoolbox --enable-securetransport --enable-zlib --enable-bzlib --enable-iconv \
-      --enable-libxml2 --enable-libdav1d --extra-libs=-liconv \
-      --extra-ldflags=-Wl,-headerpad_max_install_names
+      --enable-libxml2 --enable-libdav1d --enable-libmp3lame --extra-libs=-liconv --extra-cflags="-I$WORK/lame/include" \
+      --extra-ldflags="-Wl,-headerpad_max_install_names -L$WORK/lame/lib"
     make -j"$jobs"
     make DESTDIR=$root install-libs install-headers install-progs
   ) > build/ffmpeg.log 2>&1 || { tail -30 build/ffmpeg.log; exit 1; }
@@ -210,5 +226,6 @@ licence harfbuzz-15.2.0/COPYING harfbuzz
 licence freetype-2.15.0/docs/FTL.TXT freetype
 licence fribidi-1.0.18/COPYING fribidi
 licence dav1d-1.6.0/COPYING dav1d
+licence lame-3.100/COPYING lame
 sed -n '/^\* Copyright/,/^\*\*\*/p' src/lua-5.2.4/src/lua.h > "$out/licences/lua.txt"
 "$project/scripts/check-mac-parts.sh" "$out"

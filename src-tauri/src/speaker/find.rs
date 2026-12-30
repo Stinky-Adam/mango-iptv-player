@@ -1,6 +1,7 @@
-//! Finds Chromecasts on the network. Windows does the searching, so its firewall has nothing to ask.
+//! Finds Chromecasts on the network. Windows or the Mac does the searching, so no firewall has anything to ask.
 
 use std::net::{IpAddr, SocketAddr};
+#[cfg(windows)]
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
@@ -60,6 +61,7 @@ impl Record {
     }
 }
 
+#[cfg(windows)]
 static FOUND: Mutex<Vec<Record>> = Mutex::new(Vec::new());
 /// One search at a time, as they share `FOUND`.
 static SEARCHING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -108,10 +110,11 @@ pub fn from_address(typed: &str) -> Result<Speaker> {
     })
 }
 
-#[cfg(not(windows))]
-fn search(_: &str, _: Duration) -> Result<Vec<Record>> {
-    bail!("Speakers can only be found on Windows. Type its address instead")
-}
+#[cfg(target_os = "macos")]
+#[path = "../mac/speakers.rs"]
+mod mac_speakers;
+#[cfg(target_os = "macos")]
+use mac_speakers::search;
 
 #[cfg(windows)]
 fn search(kind: &str, time: Duration) -> Result<Vec<Record>> {
@@ -139,6 +142,7 @@ fn search(kind: &str, time: Duration) -> Result<Vec<Record>> {
     Ok(lock().clone())
 }
 
+#[cfg(windows)]
 fn lock() -> std::sync::MutexGuard<'static, Vec<Record>> {
     FOUND.lock().unwrap_or_else(PoisonError::into_inner)
 }

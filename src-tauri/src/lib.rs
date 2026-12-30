@@ -762,11 +762,15 @@ fn change_speaker(session: u32, change: speaker::Command) {
     speaker::tell(session, change);
 }
 
-/// Where Windows keeps which apps may be reached from the network.
+/// Where Windows or the Mac keeps which apps may be reached from the network.
 #[tauri::command]
 fn open_firewall() -> Result<(), String> {
-    std::process::Command::new("control.exe")
-        .args(["/name", "Microsoft.WindowsFirewall", "/page", "pageConfigureApps"])
+    #[cfg(target_os = "macos")]
+    let (program, args) = ("open", ["x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall"]);
+    #[cfg(not(target_os = "macos"))]
+    let (program, args) = ("control.exe", ["/name", "Microsoft.WindowsFirewall", "/page", "pageConfigureApps"]);
+    std::process::Command::new(program)
+        .args(args)
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())

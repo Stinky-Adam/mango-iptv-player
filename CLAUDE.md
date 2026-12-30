@@ -186,7 +186,7 @@ with its own chat. They only see each other's work once it's on GitHub.
 
 - Made on the owner's Mac, in the branch `mac`. The Windows app stays as it is: Mac code goes behind `cfg(target_os = "macos")` or in files of its own.
 - Goal: a copy of the Windows app without what is awkward on a Mac. The video has to play inside the window.
-- Leave out: casting (at least at first). YouTube in Multiview and Picture in Picture were left out too, until the owner wanted them.
+- Left out at first, until the owner wanted them: YouTube in Multiview, Picture in Picture, and casting.
 - Keep the rest, also the VPN. Its password then goes in the Keychain (`secret.rs`).
 - No paid Apple account: explain "Open Anyway" on the download page.
 
@@ -248,7 +248,20 @@ Stages, with the owner's OK after each:
   - [x] The owner installed `MangoIPTV.dmg` and says it works. On GitHub since that day, next to the Windows installer, with the README's links to the
     newest version again. Made from 38e58e3
 
+- [x] Casting (30 December 2026): M33 in `both-versions/from-mac.md`. It works like on Windows, also on a real Google display, which the owner heard
+  - [x] Built, and tried with a channel, episodes, skipping, pause, volume, recording, Multiview, the mini player and Picture in Picture
+  - [x] A new `MangoIPTV.dmg`, still 1.3.0, with LAME in its ffmpeg. The finished app casts with only its own parts
+  - [x] The owner installed it and says it works (30 December 2026)
+  - [ ] The button to the Mac's firewall settings was never seen to open the right page
+
 Notes for the Mac:
+
+- Casting: only finding speakers is the Mac's own (`mac/speakers.rs`, with Bonjour). macOS asks once whether the app may use the local network. Until that's
+  allowed, connecting gives "No route to host". Its firewall is off by default. With the firewall on, macOS may also ask about incoming connections:
+  never seen yet.
+- To check that sound and picture belong together: a video with a beep every second, each with a pitch of its own, and compare the pretend speaker's MP3
+  with "the sound begins at". On 30 December 2026 that was 0 or 1 ms for episodes and a channel.
+- Never move or click the mouse near the list of speakers in tests while it's still searching: it grows, and a click then lands on someone's speaker.
 
 - Fred TV's data there, never to be touched: `dev.fredol.open-tv` in `~/Library/Application Support`, `~/Library/Caches` and `~/Library/WebKit`, and
   `~/Library/Preferences/dev.fredol.open-tv.plist`.
@@ -274,8 +287,8 @@ Notes for the Mac:
   `scripts/build-mac-installer.sh` (2 minutes). It comes out as `src-tauri/target/installer/MangoIPTV.dmg`, always with that name. Put new versions in
   `src-tauri/installer/THIRD-PARTY-MAC.txt` too. `WORK` has to be the same folder for both scripts. Node 20 and Rust have to be on PATH, and Python 3.10 or newer (`PYTHON` says which one).
 - Homebrew's own mpv and ffmpeg can't go in it: they need macOS 15, and their licence (GPL 3) doesn't go with this app's GPL 2. Hence ours, with the LGPL parts.
-- Our ffmpeg can't make MP3 (that is `libmp3lame`). Only casting needs it, which the Mac leaves out. So with it on PATH, the test
-  `keeps_the_picture_in_step` fails: that is all it means. If casting ever comes to the Mac, add LAME to `build-mac-parts.sh`.
+- Our ffmpeg makes MP3 with LAME, for casting. It can't make x264 video, which the test `keeps_the_picture_in_step`
+  needs for its pretend video: with ours on PATH, that test always fails.
 - Gaps of a second in the `[mac video]` lines while `demuxer-cache-duration` is near 0: the channel comes in too slowly. That isn't the player.
 - Everything has to work on macOS 14, although it's built on a newer one. `check-mac-parts.sh` looks at that, at the account's name, and at whether
   anything outside the app is needed. If it names a system library that it doesn't know: look up since when macOS has it, before adding it there.

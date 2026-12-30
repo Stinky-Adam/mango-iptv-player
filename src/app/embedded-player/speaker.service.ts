@@ -2,6 +2,7 @@ import { Injectable, NgZone } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ErrorService } from "../error.service";
+import { forThisComputer } from "../platform";
 import type { PlayerSession } from "./player.service";
 
 const SHIFTS_KEY = "speakerShifts";
@@ -91,7 +92,7 @@ export class SpeakerService {
       localStorage.setItem(ADDED_KEY, JSON.stringify([...load<Speaker[]>(ADDED_KEY, []), speaker]));
       return undefined;
     } catch (e) {
-      return String(e);
+      return forThisComputer(String(e));
     }
   }
 
@@ -104,7 +105,7 @@ export class SpeakerService {
       await invoke("cast_sound", { session: session.id, speaker, title, shift });
     } catch (e) {
       // Says in plain words what happened.
-      if (this.casting === casting) this.error.info(String(e));
+      if (this.casting === casting) this.error.info(forThisComputer(String(e)));
     } finally {
       if (this.casting === casting) this.casting = undefined;
     }

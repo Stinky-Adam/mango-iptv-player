@@ -94,6 +94,9 @@ Each change gets the next number and one of these:
 - M32, **merge**: on a Mac, deleting the last episode of a folder that was opened in Finder left the empty folders behind, as Finder puts a hidden
   `.DS_Store` in them (`remove_if_empty` in `saved.rs`, only for the Mac). Also only for the Mac: `vpn/mod.rs` builds there again (`PAGE_PORT`). Nothing
   changes on Windows.
+- M33, **merge**: casting on the Mac, the same as on Windows. Windows itself doesn't change: only the search for speakers (`mac/speakers.rs`), the texts and
+  the button to the firewall are the Mac's own. Shared files that were touched: `speaker/find.rs`, `speaker/keeper.rs`, `speaker/mod.rs`, `lib.rs`
+  (`open_firewall`), `embedded-player.component.html`, `speaker-menu.component.html` and `speaker.service.ts`. The README no longer says "(Windows)" there.
 
 ## Done here, from `from-windows.md`
 

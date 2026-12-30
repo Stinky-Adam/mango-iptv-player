@@ -40,9 +40,10 @@
   } @else if (casting) {
     @if (casting.news?.phase === "blocked") {
       <div class="message with-button">
-        <span><i></i>Waiting for {{ casting.speaker.name }} to reach this PC</span>
-        <small>If Windows asks about Mango IPTV Player, tick both boxes and choose Allow access. No question? Then allow it yourself.</small>
-        <button (click)="speakers.openFirewall()">Open Windows' firewall</button>
+        <span><i></i>Waiting for {{ casting.speaker.name }} to reach {{ "this PC" | own }}</span>
+        <small class="windows-only">If Windows asks about Mango IPTV Player, tick both boxes and choose Allow access. No question? Then allow it yourself.</small>
+        <small class="mac-only">If your Mac asks about incoming connections, choose Allow. No question? Then allow Mango IPTV Player yourself, under Options.</small>
+        <button (click)="speakers.openFirewall()"><span class="windows-only">Open Windows' firewall</span><span class="mac-only">Open the Mac's firewall</span></button>
       </div>
     } @else if (casting.news?.phase !== "playing") {
       <div class="message"><i></i>{{ casting.news ? "Starting the sound on" : "Connecting to" }} {{ casting.speaker.name }}</div>
@@ -260,7 +261,7 @@
       }
 
       @if (!session.trim) {
-        <div class="menu-holder windows-only">
+        <div class="menu-holder">
           <button
             class="control"
             [class.on]="casting"

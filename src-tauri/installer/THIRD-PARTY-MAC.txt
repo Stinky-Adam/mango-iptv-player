@@ -30,6 +30,9 @@ FriBidi 1.0.18 (LGPL 2.1 or later), part of mpv here
 dav1d 1.6.0 (BSD 2-Clause), part of libavcodec here
   https://code.videolan.org/videolan/dav1d
 
+LAME 3.100 (LGPL 2 or later), part of libavcodec here
+  https://lame.sourceforge.io
+
 Lua 5.2.4 (MIT), part of mpv here
   https://www.lua.org
 
