@@ -166,6 +166,7 @@ with its own chat. They only see each other's work once it's on GitHub.
       copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac.
       The owner wanted the number to stay 1.2.1: both downloads on GitHub were replaced on 30 December (code of 7568368)
 - [ ] Changes after that, of 30 December 2026: W33 to W37 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
+  Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-small-menu`).
   Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W37 once it's back and they're uploaded
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
