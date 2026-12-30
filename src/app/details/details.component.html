@@ -71,20 +71,11 @@
               Reset progress
             </button>
           }
-          @if (details?.trailer) {
-            <button class="btn btn-secondary big" data-tile title="Opens YouTube in your browser" (click)="openTrailer()">
+          @if (details?.trailer; as trailer) {
+            <button class="btn btn-secondary big" data-tile title="Opens YouTube in your browser" (click)="openVideo(trailer)">
               Trailer<app-icon name="external"></app-icon>
             </button>
           }
-          <button
-            class="round"
-            data-tile
-            [class.on]="channel.favorite"
-            [title]="channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
-            (click)="actions.toggleFavorite(channel)"
-          >
-            <app-icon [name]="channel.favorite ? 'starred' : 'star'"></app-icon>
-          </button>
           @if (show) {
             @if (episodes.length > 0) {
               <button class="btn btn-secondary big" data-tile title="Choose seasons or episodes" (click)="chooseDownloads()">
@@ -106,9 +97,20 @@
               </button>
             }
           }
-          <button class="round" data-tile title="More" (click)="menu.emit({ event: $event, channel })">
-            <app-icon name="more"></app-icon>
-          </button>
+          <div class="together">
+            <button
+              class="round"
+              data-tile
+              [class.on]="channel.favorite"
+              [title]="channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
+              (click)="actions.toggleFavorite(channel)"
+            >
+              <app-icon [name]="channel.favorite ? 'starred' : 'star'"></app-icon>
+            </button>
+            <button class="round" data-tile title="More" (click)="menu.emit({ event: $event, channel })">
+              <app-icon name="more"></app-icon>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -119,6 +121,32 @@
   @if (cast.length > 0) {
     <app-cast [channel]="channel" [names]="cast" (open)="open.emit($event)"></app-cast>
   }
+}
+
+@if (details?.videos; as videos) {
+  @if (videos.length > 0) {
+    <section class="videos">
+      <app-scroll-row name="Videos">
+        @for (video of videos; track video.id) {
+          <button class="video" [title]="video.name + '\nOpens YouTube in your browser'" (click)="openVideo(video.id)">
+            <span class="thumbnail">
+              <img #thumbnail [src]="'https://i.ytimg.com/vi/' + video.id + '/mqdefault.jpg' | picture" alt="" loading="lazy" draggable="false" (error)="thumbnail.hidden = true" />
+              <app-icon name="play"></app-icon>
+            </span>
+            <span class="kind">{{ video.kind }}</span>
+            <strong>{{ video.name }}</strong>
+          </button>
+        }
+      </app-scroll-row>
+    </section>
+  }
+}
+
+@if (sources.length > 0) {
+  <section class="sources">
+    <h2>Other Sources</h2>
+    <app-channel-versions [versions]="sources" (choose)="play($event.channel)"></app-channel-versions>
+  </section>
 }
 
 @if (facts.length > 0) {

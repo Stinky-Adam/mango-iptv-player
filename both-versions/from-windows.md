@@ -117,15 +117,25 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   (`actor-modal.component`, `get_person` in `cast.rs` and `tmdb.rs`).
 - W51, **merge**: the UHD and 4K labels on channel boxes are about half the size (`channel-tile.component.css`).
 - W52, **merge**: every age rating is now white, in a white circle, drawn by the page (`age.component.ts`): the coloured boxes are gone. "12A" is shown as that instead
-  of as "12" (`age.rs`). `text-box` centres the text, which needs Safari 18.2: look whether it isn't too high on the Mac.
+  of as "12" (`age.rs`). It's one drawing (svg), and every text is centred by what is visible of its letters, both ways. Look at it on the Mac once.
 - W53, **merge**: a dot between the details of a movie or series, such as the rating, age, year and length (`details.component.css`).
 - W54, **merge**: the picture of a movie or series has faded into the page where the text starts, however long the text is (`details.component`). The page starts a bit lower.
 - W55, **merge**: on Home, "Favourited TV Channels" and "Recently Viewed TV Channels" are the new names, and those two share a box when they follow each other, like the
   movies and the series do (`dashboard.component`, `settings.ts`, `.row-box` in `styles.css`).
+- W56, **merge**: in "Continue watching", the play button only shows under the mouse, and only that plays. The rest of the card opens the page of the movie or series.
+  A star for the favourites took the place of the (i) (`continue-row.component`).
+- W57, **merge**: on the page of a movie or series, the star is between Download and the three dots (`details.component`).
+- W58, **merge**: "Videos" under the cast: trailers, teasers, clips, behind the scenes and extras, at most 6 of each, with their pictures from YouTube. A click opens the
+  browser (`read_videos` in `tmdb.rs`, `details.component`). `i.ytimg.com` is in `INFORMATION` now, so those pictures go around the VPN.
+- W59, **merge**: "Other Sources" under that: the same movie elsewhere in the playlists, perhaps in 4K. A click plays it (`get_of_film` in `versions.rs`,
+  `simplify_film` in `titles.rs`).
+- W60, **merge**: VPN, Recordings, Downloads, Refresh and Settings always stay in view in the side panel. In a low window the categories make room
+  (`sidebar.component`). The Mac's smallest window may be another size: check it there.
+- W61, **merge**: smaller matches in the Football Centre, so more fit next to each other (`match-card.component.css`, `sports-page.component.css`).
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-W33 to W55 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
+W33 to W61 are from 30 December 2026, after the downloads of 1.2.1 were replaced, so they're in neither download yet. The Mac's chat was offline then and
 hasn't been told. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`

@@ -7,6 +7,7 @@ import { ErrorService } from "../error.service";
 import { Channel } from "../models/channel";
 import { Age, Details, Episode, EpisodeDetails } from "../models/library";
 import { MediaType } from "../models/mediaType";
+import { ChannelVersion } from "../embedded-player/player.service";
 import { GlowService } from "./glow.service";
 import { VpnService } from "../vpn/vpn.service";
 import { ProgressService } from "../progress.service";
@@ -44,6 +45,8 @@ export class DetailsComponent implements OnInit, AfterViewInit, OnDestroy {
   seasons: number[] = [];
   season?: number;
   loadingEpisodes = false;
+  /** The same film elsewhere in the playlists. */
+  sources: ChannelVersion[] = [];
   @ViewChild("hero") private hero!: ElementRef<HTMLElement>;
   /** The text below the title. */
   @ViewChild("words") private words!: ElementRef<HTMLElement>;
@@ -70,7 +73,19 @@ export class DetailsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.watching.add(this.actions.edited.subscribe((channel) => channel === this.channel && this.startAgain()));
     this.describe();
     if (this.show) this.loadEpisodes();
-    else this.progress.load([this.channel]);
+    else {
+      this.progress.load([this.channel]);
+      this.findSources();
+    }
+  }
+
+  private async findSources() {
+    try {
+      this.sources = await invoke<ChannelVersion[]>("get_film_versions", { channel: this.channel });
+    } catch (e) {
+      // The page works without.
+      console.error(e);
+    }
   }
 
   /** The user may have said that it's another title. */
@@ -200,8 +215,8 @@ export class DetailsComponent implements OnInit, AfterViewInit, OnDestroy {
     await this.actions.play(channel, { fromStart });
   }
 
-  openTrailer() {
-    openLink(`https://www.youtube.com/watch?v=${this.details!.trailer}`);
+  openVideo(id: string) {
+    openLink(`https://www.youtube.com/watch?v=${id}`);
   }
 
   private async loadDetails() {

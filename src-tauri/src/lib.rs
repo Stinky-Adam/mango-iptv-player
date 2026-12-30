@@ -200,6 +200,7 @@ pub fn run() {
             get_catch_up_address,
             find_catch_up_way,
             get_channel_versions,
+            get_film_versions,
             add_epg,
             remove_epg,
             get_reminders,
@@ -1387,6 +1388,11 @@ async fn get_catch_up_address(id: i64, start: i64, stop: i64, way: usize) -> Res
 async fn find_catch_up_way(id: i64, start: i64, stop: i64) -> Result<usize, String> {
     // In plain words already, without where it went wrong.
     catch_up::find_way(id, start, stop).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command(async)]
+fn get_film_versions(channel: Channel) -> Result<Vec<versions::Version>, String> {
+    versions::get_of_film(&channel).map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

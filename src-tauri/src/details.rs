@@ -54,10 +54,21 @@ pub struct Details {
     pub logo: Option<String>,
     /// Id of a YouTube video.
     pub trailer: Option<String>,
+    /// Trailers first, and then what else there is to see of it.
+    pub videos: Vec<Video>,
     pub imdb_id: Option<String>,
     /// TMDB's number of it.
     pub tmdb: Option<i64>,
     pub episodes: Vec<EpisodeDetails>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Video {
+    /// Of YouTube.
+    pub id: String,
+    pub name: String,
+    /// Such as "Trailer" or "Behind the scenes".
+    pub kind: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -113,7 +124,7 @@ pub async fn get_rating(channel: Channel) -> Result<Option<String>> {
 
 /// Everything but the episodes. Nothing if it isn't there.
 pub async fn get_from_tmdb(channel: &Channel) -> Result<Option<Details>> {
-    let key = get_key("from tmdb", channel);
+    let key = get_key("from tmdb, with videos", channel);
     let keep_for = |x: &Details| if x.titled || x.logo.is_none() || x.background.is_none() { KEEP_INCOMPLETE_FOR } else { KEEP_FOR };
     if let Some(known) = cache::recall(&key, keep_for)? {
         return Ok(Some(known));

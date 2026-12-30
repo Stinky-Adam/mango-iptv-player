@@ -50,8 +50,16 @@ export interface Details {
   background?: string;
   logo?: string;
   trailer?: string;
+  videos: Video[];
   imdb_id?: string;
   episodes: EpisodeDetails[];
+}
+
+/** On YouTube. */
+export interface Video {
+  id: string;
+  name: string;
+  kind: string;
 }
 
 export interface EpisodeDetails {

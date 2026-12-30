@@ -17,6 +17,11 @@ static CHANNEL_PREFIX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z]{2,3}\s*[:|]\s*").unwrap());
 static CHANNEL_QUALITY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\b(hd|fhd|uhd|sd|4k|hevc|h265|raw|rt|backup|low latency)\b").unwrap());
+/// What some providers add to the names of films: "4K-EN - Heat (1995)", "Heat 1995 [2160p HDR]".
+static FILM_QUALITY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\b(4k|uhd|fhd|hd|sd|2160p|1080p|720p|hdr10|hdr|dv|dolby vision|hevc|[hx]26[45]|web-?dl|blu-?ray|multi)\b").unwrap()
+});
+static FILM_LANGUAGE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\s\-–|:\[\]()]*[A-Z]{2}\s*[-–|:]\s*").unwrap());
 
 #[derive(Debug, PartialEq)]
 pub struct EpisodeName<'a> {
@@ -67,6 +72,14 @@ pub fn simplify(name: &str) -> String {
 pub fn simplify_channel(name: &str) -> String {
     let name = CHANNEL_PREFIX.replace(name.trim(), "");
     simplify(&CHANNEL_QUALITY.replace_all(&name, " ").replace('+', " plus "))
+}
+
+/// The same for films, also without the language and picture quality. The year stays, as another film can have the same title.
+pub fn simplify_film(name: &str) -> String {
+    let name = FILM_QUALITY.replace_all(name, " ");
+    let short = simplify(&FILM_LANGUAGE.replace(&name, ""));
+    // "IT - 2017" is not Italian.
+    if short.is_empty() || short.parse::<i32>().is_ok() { simplify(&name) } else { short }
 }
 
 const SKY_FILMS: [&str; 8] = ["action", "animation", "drama", "family", "greats", "hits", "premiere", "thriller"];

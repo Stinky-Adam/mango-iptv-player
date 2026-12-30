@@ -232,7 +232,8 @@ features use another service:
 - Once a day, the app asks GitHub whether there is a new version. It never installs one by itself.
 - When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that
   off in the settings.
-- TMDB and IntroDB only have information, so the app asks them without the VPN. Like any website, they can see your internet address. Everything of
+- The videos on the page of a movie or series, like trailers, are TMDB's list. Their pictures come from YouTube, and a video opens in your browser.
+- TMDB, IntroDB and those pictures are only information, so the app gets them without the VPN. Like any website, they can see your internet address. Everything of
   your provider goes through the VPN when it's on.
 - The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
 - Re-streaming to other people (only on Windows) looks up your public internet address with ipify.

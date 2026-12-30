@@ -53,13 +53,15 @@
   object-fit: cover;
 }
 
-/* Clearly something to press */
-.picture app-icon {
+/* Only this plays: the rest of the card opens the page */
+.play {
   position: relative;
-  width: 2rem;
-  height: 2rem;
-  padding: 0.4rem;
+  display: flex;
+  padding: 0.55rem;
+  border: 0;
   border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s;
   color: var(--on-accent);
   background: var(--button);
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
@@ -121,9 +123,14 @@ i {
   transition: opacity 0.15s;
 }
 
-.item:hover .buttons,
-.item:focus-visible .buttons {
+.item:hover :is(.buttons, .play),
+.item:focus-visible :is(.buttons, .play),
+.play:focus-visible {
   opacity: 1;
+}
+
+.play:hover {
+  background: var(--button-hover);
 }
 
 .buttons button {
@@ -133,6 +140,10 @@ i {
   border-radius: 6px;
   color: var(--muted);
   background: none;
+}
+
+.buttons .starred {
+  color: var(--gold);
 }
 
 .buttons button:hover {

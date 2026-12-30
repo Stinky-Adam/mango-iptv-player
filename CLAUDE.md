@@ -167,10 +167,12 @@ with its own chat. They only see each other's work once it's on GitHub.
       The owner wanted the number to stay 1.2.1: both downloads on GitHub were replaced on 30 December (code of 7568368)
 - [ ] Changes after that, of 30 December 2026: W33 to W47 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
   All installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-audit-fixes`).
-  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W55 once it's back and they're uploaded
+  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W61 once it's back and they're uploaded
 - [x] W48 to W55 (30 December 2026): mini player's title, volume percentage, logo while opening, "Reset progress" for movies, the actor's profile, a smaller UHD label, age ratings in a circle, dots between the details,
   pictures that end where the text starts, and a box for the TV channels on Home.
   Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-age-circles`)
+- [ ] W56 to W61 (30 December 2026): "Continue watching" only plays with its play button, the star after Download, Videos and Other Sources on the movie page,
+  the bottom buttons of the side panel always in view, and smaller football matches. Tried in a test version, not installed yet
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -574,6 +576,9 @@ Notes for the Mac:
   how far it was watched is remembered by name.
 - "Other versions" (`versions.rs`, `channel-versions.component`): channels with the same name, and then the regional ones. In the player's settings
   menu, and as "Try another version" when a channel takes over 6 seconds, drops out or doesn't start.
+- "Other Sources" on a movie's page (`get_of_film`) goes by `simplify_film`: the name with its year, without language and quality. Copies are rare: the owner's playlist
+  has 4 among 30,870 movies, and none in 4K. Not for series, as those often have no year.
+- "Videos" there are TMDB's (`read_videos`). Their pictures are YouTube's own, at `i.ytimg.com`.
 - To test catch-up without a provider that allows it: extend `scripts/demo/provider.cjs` with `tv_archive`, listings and `/timeshift/`.
 - The name: some things stay "MangoIPTV" on purpose, or the app would lose its data or old links would break: the data, cache and recording
   folders (`app_dirs.rs`), `MangoIPTV.exe`, `MangoIPTV-setup.exe`, the user agent, and the identifier.

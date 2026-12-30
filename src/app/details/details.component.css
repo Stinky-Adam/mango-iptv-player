@@ -83,7 +83,13 @@
 }
 
 .about {
+  flex: 1;
   min-width: 0;
+}
+
+/* Longer lines are hard to read. The buttons can go on */
+h1,
+.description {
   max-width: 44rem;
 }
 
@@ -155,21 +161,120 @@ h1 {
   min-height: 4.8rem;
 }
 
-.buttons {
+.buttons,
+.together {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
 }
 
-@media (max-width: 1100px) {
-  .buttons {
-    gap: 0.5rem;
-  }
+.together {
+  flex-wrap: nowrap;
+}
 
+@media (max-width: 1500px) {
   .buttons .btn {
     --bs-btn-padding-x: 1rem;
   }
+}
+
+.videos {
+  --row-gap: 0;
+  --row-title: 1.15rem;
+  padding: 1.75rem 2.5rem 0;
+}
+
+.video {
+  flex: none;
+  /* Or the pictures don't line up when only some names have two lines */
+  align-self: flex-start;
+  width: 15rem;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  text-align: left;
+}
+
+.thumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.55rem;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbnail app-icon {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.65rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  transition: background-color 0.15s;
+}
+
+/* On top, as the picture covers an outline */
+.thumbnail::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  border-radius: inherit;
+  content: "";
+  transition: border-color 0.15s;
+}
+
+.video:is(:hover, :focus-visible) .thumbnail::after {
+  border-color: var(--accent);
+}
+
+.video:is(:hover, :focus-visible) app-icon {
+  color: var(--on-accent);
+  background: var(--button);
+}
+
+.sources {
+  max-width: 44rem;
+  padding: 1.75rem 2.5rem 0;
+}
+
+.sources h2 {
+  margin-bottom: 0.5rem;
+  font: 600 1.15rem/1.3 var(--heading);
+}
+
+.sources app-channel-versions {
+  margin-inline: -0.6rem;
+}
+
+.kind {
+  display: block;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Two lines */
+.video strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .facts {
@@ -374,6 +479,8 @@ dd {
 
 @media (max-width: 760px) {
   .hero,
+  .videos,
+  .sources,
   .facts,
   .episodes {
     padding-inline: 1.25rem;

@@ -12,7 +12,7 @@ use url::Url;
 use crate::{
     age::{self, Age},
     cast::{Actor, Credit, Person},
-    details::{self, Details, EpisodeDetails},
+    details::{self, Details, EpisodeDetails, Video},
     settings,
     titles::simplify,
 };
@@ -24,6 +24,20 @@ const KEY: Option<&str> = option_env!("TMDB_KEY");
 /// British titles and texts. It gives American ones when there are none.
 const LANGUAGE: (&str, &str) = ("language", "en-GB");
 const MAX_CAST: usize = 20;
+/// Of each kind, as some films have dozens of teasers.
+const MAX_VIDEOS: usize = 6;
+const TRAILER: &str = "Trailer";
+/// What TMDB calls each kind of video, and what the page does. In the order of the page.
+const VIDEOS: [(&str, &str); 8] = [
+    ("Trailer", TRAILER),
+    ("Teaser", "Teaser"),
+    ("Clip", "Clip"),
+    ("Behind the Scenes", "Behind the scenes"),
+    ("Featurette", "Extra"),
+    ("Bloopers", "Bloopers"),
+    ("Recap", "Recap"),
+    ("Opening Credits", "Opening credits"),
+];
 /// Each one takes another question.
 const MAX_FOUND: usize = 6;
 const MAX_TITLES: usize = 10;
@@ -249,6 +263,28 @@ fn read_artwork(list: &Value, language: Option<&str>, size: &str) -> Option<Stri
     list.as_array()?.iter().find(fits).and_then(|x| read_picture(&x["file_path"], size))
 }
 
+/// By kind, and of each kind the official ones first.
+fn read_videos(list: &Value) -> Vec<Video> {
+    let mut found: Vec<_> = list
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|x| x["site"] == "YouTube")
+        .filter_map(|x| {
+            let place = VIDEOS.iter().position(|(kind, _)| x["type"] == *kind)?;
+            let video = Video { id: read_text(&x["key"])?, name: read_text(&x["name"])?, kind: VIDEOS[place].1.to_string() };
+            Some(((place, x["official"] != true), video))
+        })
+        .collect();
+    found.sort_by_key(|x| x.0);
+    let mut count = [0; VIDEOS.len()];
+    found.retain(|((place, _), _)| {
+        count[*place] += 1;
+        count[*place] <= MAX_VIDEOS
+    });
+    found.into_iter().map(|x| x.1).collect()
+}
+
 fn read(answer: &Value) -> Details {
     let film = &answer["credits"];
     let crew = film["crew"].as_array().into_iter().flatten();
@@ -257,8 +293,7 @@ fn read(answer: &Value) -> Details {
         directors = read_names(&answer["created_by"]);
     }
     let actors = read_actors(if film.is_null() { &answer["aggregate_credits"]["cast"] } else { &film["cast"] });
-    let videos = answer["videos"]["results"].as_array().into_iter().flatten();
-    let trailers = videos.filter(|x| x["site"] == "YouTube" && x["type"] == "Trailer");
+    let videos = read_videos(&answer["videos"]["results"]);
     let backdrops = &answer["images"]["backdrops"];
     let clean = read_artwork(backdrops, None, "w1280");
     let titled = if clean.is_none() { read_artwork(backdrops, Some("en"), "w1280") } else { None };
@@ -285,8 +320,8 @@ fn read(answer: &Value) -> Details {
         titled: titled.is_some(),
         background: clean.or(titled),
         logo: read_artwork(&answer["images"]["logos"], Some("en"), "w500"),
-        // The official one, or else the first.
-        trailer: trailers.min_by_key(|x| x["official"] != true).and_then(|x| read_text(&x["key"])),
+        trailer: videos.first().filter(|x| x.kind == TRAILER).map(|x| x.id.clone()),
+        videos,
         imdb_id: read_text(&answer["external_ids"]["imdb_id"]),
         tmdb: answer["id"].as_i64(),
         episodes: Vec::new(),
@@ -393,6 +428,15 @@ mod test_tmdb {
     }
 
     #[test]
+    fn leaves_room_for_every_kind_of_video() {
+        let video = |kind: &str, i: i32| json!({"site": "YouTube", "type": kind, "key": format!("{kind}{i}"), "name": "A"});
+        let mut list: Vec<_> = (0..20).map(|i| video("Teaser", i)).collect();
+        list.push(video("Featurette", 0));
+        let found = read_videos(&json!(list));
+        assert_eq!((found.len(), found[6].kind.as_str()), (MAX_VIDEOS + 1, "Extra"));
+    }
+
+    #[test]
     fn reads_a_film() {
         let found = read(&json!({
             "id": 5, "title": "It", "overview": "About it", "release_date": "2026-05-15", "runtime": 109, "genres": [{"name": "Horror"}],
@@ -401,8 +445,9 @@ mod test_tmdb {
                 "cast": [{"id": 1, "name": "Ann", "character": "Bea", "profile_path": "/a.jpg"}, {"name": "Ann", "character": "Twin of Bea"}, {"name": "Cat"}],
                 "crew": [{"name": "Bob", "job": "Editor"}, {"name": "Cy", "job": "Director"}],
             },
-            "videos": {"results": [{"site": "YouTube", "type": "Clip", "key": "a"}, {"site": "YouTube", "type": "Trailer", "key": "b"},
-                {"site": "YouTube", "type": "Trailer", "key": "c", "official": true}]},
+            "videos": {"results": [{"site": "YouTube", "type": "Clip", "key": "a", "name": "A"},
+                {"site": "YouTube", "type": "Trailer", "key": "b", "name": "B"}, {"site": "Vimeo", "type": "Trailer", "key": "d", "name": "D"},
+                {"site": "YouTube", "type": "Trailer", "key": "c", "name": "C", "official": true}]},
             "images": {
                 "backdrops": [{"file_path": "/title.jpg", "iso_639_1": "en"}, {"file_path": "/clean.jpg", "iso_639_1": null}],
                 "logos": [{"file_path": "/a.svg", "iso_639_1": "en"}, {"file_path": "/none.png", "iso_639_1": null}, {"file_path": "/b.png", "iso_639_1": "en"}],
@@ -416,6 +461,7 @@ mod test_tmdb {
         assert_eq!((found.cast, found.directors), (vec!["Ann".into(), "Cat".into()], vec!["Cy".to_string()]));
         assert_eq!((found.actors[0].character.as_deref(), found.actors[0].photo.as_deref()), (Some("Bea"), Some("https://image.tmdb.org/t/p/w185/a.jpg")));
         assert_eq!((found.trailer.as_deref(), found.age.unwrap().label.as_str()), (Some("c"), "15"));
+        assert_eq!(found.videos.iter().map(|x| x.id.as_str()).collect::<Vec<_>>(), ["c", "b", "a"]);
         assert_eq!((found.background.as_deref(), found.titled), (Some("https://image.tmdb.org/t/p/w1280/clean.jpg"), false));
         assert_eq!(found.logo.as_deref(), Some("https://image.tmdb.org/t/p/w500/b.png"));
         assert!(read(&json!({"images": {"backdrops": [{"file_path": "/title.jpg", "iso_639_1": "en"}]}})).titled);

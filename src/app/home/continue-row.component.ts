@@ -70,6 +70,11 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
     this.subscription = merge(this.progress.changed, this.memory.Refresh)
       .pipe(debounceTime(RELOAD_AFTER_MS))
       .subscribe(() => this.load());
+    this.subscription.add(
+      this.actions.starred.subscribe(({ id, favorite }) => {
+        for (const { channel } of this.items) if (channel.id === id) channel.favorite = favorite;
+      }),
+    );
   }
 
   ngOnChanges() {

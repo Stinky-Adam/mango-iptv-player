@@ -8,13 +8,12 @@
   padding: 1.35rem 0.75rem 0.9rem;
   border-right: 1px solid var(--line);
   background: var(--side);
-  /* In a low window not everything fits */
-  overflow-y: auto;
-  scrollbar-width: none;
+  overflow: hidden;
 }
 
 .brand {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.6rem;
   padding: 0 0.4rem 1rem;
@@ -62,6 +61,9 @@ nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* In a very low window only these scroll, so what is at the bottom always stays */
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 button {
@@ -136,12 +138,17 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* What the menu leaves for the categories */
+.room {
+  container-type: size;
+  flex: 1 1 0;
+}
+
 /* The categories, in a box of their own */
 .list {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 9.5rem;
+  height: calc(100% - 0.9rem);
   margin-top: 0.9rem;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -201,6 +208,7 @@ button {
 }
 
 .bottom {
+  flex-shrink: 0;
   gap: 4px;
   /* The same as above the list */
   padding-top: 0.9rem;
@@ -337,6 +345,13 @@ button {
   }
 }
 
+/* Too low for more than one category */
+@container (max-height: 7rem) {
+  .list {
+    display: none;
+  }
+}
+
 /* Only pictures when it's small */
 @container (max-width: 8rem) {
   .brand {
@@ -375,8 +390,27 @@ button {
   .pair {
     grid-template-columns: 1fr;
   }
+}
 
-  .bottom {
-    margin-top: auto;
+/* Below each other, all of them only just fit in the lowest window */
+@media (max-height: 640px) {
+  @container (max-width: 8rem) {
+    .item,
+    .vpn:not(.none) .item {
+      padding-block: 0.5rem;
+    }
+  }
+}
+
+/* Only with everything made much bigger in a small window */
+@media (max-height: 420px) {
+  .brand {
+    display: none;
+  }
+
+  @container (max-width: 8rem) {
+    .pair {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 }
