@@ -176,6 +176,7 @@ the real TMDB. The real TMDB key is on the Mac too, and git leaves it out there 
 - W74: "Max connections" shows what the provider says, and follows it at a refresh.
 - W75: with the window closed and the settings left open, the refresh came by itself within 5 minutes.
 - W76: nothing of either is left in the code.
+- W77: done. `MangoIPTV.dmg` is in `v1.3.0`, made from 38e58e3, so with M32 in it. The README and the patch notes are changed on `main` (a73ae55).
 - W78: the line is at the bottom of the card.
 - W80, W81: "Loading Peep Show (Season 1 - Episode 2)" with its name below. Episodes that the provider only got later appeared.
 - W82: pop-ups are in the middle.

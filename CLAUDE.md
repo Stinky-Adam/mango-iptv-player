@@ -176,7 +176,7 @@ with its own chat. They only see each other's work once it's on GitHub.
   still as 1.2.1 (a copy of the data from before: `data\backup-before-videos`)
 - [x] Version 1.3.0 for Windows (30 December 2026): W33 to W76 in `both-versions/from-windows.md`. Installed on the owner's PC (a copy of the data from
   before: `data\backup-before-1.3.0`), and on GitHub that day. Both replaced four times that same day, with W78 to W85 in it, still as 1.3.0 (code of 1383264)
-- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W85, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
+- [x] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W85, as the owner wanted all of them. On GitHub since 30 December 2026
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -243,10 +243,10 @@ Stages, with the owner's OK after each:
     faults, which were fixed for both (M30 and M31 in `both-versions/from-mac.md`)
   - [x] On GitHub since 30 December 2026, still as 1.2.1, together with Windows. `MangoIPTV.dmg` is made from c9865d4 (with W32)
 
-- [ ] Version 1.3.0 (30 December 2026): W33 to W85 of Windows merged into the Mac, and each one tried in the app with a made-up provider and the real TMDB:
+- [x] Version 1.3.0 (30 December 2026): W33 to W85 of Windows merged into the Mac, and each one tried in the app with a made-up provider and the real TMDB:
   see "Done here" in `both-versions/from-mac.md`. Only the empty folders of W83 needed work there (M32)
-  - [ ] `MangoIPTV.dmg` of 1.3.0: the owner still has to install and try it, with real channels and the VPN
-  - [ ] Not on GitHub yet. Then also what W77 says about the README and the patch notes
+  - [x] The owner installed `MangoIPTV.dmg` and says it works. On GitHub since that day, next to the Windows installer, with the README's links to the
+    newest version again. Made from 38e58e3
 
 Notes for the Mac:
 
