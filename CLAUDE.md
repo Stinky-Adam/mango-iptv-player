@@ -227,7 +227,9 @@ Stages, with the owner's OK after each:
 
 - [ ] After 1.2.1 (30 December 2026, not in a version yet): W26 to W31 of Windows merged into the Mac and tried with made-up channels. Also for the Mac only:
   Picture in Picture's buttons appear as soon as the mouse is over it, and YouTube in the third or fourth square starts without sound
-  - [ ] Try them with real channels, and then bring them out together with Windows
+  - [x] Tried in the finished app with two real channels, YouTube and the VPN. A third channel is refused, as the provider allows 2. That showed two small
+    faults, which were fixed for both (M30 and M31 in `both-versions/from-mac.md`)
+  - [ ] Bring them out together with Windows
 
 Notes for the Mac:
 

@@ -86,6 +86,11 @@ Each change gets the next number and one of these:
   A movie's page no longer has the button, as "Start again" is there already: it's only in the right-click menu.
 - M29, **merge**: in a low window (under about 530 pixels), the orange glow at the top of every page ended in a hard line. `--page` in `styles.css` now
   keeps its colours apart.
+- M30, **merge**: a double-click on the mini player of Multiview made it large, and its second click then pressed what had just appeared there, like "Add YouTube
+  video" in an empty square. The first half second after Multiview appears, clicks do nothing (`ignoreSecondClick` in `multiview.component`).
+- M31, **merge**: in a narrow square at the top right of Multiview, the channel's logo was half behind the window's buttons. It's now left out there.
+  In a square under 288 pixels, "Close" is only its arrow, also for YouTube (`.under-buttons` in `embedded-player.component.css` and
+  `youtube-player.component.css`).
 
 ## Done here, from `from-windows.md`
 
@@ -122,13 +127,13 @@ Merged after that, up to 0266e8e, and tried on the Mac with the made-up playlist
 - W24: "engl" finds England, and its matches of March are there. The real feed answers for all competitions.
 - W25: done. The new `MangoIPTV.dmg` is in `v1.2.1`, made from d99491b, so with M29 in it. The text there has its checksum.
 
-Merged on 30 December 2026, up to 51be3be, and tried on the Mac with made-up channels (not with real ones yet):
+Merged on 30 December 2026, up to 51be3be, and tried on the Mac with made-up channels, and in the finished app with two real ones and the VPN:
 
 - W26: works in the EPG view and the boxes, and a double click removes only one.
 - W27: works. A long name stays clear of the star, the clock and the pencil. Dragging a favourite by its name wasn't tried again.
-- W28: hiding a channel, "Edit info" and the star change the list and the numbers at once. The History and renamed reminders weren't tried here.
-- W29: mute and close work, with two, three and four videos. A very small mini player wasn't tried.
+- W28: hiding a channel, "Edit info" and the star change the list and the numbers at once. So does the History after watching. Renamed reminders weren't tried here.
+- W29: mute and close work, with two, three and four videos. A narrow video there only has close.
 - W30: the Mac's mpv takes `Drawing::SIMPLE`, and the normal drawing comes back with the last video. Four in Full HD, one in 4K HDR with three in Full HD,
   and three in 4K HDR lost no frames while playing. Four in 4K HDR are too much for an M1. Swapping, sizes, full screen, recording, the limit's message,
   the mini player and Picture in Picture work. YouTube in the third square needed work on the Mac to start without sound (`mac/youtube_page.rs`).
-- W31: fine at the normal width. A narrow window wasn't tried.
+- W31: fine at the normal width. So is the smallest window.

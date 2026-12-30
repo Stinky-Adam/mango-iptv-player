@@ -16,6 +16,7 @@ import {
 import { PlayerService, PlayerSession } from "./player.service";
 
 const HIDE_AFTER_MS = 3000;
+const DOUBLE_CLICK_MS = 500;
 
 /** What the videos that share the window have in common: their layout, the empty squares and the window's buttons. */
 @Component({
@@ -29,6 +30,7 @@ export class MultiviewComponent implements OnInit, OnDestroy {
   visible = true;
   menuOpen = false;
   private hideTimer?: ReturnType<typeof setTimeout>;
+  private appearedAt = Date.now();
 
   constructor(
     public player: PlayerService,
@@ -41,6 +43,7 @@ export class MultiviewComponent implements OnInit, OnDestroy {
       window.addEventListener("pointermove", this.show);
       window.addEventListener("pointerdown", this.closeMenuOutside);
       document.documentElement.addEventListener("mouseleave", this.onMouseLeave);
+      for (const name of ["click", "dblclick"]) window.addEventListener(name, this.ignoreSecondClick, true);
     });
     window.addEventListener("keydown", this.onKeyDown, true);
     this.show();
@@ -51,6 +54,7 @@ export class MultiviewComponent implements OnInit, OnDestroy {
     window.removeEventListener("pointermove", this.show);
     window.removeEventListener("pointerdown", this.closeMenuOutside);
     document.documentElement.removeEventListener("mouseleave", this.onMouseLeave);
+    for (const name of ["click", "dblclick"]) window.removeEventListener(name, this.ignoreSecondClick, true);
     window.removeEventListener("keydown", this.onKeyDown, true);
   }
 
@@ -116,6 +120,11 @@ export class MultiviewComponent implements OnInit, OnDestroy {
         if (!this.menuOpen) this.zone.run(() => (this.visible = false));
       }, HIDE_AFTER_MS);
     });
+  };
+
+  /** One click makes the mini player large. The second of a double-click would press whatever has just appeared there. */
+  private ignoreSecondClick = (event: Event) => {
+    if (Date.now() - this.appearedAt < DOUBLE_CLICK_MS) event.stopPropagation();
   };
 
   private onMouseLeave = (event: MouseEvent) => {

@@ -607,4 +607,24 @@
   .ahead {
     display: none;
   }
+
+  /* It would end up behind the buttons of the whole window */
+  .under-buttons .logo {
+    display: none;
+  }
+}
+
+/* Only the arrow fits next to the buttons of the whole window */
+@container (max-width: 18rem) {
+  .under-buttons .top .words {
+    font-size: 0;
+  }
+
+  .under-buttons .top .words app-icon {
+    font-size: 0.95rem;
+  }
+
+  .under-buttons .title {
+    display: none;
+  }
 }

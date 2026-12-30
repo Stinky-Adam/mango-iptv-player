@@ -189,3 +189,14 @@ iframe {
   border-radius: 11px;
   background: var(--raised);
 }
+
+/* Only the arrow fits next to the buttons of the whole window */
+@container (max-width: 18rem) {
+  .under-buttons .strip .words {
+    font-size: 0;
+  }
+
+  .under-buttons .strip .words app-icon {
+    font-size: 0.95rem;
+  }
+}
