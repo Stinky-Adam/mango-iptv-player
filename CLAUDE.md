@@ -168,9 +168,9 @@ with its own chat. They only see each other's work once it's on GitHub.
 - [ ] Changes after that, of 30 December 2026: W33 to W47 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
   All installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-audit-fixes`).
   Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W55 once it's back and they're uploaded
-- [ ] W48 to W55 (30 December 2026): mini player's title, volume percentage, logo while opening, "Reset progress" for movies, the actor's profile, a smaller UHD label, age ratings in a circle, dots between the details,
+- [x] W48 to W55 (30 December 2026): mini player's title, volume percentage, logo while opening, "Reset progress" for movies, the actor's profile, a smaller UHD label, age ratings in a circle, dots between the details,
   pictures that end where the text starts, and a box for the TV channels on Home.
-  Tried in a test version, not installed yet
+  Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-age-circles`)
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
