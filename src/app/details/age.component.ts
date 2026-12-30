@@ -1,11 +1,15 @@
 import { Component, Input } from "@angular/core";
 import { Age } from "../models/library";
 
-const EVERYONE = ["U", "G", "TV-Y", "TV-G"];
-const WITH_PARENTS = ["PG", "TV-PG", "TV-Y7"];
-const ADULTS = ["R", "NC-17", "TV-MA"];
+/** From everyone to adults only, each in the colour that the British symbols have. */
+const KINDS: Record<string, string[]> = {
+  everyone: ["U", "G", "TV-Y", "TV-G"],
+  parents: ["PG", "TV-PG", "TV-Y7"],
+  twelve: ["PG-13", "TV-14"],
+  adults: ["R", "NC-17", "TV-MA"],
+};
 
-/** The age rating of a film. A badge of our own: the symbols of the BBFC may only be used with permission. */
+/** The age rating of a film or show. A badge of our own: the symbols of the BBFC may only be used with permission. */
 @Component({
   selector: "app-age",
   template: `<span [class]="kind" [title]="title">{{ age.label }}</span>`,
@@ -20,7 +24,6 @@ const ADULTS = ["R", "NC-17", "TV-MA"];
       padding: 0.1rem 0.4rem;
       border-radius: 5px;
       color: #16120f;
-      background: #f2a33c;
       font-size: 0.82rem;
       font-weight: 700;
       line-height: 1.25rem;
@@ -29,16 +32,24 @@ const ADULTS = ["R", "NC-17", "TV-MA"];
     }
 
     .everyone {
-      background: #6cc070;
+      background: #2fc13a;
     }
 
     .parents {
-      background: #f3cf4e;
+      background: #fbb116;
+    }
+
+    .twelve {
+      background: #ff8424;
+    }
+
+    .fifteen {
+      background: #fc5c9c;
     }
 
     .adults {
       color: white;
-      background: #c93a34;
+      background: #d8171c;
     }
   `,
 })
@@ -47,10 +58,12 @@ export class AgeComponent {
 
   get kind(): string {
     const { label } = this.age;
+    const known = Object.keys(KINDS).find((kind) => KINDS[kind].includes(label));
+    if (known) return known;
     const years = parseInt(label, 10);
-    if (EVERYONE.includes(label)) return "everyone";
-    if (WITH_PARENTS.includes(label) || years < 12) return "parents";
-    return ADULTS.includes(label) || years >= 18 ? "adults" : "teens";
+    if (years >= 18) return "adults";
+    if (years >= 15) return "fifteen";
+    return years >= 12 ? "twelve" : "parents";
   }
 
   get title(): string {

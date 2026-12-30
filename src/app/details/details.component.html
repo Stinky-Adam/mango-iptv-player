@@ -20,11 +20,11 @@
       }
       <div class="line">
         @if (details?.rating; as rating) {
-          <span class="rating" [title]="details!.rating_from_imdb ? 'Rating on IMDb' : 'Rating'">
+          <span class="rating" title="Rating">
             <app-icon name="starred"></app-icon>{{ rating }}
           </span>
         }
-        @if (age) {
+        @if (details!.age; as age) {
           <app-age [age]="age"></app-age>
         }
         @if (year) {

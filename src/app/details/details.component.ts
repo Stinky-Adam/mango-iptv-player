@@ -36,7 +36,6 @@ export class DetailsComponent implements OnInit, OnDestroy {
   year?: string;
   poster?: string;
   details?: Details;
-  age?: Age;
   /** Set once the picture has loaded, so it fades in. */
   background?: string;
   logo?: string;
@@ -71,7 +70,7 @@ export class DetailsComponent implements OnInit, OnDestroy {
 
   /** The user may have said that it's another title. */
   private startAgain() {
-    this.details = this.age = this.poster = this.background = this.logo = undefined;
+    this.details = this.poster = this.background = this.logo = undefined;
     this.loading = true;
     this.describe();
   }
@@ -103,11 +102,10 @@ export class DetailsComponent implements OnInit, OnDestroy {
   }
 
   get facts(): { name: string; value: string }[] {
-    const { directors = [], country, awards } = this.details ?? {};
+    const { directors = [], country } = this.details ?? {};
     return [
       { name: directors.length > 1 ? "Directors" : "Director", value: directors.join(", ") },
       { name: "Country", value: country ?? "" },
-      { name: "Awards", value: awards ?? "" },
     ].filter((x) => x.value);
   }
 
@@ -197,24 +195,14 @@ export class DetailsComponent implements OnInit, OnDestroy {
     openLink(`https://www.youtube.com/watch?v=${this.details!.trailer}`);
   }
 
-  /** Later than the rest, which doesn't have to wait for it. */
-  private async findAge() {
-    const { age, imdb_id: imdbId } = this.details!;
-    this.age = age;
-    if (age || this.show || !imdbId) return;
-    // The page is fine without.
-    this.age = (await invoke<Age | null>("get_age", { imdbId }).catch(() => null)) ?? undefined;
-  }
-
   private async loadDetails() {
     try {
       this.details = await invoke<Details>("get_details", { channel: this.channel });
       this.year = this.details.year ?? this.year;
-      this.poster ??= this.details.poster?.replace("/poster/small/", "/poster/medium/");
+      this.poster ??= this.details.poster;
       this.preload(this.details.background, (image) => (this.background = image));
       this.preload(this.details.logo, (image) => (this.logo = image));
       this.describeEpisodes();
-      this.findAge();
     } catch (e) {
       // The rest of the page works without.
       console.error(e);

@@ -239,7 +239,6 @@ pub fn run() {
             reset_progress,
             get_resettable,
             reset_part,
-            get_age,
             get_stream_limit,
             is_show_started,
             get_unfinished,
@@ -1166,7 +1165,7 @@ async fn search_titles(query: String, media_type: u8) -> Result<Vec<details::Tit
 }
 
 #[tauri::command]
-async fn get_rating(channel: Channel) -> Result<Option<details::Rating>, String> {
+async fn get_rating(channel: Channel) -> Result<Option<String>, String> {
     details::get_rating(channel).await.map_err(map_err_frontend)
 }
 
@@ -1213,13 +1212,13 @@ fn get_unfinished(source_ids: Vec<i64>, media_type: u8) -> Result<Vec<progress::
 }
 
 #[tauri::command]
-async fn get_popular(media_type: u8) -> Result<Vec<popular::Popular>, String> {
+async fn get_popular(media_type: u8) -> Result<Vec<Channel>, String> {
     popular::get(media_type).await.map_err(map_err_frontend)
 }
 
 #[tauri::command]
-async fn get_artwork(channel: Channel, number: Option<i64>) -> Result<tmdb::Artwork, String> {
-    details::get_artwork(channel, number).await.map_err(map_err_frontend)
+async fn get_artwork(channel: Channel) -> Result<details::Artwork, String> {
+    details::get_artwork(channel).await.map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]
@@ -1263,11 +1262,6 @@ async fn get_skips(app: AppHandle, session: u32, channel: Channel, duration: f64
 #[tauri::command]
 async fn get_stream_limit(source_id: i64) -> Result<Option<u64>, String> {
     xtream::get_stream_limit(source_id).await.map_err(map_err_frontend)
-}
-
-#[tauri::command]
-async fn get_age(imdb_id: String) -> Result<Option<age::Age>, String> {
-    age::get(&imdb_id).await.map_err(map_err_frontend)
 }
 
 #[tauri::command]

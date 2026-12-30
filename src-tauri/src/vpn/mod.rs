@@ -49,7 +49,7 @@ const MAX_NAME: usize = 40;
 const MAX_LOGIN: usize = 128;
 
 /// Information about movies, series and actors, and its pictures. The owner wants the VPN for what plays and for the provider, not for these.
-const INFORMATION: [&str; 7] = ["strem.io", "metahub.space", "themoviedb.org", "image.tmdb.org", "tvmaze.com", "introdb.app", "query.wikidata.org"];
+const INFORMATION: [&str; 3] = ["themoviedb.org", "image.tmdb.org", "introdb.app"];
 
 #[derive(Default, Clone, Serialize, Deserialize)]
 struct Saved {
@@ -636,10 +636,10 @@ mod test_vpn {
 
     #[test]
     fn only_information_goes_around_it() {
-        for x in ["https://v3-cinemeta.strem.io/a", "https://image.tmdb.org/t/p/w780/a.jpg", "https://api.tvmaze.com"] {
+        for x in ["https://api.themoviedb.org/3", "https://image.tmdb.org/t/p/w780/a.jpg", "https://introdb.app"] {
             assert!(is_information(x), "{x}");
         }
-        for x in ["https://notstrem.io/a", "http://tv.test/image.tmdb.org", "http://image.tmdb.org@tv.test/a", "https://image.tmdb.org.tv.test", "a"] {
+        for x in ["https://notintrodb.app/a", "http://tv.test/image.tmdb.org", "http://image.tmdb.org@tv.test/a", "https://image.tmdb.org.tv.test", "a"] {
             assert!(!is_information(x), "{x}");
         }
     }

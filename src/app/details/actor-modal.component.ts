@@ -2,7 +2,6 @@ import { Component, OnInit } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { invoke } from "@tauri-apps/api/core";
 import { Channel } from "../models/channel";
-import { Rating } from "../models/library";
 import { MediaType } from "../models/mediaType";
 import { getInitials, smallImage, splitYear } from "../names";
 import { PosterService } from "../poster.service";
@@ -13,7 +12,7 @@ interface Found {
   title: string;
   about: string;
   image?: string;
-  rating?: Rating;
+  rating?: string;
 }
 
 /** What else in the playlists an actor is in. Closes with the one that was chosen. */

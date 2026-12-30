@@ -182,8 +182,8 @@
       <button class="btn btn-secondary" (click)="showEdited()">Show</button>
     </div>
     <label class="setting">
-      <span data-words="metadata tmdb description plot cast poster artwork pictures trailer source">Movie and series information<small>Where descriptions, casts, artwork and trailers come from. What's missing there is filled in</small></span>
-      <select [(ngModel)]="settings.metadata_source" (ngModelChange)="updateSettings(); posters.forgetArtwork()" class="form-control">
+      <span data-words="metadata tmdb description plot cast poster artwork pictures trailer source">Movie and series information<small>Whose description, artwork and trailer you see on its page. The other one fills in what's missing</small></span>
+      <select [(ngModel)]="settings.metadata_source" (ngModelChange)="updateSettings()" class="form-control">
         <option [ngValue]="null">TMDB</option>
         <option [ngValue]="'provider'">My provider</option>
       </select>

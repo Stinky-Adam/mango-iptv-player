@@ -4,7 +4,6 @@ import { ChannelActionsService } from "../channel-actions.service";
 import { CatchUpService } from "../guide/catch-up.service";
 import { formatClock, formatShortClock, GuideService } from "../guide/guide.service";
 import { Channel } from "../models/channel";
-import { Rating } from "../models/library";
 import { MediaType } from "../models/mediaType";
 import { PosterService } from "../poster.service";
 import { ProgressService } from "../progress.service";
@@ -27,7 +26,7 @@ export class ChannelTileComponent implements OnDestroy {
   ultra?: string;
   shortName = "";
   image?: string;
-  rating?: Rating;
+  rating?: string;
   formatClock = formatClock;
   private readonly starred: Subscription;
   private watcher?: IntersectionObserver;
@@ -96,7 +95,7 @@ export class ChannelTileComponent implements OnDestroy {
     else {
       const { title, year } = splitYear(channel.name);
       this.name = title;
-      if (channel.about || year) this.tags = [channel.about ?? year!];
+      if (year) this.tags = [year];
     }
     this.shortName = getShortName(this.name);
     this.watcher?.disconnect();
@@ -155,19 +154,18 @@ export class ChannelTileComponent implements OnDestroy {
   private async findArtwork(channel: Channel, otherwise?: string) {
     const artwork = await this.posters.getArtwork(channel);
     if (artwork?.about) this.update(channel, () => (this.tags = [artwork.about!]));
-    const picture = artwork?.picture ?? channel.wide;
+    const picture = artwork?.picture;
     if (!channel.own_image) {
       if (!picture) this.findPoster(channel, otherwise);
       else {
         this.update(channel, () => {
           this.image = picture;
-          this.titled = !!artwork?.picture && artwork.titled;
+          this.titled = artwork!.titled;
         });
       }
     }
     if (this.logo !== "") return;
-    const address = artwork?.logo ?? channel.logo;
-    const logo = address && (await this.posters.getLogo(address));
+    const logo = artwork?.logo && (await this.posters.getLogo(artwork.logo));
     this.update(channel, () => (this.logo = logo || undefined));
   }
 

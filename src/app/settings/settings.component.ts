@@ -19,7 +19,6 @@ import { ViewMode } from "../models/viewMode";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import { ConfirmService } from "../confirm.service";
 import { ConfirmDeleteModalComponent } from "../confirm-delete-modal/confirm-delete-modal.component";
-import { PosterService } from "../poster.service";
 import { RefreshService } from "../refresh/refresh.service";
 import { UpdateService } from "../update.service";
 import { VpnService } from "../vpn/vpn.service";
@@ -73,7 +72,6 @@ export class SettingsComponent {
     private tour: TourService,
     private player: PlayerService,
     private actions: ChannelActionsService,
-    public posters: PosterService,
   ) { }
 
   _getSortTypeText(sortType: SortType) {

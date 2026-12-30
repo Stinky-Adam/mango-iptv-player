@@ -1,10 +1,9 @@
 import { Component, Input } from "@angular/core";
-import { Rating } from "../models/library";
 
 /** In the corner of a cover. */
 @Component({
   selector: "app-rating",
-  template: `<app-icon name="starred"></app-icon>{{ rating.rating }}`,
+  template: `<app-icon name="starred"></app-icon>{{ rating }}`,
   styles: `
     :host {
       position: absolute;
@@ -28,8 +27,8 @@ import { Rating } from "../models/library";
       color: var(--accent);
     }
   `,
-  host: { "[title]": "rating.from_imdb ? 'Rating on IMDb' : 'Rating from your provider'" },
+  host: { title: "Rating on TMDB" },
 })
 export class RatingComponent {
-  @Input({ required: true }) rating!: Rating;
+  @Input({ required: true }) rating!: string;
 }

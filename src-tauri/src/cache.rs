@@ -47,7 +47,9 @@ static GUIDE: LazyLock<Result<Conns>> = LazyLock::new(|| {
 static DETAILS: LazyLock<Result<Conns>> = LazyLock::new(|| {
     open(
         "details.sqlite",
-        "CREATE TABLE IF NOT EXISTS details (name TEXT PRIMARY KEY, data TEXT, saved INTEGER);",
+        // Nothing is used for that long, and TMDB allows 6 months.
+        "CREATE TABLE IF NOT EXISTS details (name TEXT PRIMARY KEY, data TEXT, saved INTEGER);
+         DELETE FROM details WHERE saved < unixepoch() - 90 * 86400;",
     )
 });
 

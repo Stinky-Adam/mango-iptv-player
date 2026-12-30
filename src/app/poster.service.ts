@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { Channel } from "./models/channel";
-import { Artwork, Rating } from "./models/library";
+import { Artwork } from "./models/library";
 import { trimLogo } from "./trim-logo";
 
 /** Enough to fill a page quickly without asking for everything at once. */
@@ -20,17 +20,12 @@ export class PosterService {
     return this.find("get_poster", show);
   }
 
-  getRating(channel: Channel): Promise<Rating | undefined> {
+  getRating(channel: Channel): Promise<string | undefined> {
     return this.find("get_rating", channel);
   }
 
   getArtwork(channel: Channel): Promise<Artwork | undefined> {
-    return this.find("get_artwork", channel, { channel, number: channel.tmdb });
-  }
-
-  /** After another source was chosen for it. */
-  forgetArtwork() {
-    for (const key of this.found.keys()) if (key.startsWith("get_artwork ")) this.found.delete(key);
+    return this.find("get_artwork", channel);
   }
 
   /** Without the empty space around it. */
@@ -55,21 +50,21 @@ export class PosterService {
     }
   }
 
-  private find<T>(command: string, channel: Channel, question: object = { channel }): Promise<T | undefined> {
+  private find<T>(command: string, channel: Channel): Promise<T | undefined> {
     const key = `${command} ${channel.media_type} ${channel.name}`;
     let result = this.found.get(key) as Promise<T | undefined> | undefined;
     if (!result) {
-      result = this.ask<T>(command, question, key);
+      result = this.ask<T>(command, channel, key);
       this.found.set(key, result);
     }
     return result;
   }
 
-  private async ask<T>(command: string, question: object, key: string): Promise<T | undefined> {
+  private async ask<T>(command: string, channel: Channel, key: string): Promise<T | undefined> {
     if (this.busy >= AT_ONCE) await new Promise<void>((resolve) => this.waiting.push(resolve));
     this.busy++;
     try {
-      return (await invoke<T | null>(command, { ...question })) ?? undefined;
+      return (await invoke<T | null>(command, { channel })) ?? undefined;
     } catch {
       // Without internet, for example. Tried again the next time.
       this.found.delete(key);

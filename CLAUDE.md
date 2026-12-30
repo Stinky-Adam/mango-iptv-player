@@ -367,7 +367,7 @@ Notes for the Mac:
 - The numbers in a playlist's addresses can be others than the provider's own. Match the guide by
   name (`guide.rs`), and check the title of film details (`xtream.rs`).
 - The guide and film details can be downloaded again: `guide.sqlite` and `details.sqlite` in the
-  cache folder. Details come from TMDB, or the provider if that was chosen. What is left out comes from Cinemeta (based on IMDb). Only the title
+  cache folder. Details come from TMDB, or the provider if that was chosen. The other fills in what is missing. Only the title
   is sent there.
 - Angular 17: don't use `??` or `?.` in the `track` of an `@for`, as that breaks the page.
 - In Multiview both channels have sound, each with its own volume and mute (`PlayerSession`). The one
@@ -427,7 +427,7 @@ Notes for the Mac:
 - The EPG timeline is dragged by changing one style, `--view` (`timeline.component`): the programmes are placed by CSS.
 - Always show the window with Tauri's `show()`, never `ShowWindow`: the window otherwise disappears in full screen.
 - Before the switch to a login: a copy of the database in `%APPDATA%\MangoIPTV\data\backup-before-login`.
-- Covers show the same rating as the film's page (`get_rating` in `details.rs`): IMDb's, or else the provider's. It's
+- Covers show the same rating as the film's page (`get_rating` in `details.rs`): TMDB's. It's
   looked up when a cover comes into view, and kept. Names on covers never break inside a word (`whole-words.directive.ts`).
 - Recording starts with the picture on screen: mpv's `dump-cache` writes from memory and carries on. Always run it with
   "async", as it otherwise blocks the player until the recording ends. Stop cuts off what wasn't shown yet (`Recording::finish`).
@@ -495,7 +495,7 @@ Notes for the Mac:
 - The rows (`continue-row`, `popular-row`, both in `scroll-row.component`) are only at the top of all movies and all series.
   "Continue" comes from `get_unfinished` in `progress.rs`: after a finished episode it offers the next one, or opens the show when
   the provider has to be asked. The x only hides it (`continue-removed` in the page's storage) until it's watched again.
-- "Popular right now" (`popular.rs`) is Cinemeta's popular list, renewed every 6 hours and matched with the playlist by title and
+- "Popular right now" (`popular.rs`) is what TMDB calls trending this week, renewed every 6 hours and matched with the playlist by title and
   year. The owner wants recent ones only: films from this year and last, and shows that weren't over before that.
 - Home (`dashboard.component`, `atHome` in `home.component`): continue watching, favourite and recently watched channels, both popular rows. Empty rows
   stay away. The popular rows are also still on the Movies and Series pages, as the owner asked. `section` is then the one from before.
@@ -515,22 +515,22 @@ Notes for the Mac:
   It stops at once when the mouse moves, and rests while another app is used: moving it takes about a quarter of a processor core, and
   took more than a third with scrolling. So `.belt` is moved with a paused animation, 30 times a second, and it only becomes scrolling when it stops. The switch is `auto-scroll` in the page's storage, off at first. Home has
   its own, `auto-scroll-home`, on at first and shared by both rows.
-- The cards of the popular rows (`showcase` in `channel-tile.component`, `get_artwork` in `tmdb.rs`): TMDB says which pictures have no
+- The cards of the popular rows (`showcase` in `channel-tile.component`, `get_artwork` in `details.rs`): TMDB says which pictures have no
   text on them. Every row of `popular-row.component` has these cards, also on Home. A few titles have no wide picture anywhere, and show their cover, with the title in
-  it twice: the owner is fine with that. Don't ask the provider for a whole row at once: it answers "429 Too Many Requests". Cinemeta's sizes of one picture can be different pictures.
+  it twice: the owner is fine with that. Don't ask the provider for a whole row at once: it answers "429 Too Many Requests".
 - TMDB (`tmdb.rs`): the owner's own key is in `src-tauri/tmdb-key.txt`, which git leaves out, and `build.rs` puts it in the program, so it works for everyone
   without doing anything. Never print, log or commit it, also not in an address. An empty or missing file only means no TMDB. Its terms: free if nothing is sold, its logo
   and notice in the app (bottom of the settings), and nothing kept for over 6 months. The setting is `metadata_source`: null is TMDB, or "provider".
-- The owner wants TMDB to replace the other databases once it proved reliable, with the provider as the backup (30 December 2026). Not done yet. IntroDB
-  can't go with them, as TMDB doesn't know where intros start. IMDb's ratings would become TMDB's.
+- TMDB replaced Cinemeta, TVmaze and Wikidata on 30 December 2026, with the provider as the backup, as the owner asked. Don't bring those back. IntroDB stays, as TMDB
+  doesn't know where intros start. `find` in `details.rs` says which title it is, from one small search that also gives a cover its poster and rating. The rest is in
+  `get_from_tmdb`. All 180 titles that were tried were found. To see what happens without TMDB: start a development build with `HTTPS_PROXY=http://127.0.0.1:9`.
 - Rotten Tomatoes scores: the owner only wants them if free, without a key or limit. Looked for in December 2026: there is no such source.
-- Films without a working cover get one from Cinemeta too (`findPoster` in `channel-tile.component`).
+- Films without a working cover get TMDB's (`findPoster` in `channel-tile.component`).
 - Skip intro and the start of the credits (`skips.rs`): chapters in the file, or else IntroDB (introdb.app), which only gets the
   IMDb number, season and episode. Many shows aren't in it. Without a time for the credits, "Next episode" comes near the end.
-- Cast (`cast.rs`): photos from TVmaze, by IMDb number or name. What else an actor is in comes from TVmaze and Cinemeta (at most
-  20 films) and is matched with the playlist by title and year. Wikidata refuses the app without contact details.
-- Searching in Movies or Series also finds actors (`search` in `cast.rs`, `actor-results.component`): people from TVmaze whose name has
-  every word that was typed, and only those with something in the playlist. Cinemeta gives at most 20 films of an actor, also with `skip`.
+- Cast (`cast.rs`): what an actor is in is matched with the playlist by title and year. Left out is where they are themselves, like talk shows, and shows they were in once.
+- Searching in Movies or Series also finds actors (`search` in `cast.rs`, `actor-results.component`): people whose name has every word that was typed, and only
+  those with something in the playlist.
 - A download finds its film or show by name (`find_title` in `saved.rs`), as a refresh changes the ids. Going back returns to the Downloads
   page (`savedBefore` in `home.component`).
 - Watch what comes into view outside Angular (`runOutsideAngular`), and then only draw that tile again (`update` in `channel-tile.component`).
@@ -631,11 +631,11 @@ Notes for the Mac:
   copy of a channel. In Rust a `Channel` always keeps the playlist's name: only the page gets the other one, when it's sent (`Serialize` in `types.rs`),
   with the playlist's as `real_name`. So use `real_name ?? name` in the page for anything that has to be recognised later.
 - Logos to choose from: iptv-org's list (public domain) and the playlist's own (`logos.rs`). Those on Imgur are left out: it refuses the United Kingdom
-  and then sends a purple picture. tv-logo/tv-logos has more, but wants apps to ask first. Titles go by IMDb's number (Cinemeta).
+  and then sends a purple picture. tv-logo/tv-logos has more, but wants apps to ask first. Titles go by IMDb's number.
 - `groups.hidden` is 0 (shown), 1 (hidden for every kind) or a sum of `2 << media_type`. Lists leave out hidden categories with `in_shown_group` in `sql.rs`.
 - Buttons and switches use `--button` (orange), other accents `--accent` (mango).
-- Age ratings (`age.rs`) come from Wikidata: British, or else American. From a VPN it refuses programs that don't say how to reach their maker (403),
-  hence the GitHub page in `DESCRIPTION`. Only there: TVmaze and the others don't get it. The BBFC's own symbols may not be used without its permission.
+- Age ratings (`age.rs`) are the British ones, or else the American ones, from TMDB, also of shows. The owner asked for the real symbols, but those of the BBFC may not be
+  used without its permission. So the badges are our own, in the same colours.
 - Opening a channel: development builds print `[embedded timing]` lines, and `MANGOIPTV_MPV="name=value;..."` tries options of mpv without building.
 - The installer: `scripts/build-installer.ps1` (5 minutes the first time), with `tauri.installer.conf.json` on top of `tauri.conf.json`. It comes out in
   `src-tauri/target/installer/release/bundle/nsis`. What goes in it is in `src-tauri/lib/deps` and `lib/runtime` (not in git, see the README). Write new

@@ -220,15 +220,11 @@ On a Mac these work too, and most others are in the menus at the top of the scre
 Your playlist and login stay on your computer and are only used to connect to your own provider. These
 features use another service:
 
-- Details that your provider leaves out of movies and series are looked up by title on Cinemeta, a free
-  database based on IMDb.
-- The photos of actors, and what else they are in, are looked up by name or IMDb number on TVmaze and
-  Cinemeta.
-- The age ratings of movies come from Wikidata, which gets the movie's IMDb number and, as it asks of every app, the
-  address of this page.
+- Information about movies, series and actors, with artwork, ratings and age ratings, comes from TMDB. It only gets a title, a name or a number. What it
+  doesn't know comes from your provider, and you can turn that around in the settings.
 - The channel logos to choose from come from iptv-org's list. The app fetches the whole list, so what you search for isn't sent.
   A logo itself comes from wherever that list says it is.
-- The list of what is popular right now comes from Cinemeta. Nothing is sent for that: the app itself looks
+- The list of what is popular right now comes from TMDB. Nothing is sent for that: the app itself looks
   for those movies and series in your playlist.
 - Football fixtures, scores and club badges come from ESPN. It isn't told anything about you or your playlist, but like
   any website it can see your internet address: ESPN refuses VPNs, so the fixtures don't go through yours. Turn off "Football Centre"
@@ -236,9 +232,8 @@ features use another service:
 - Once a day, the app asks GitHub whether there is a new version. It never installs one by itself.
 - When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that
   off in the settings.
-- The wide pictures and title logos of popular movies and series come from TMDB, which gets the number of each.
-- Cinemeta, TMDB, TVmaze, IntroDB and Wikidata only have information, so the app asks them without the VPN. Like any website, they can see
-  your internet address. Everything of your provider goes through the VPN when it's on.
+- TMDB and IntroDB only have information, so the app asks them without the VPN. Like any website, they can see your internet address. Everything of
+  your provider goes through the VPN when it's on.
 - The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
 - Re-streaming to other people (only on Windows) looks up your public internet address with ipify.
 
@@ -246,10 +241,8 @@ Voice search is done by Windows or your Mac, on your own computer. What you say 
 
 ## Building it
 
-The artwork of the popular rows needs a free key of [TMDB](https://www.themoviedb.org/settings/api), in the file `src-tauri/tmdb-key.txt`. Without it, the app
-uses Cinemeta's.
-
-Mango IPTV Player is built and tested on 64-bit Windows, and on Macs with an Apple chip.
+Information about movies and series needs a free key of [TMDB](https://www.themoviedb.org/settings/api), in the file `src-tauri/tmdb-key.txt`. Without it, the
+app only shows what your provider knows.
 
 ### On Windows
 
@@ -317,13 +310,11 @@ of Homebrew.
   [consider donating to Fred TV](https://github.com/Fredolx/open-tv/discussions/69).
 - [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp),
   which do the playing, recording and downloading
-- [TMDB](https://www.themoviedb.org), for artwork and title logos. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or
+- [TMDB](https://www.themoviedb.org), for all information about movies, series and actors. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or
   otherwise approved by TMDB
 - [IntroDB](https://introdb.app), for when intros and credits start
-- [TVmaze](https://www.tvmaze.com), for the photos of actors and who they play
-  ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/))
 - [iptv-org](https://github.com/iptv-org/database), for its list of channel logos. The logos belong to their channels
-- [Wikidata](https://www.wikidata.org), for the age ratings of movies. The badges are our own: Mango IPTV Player isn't connected to the BBFC
+- The age badges are our own: Mango IPTV Player isn't connected to the BBFC
 - ESPN, for the football. Mango IPTV Player isn't connected to ESPN, or to any league or club
 - [libmpv-wrapper](https://github.com/nini22P/libmpv-wrapper) and tauri-plugin-libmpv
 - [Tauri](https://tauri.app) and [Angular](https://angular.dev)

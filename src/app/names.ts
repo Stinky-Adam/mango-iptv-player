@@ -89,7 +89,7 @@ export function getInitials(title: string): string {
 
 /** The largest version is far bigger than needed in a list. */
 export function smallImage(url?: string): string | undefined {
-  return url?.replace(/(image\.tmdb\.org\/t\/p\/)(w600_and_h900_bestv2|original|w500|w780)\//, "$1w342/");
+  return url?.replace(/(image\.tmdb\.org\/t\/p\/)(w600_and_h900_bestv2|original|w500|w780|w1280)\//, "$1w342/");
 }
 
 export function largeImage(url?: string): string | undefined {

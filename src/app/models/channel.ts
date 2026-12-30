@@ -18,11 +18,6 @@ export class Channel {
   real_name?: string;
   /** Whether the picture is the one that the user chose. */
   own_image?: boolean;
-  /** Only of what is popular: wide artwork, the title as a picture, and its year and main genre. */
-  wide?: string;
-  logo?: string;
-  tmdb?: number;
-  about?: string;
   /** Set for episodes. */
   series_id?: number;
   episode_num?: number;

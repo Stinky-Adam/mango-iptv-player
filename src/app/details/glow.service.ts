@@ -57,7 +57,7 @@ export class GlowService {
   }
 
   private async find(url: string): Promise<string> {
-    const small = smallImage(url)!.replace(/(metahub\.space\/background\/)\w+\//, "$1small/");
+    const small = smallImage(url)!;
     // Pages may show pictures of other websites but not look at their colours, so the app gets it.
     const data = await invoke<ArrayBuffer>("get_picture", { url: small });
     const picture = await createImageBitmap(new Blob([data]), {
