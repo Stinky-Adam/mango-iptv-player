@@ -11,9 +11,7 @@ pub const USE_STREAM_CACHING: &str = "useStreamingCaching";
 pub const START_CLOSE_TO_LIVE: &str = "startCloseToLive";
 pub const RECORDING_PATH: &str = "recordingPath";
 pub const DEFAULT_VIEW: &str = "defaultView";
-pub const VOLUME: &str = "volume";
 pub const REFRESH_ON_START: &str = "refreshOnStart";
-pub const RESTREAM_PORT: &str = "restreamPort";
 pub const ENABLE_TRAY_ICON: &str = "enableTrayIcon";
 pub const ZOOM: &str = "zoom";
 pub const DEFAULT_SORT: &str = "defaultSort";
@@ -38,6 +36,7 @@ const HOME_ORDER: &str = "homeOrder";
 const SPORTS_HIDDEN: &str = "sportsHidden";
 const SPORTS_TEAMS: &str = "sportsTeams";
 const FIRST_NAME: &str = "firstName";
+const METADATA_SOURCE: &str = "metadataSource";
 
 pub fn get_settings() -> Result<Settings> {
     let map = sql::get_settings()?;
@@ -46,9 +45,7 @@ pub fn get_settings() -> Result<Settings> {
         recording_path: map.get(RECORDING_PATH).map(|s| s.to_string()),
         use_stream_caching: map.get(USE_STREAM_CACHING).and_then(|s| s.parse().ok()),
         default_view: map.get(DEFAULT_VIEW).and_then(|s| s.parse().ok()),
-        volume: map.get(VOLUME).and_then(|s| s.parse().ok()),
         refresh_on_start: map.get(REFRESH_ON_START).and_then(|s| s.parse().ok()),
-        restream_port: map.get(RESTREAM_PORT).and_then(|s| s.parse().ok()),
         enable_tray_icon: if OS == "linux" {
             Some(false)
         } else {
@@ -78,6 +75,7 @@ pub fn get_settings() -> Result<Settings> {
         sports_hidden: map.get(SPORTS_HIDDEN).cloned(),
         sports_teams: map.get(SPORTS_TEAMS).cloned(),
         first_name: map.get(FIRST_NAME).cloned(),
+        metadata_source: map.get(METADATA_SOURCE).cloned(),
     };
     Ok(settings)
 }
@@ -99,17 +97,11 @@ pub fn update_settings(settings: Settings) -> Result<()> {
     if let Some(default_view) = settings.default_view {
         map.insert(DEFAULT_VIEW.to_string(), Some(default_view.to_string()));
     }
-    if let Some(volume) = settings.volume {
-        map.insert(VOLUME.to_string(), Some(volume.to_string()));
-    }
     if let Some(refresh_on_start) = settings.refresh_on_start {
         map.insert(
             REFRESH_ON_START.to_string(),
             Some(refresh_on_start.to_string()),
         );
-    }
-    if let Some(port) = settings.restream_port {
-        map.insert(RESTREAM_PORT.to_string(), Some(port.to_string()));
     }
     if let Some(enable_tray) = settings.enable_tray_icon {
         map.insert(ENABLE_TRAY_ICON.to_string(), Some(enable_tray.to_string()));
@@ -152,6 +144,7 @@ pub fn update_settings(settings: Settings) -> Result<()> {
     set(SPORTS_HIDDEN, settings.sports_hidden);
     set(SPORTS_TEAMS, settings.sports_teams);
     set(FIRST_NAME, settings.first_name);
+    set(METADATA_SOURCE, settings.metadata_source);
     sql::update_settings(map)?;
     Ok(())
 }

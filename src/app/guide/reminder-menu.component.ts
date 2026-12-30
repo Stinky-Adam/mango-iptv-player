@@ -28,6 +28,25 @@ import { ReminderQuestion, ReminderService } from "./reminder.service";
               </span>
             </button>
           }
+          @if (reminders.getMost(asked.programme); as most) {
+            <!-- The menu otherwise closes with a click, and takes the keys -->
+            <form ngNoForm (click)="$event.stopPropagation()" (keydown)="onKey($event)" (submit)="setOwn($event, own, asked)">
+              <input
+                #own
+                type="number"
+                class="form-control"
+                required
+                min="1"
+                step="1"
+                placeholder="10"
+                aria-label="Your own number of minutes"
+                [max]="most"
+                [value]="reminders.getOwn(asked.channel, asked.programme) ?? ''"
+              />
+              minutes before
+              <button type="submit" class="btn btn-primary" title="Set this reminder">Set</button>
+            </form>
+          }
           @if (reminders.has(asked.channel, asked.programme)) {
             <mat-divider></mat-divider>
             <button mat-menu-item (click)="reminders.remove(asked.channel, asked.programme)">Remove reminder</button>
@@ -53,6 +72,26 @@ import { ReminderQuestion, ReminderService } from "./reminder.service";
     .choice app-icon {
       color: var(--accent);
     }
+
+    form {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+
+    input {
+      width: 4.4rem;
+      padding: 0.25rem 0.45rem;
+      font-size: inherit;
+    }
+
+    form .btn {
+      padding: 0.25rem 0.7rem;
+      font-size: inherit;
+    }
   `,
 })
 export class ReminderMenuComponent implements OnDestroy {
@@ -69,6 +108,17 @@ export class ReminderMenuComponent implements OnDestroy {
       // The menu opens at a spot that has to move there first.
       setTimeout(() => actions.openMenu(this.trigger));
     });
+  }
+
+  onKey(event: KeyboardEvent) {
+    if (event.key !== "Escape") event.stopPropagation();
+  }
+
+  /** The browser only submits it with a number that is possible, and otherwise says why not. */
+  setOwn(event: Event, own: HTMLInputElement, { channel, programme }: ReminderQuestion) {
+    event.preventDefault();
+    this.trigger.closeMenu();
+    this.reminders.set(channel, programme, own.valueAsNumber);
   }
 
   ngOnDestroy() {

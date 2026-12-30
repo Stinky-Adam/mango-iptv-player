@@ -21,7 +21,16 @@
   ></div>
   @if (!ready || reconnecting) {
     <div class="message" [class.with-button]="offersVersion">
-      <span><i></i>{{ ready ? "Connection lost. Reconnecting" : "Opening " + name.title }}</span>
+      <span>
+        <i></i>
+        @if (ready) {
+          Connection lost. Reconnecting
+        } @else if (opening) {
+          <span class="opening">Loading {{ opening.show }}<small>{{ opening.title }}</small></span>
+        } @else {
+          Loading {{ name.title }}
+        }
+      </span>
       @if (offersVersion) {
         <button (click)="player.tryAnother(session)">Try another version</button>
       }
@@ -71,7 +80,9 @@
   }
 
   <div class="bar top">
-    <button class="control words" (click)="stop()" [disabled]="stopping"><app-icon name="back"></app-icon>Close</button>
+    <button class="control words" title="Close" aria-label="Close" (click)="stop()" [disabled]="stopping">
+      <app-icon [name]="player.mini ? 'close' : 'back'"></app-icon>{{ player.mini ? "" : "Close" }}
+    </button>
     @if (logo) {
       <img class="logo" [src]="logo | picture" alt="" draggable="false" (error)="logo = undefined" />
     }
@@ -114,18 +125,20 @@
       @if (session.trim && !player.mini) {
         <app-trim-bar [session]="session" [position]="position" [duration]="duration" [paused]="paused" (cancel)="stop()"></app-trim-bar>
       } @else if (!player.mini && !live && seekable && duration > 0) {
-        <input
-          class="timeline"
-          type="range"
-          min="0"
-          step="1"
-          aria-label="Position"
-          [max]="duration"
-          [value]="position"
-          [style.--filled]="(position / duration) * 100 + '%'"
-          (input)="onTimelineInput($event)"
-          (change)="onTimelineChange()"
-        />
+        <app-timeline-preview [session]="session" [duration]="duration">
+          <input
+            class="timeline"
+            type="range"
+            min="0"
+            step="1"
+            aria-label="Position"
+            [max]="duration"
+            [value]="position"
+            [style.--filled]="(position / duration) * 100 + '%'"
+            (input)="onTimelineInput($event)"
+            (change)="onTimelineChange()"
+          />
+        </app-timeline-preview>
       }
 
       <button class="control" (click)="togglePause()" [attr.aria-label]="paused ? 'Play' : 'Pause'" [title]="paused ? 'Play' : 'Pause'">
@@ -169,6 +182,7 @@
         [style.--filled]="(muted ? 0 : (volume ?? 100)) + '%'"
         (input)="onVolumeSlider($event)"
       />
+      <span class="percent" aria-hidden="true">{{ muted ? 0 : (volume ?? 100) }}%</span>
 
       @if (live && canCatchUp) {
         <button class="control words behind" (click)="backToLive()" title="Skip ahead as close to live as this channel can play smoothly">Go live</button>

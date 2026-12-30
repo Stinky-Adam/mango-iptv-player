@@ -1,7 +1,7 @@
 const fs=require("fs"),path=require("path"),{spawn}=require("child_process");const K=require("./catalog.cjs");const only=process.argv[2];
 const edge=["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe","C:/Program Files/Microsoft/Edge/Application/msedge.exe"].find(fs.existsSync);
 const jobs=[];const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-");
-[...K.movies.map(x=>["m",x]),...K.series.map(x=>["s",x])].forEach(([k,x],i)=>{const o={scene:x.scene,pal:x.pal,seed:i*7+11};jobs.push([`${k}-${slug(x.name)}.jpg`,"draw",{...o,w:500,h:750,title:x.title,font:x.font,top:x.top,sub:x.sub}]);jobs.push([`${k}-${slug(x.name)}-wide.jpg`,"draw",{...o,w:1600,h:900}])});
+[...K.movies.map(x=>["m",x]),...K.series.map(x=>["s",x])].forEach(([k,x],i)=>{const o={scene:x.scene,pal:x.pal,seed:i*7+11};jobs.push([`${k}-${slug(x.name)}.jpg`,"draw",{...o,w:500,h:750,title:x.title,font:x.font,top:x.top,sub:x.sub}]);jobs.push([`${k}-${slug(x.name)}-wide.jpg`,"draw",{...o,w:1600,h:900}]);jobs.push([`t-${slug(x.name)}.png`,"mark",{title:x.title,font:x.font}])});
 const sc=["boat","lighthouse","rain","city","bridge","sea","house","forest"];const ps=["night","steel","ice","dusk","blood","moss","night","void"];for(let i=0;i<8;i++)jobs.push([`e-${i+1}.jpg`,"draw",{scene:sc[i],pal:K.palettes[ps[i]],seed:400+i*13,w:480,h:270}]);
 jobs.push(["live-wild.jpg","draw",{scene:"mountains",pal:["#20345c","#c96a5a","#ffc98f","#fff0c9","#1b1a2c"],seed:91,w:2304,h:1296}],["live-one.jpg","draw",{scene:"boat",pal:K.palettes.night,seed:33,w:2304,h:1296}]);
 K.faces.forEach((x,i)=>jobs.push([`p-${i+1}.jpg`,"face",x]));for(const x of K.channels)jobs.push([`c-${slug(x.name)}.png`,"logo",x.logo]);

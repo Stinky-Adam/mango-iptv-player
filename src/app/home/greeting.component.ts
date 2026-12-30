@@ -1,14 +1,18 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { debounceTime, Subscription } from "rxjs";
+import { ChannelActionsService } from "../channel-actions.service";
+import { ErrorService } from "../error.service";
 import { formatClock, formatDay } from "../guide/guide.service";
 import { ScheduleService } from "../guide/schedule.service";
 import { IconName } from "../icon/icon.component";
 import { MemoryService } from "../memory.service";
+import { Channel } from "../models/channel";
 import { EPGNotify } from "../models/epgNotify";
+import { Login } from "../models/source";
 import { RefreshService } from "../refresh/refresh.service";
 import { SavedService } from "../saved/saved.service";
-import { formatAge, getQuestions } from "./greeting";
+import { CARRY_ON, formatAge, getQuestions } from "./greeting";
 
 /** Matches `News` in src-tauri/src/home.rs */
 interface News {
@@ -32,7 +36,8 @@ interface Fact {
 /** Something that wasn't finished. */
 export interface Suggestion {
   title: string;
-  play: () => void;
+  /** Opens its page. */
+  open: () => void;
 }
 
 /** Apart from how old the playlist is, which is always there. */
@@ -46,8 +51,8 @@ const ENDS_SOON = 14 * DAY;
 const OLD_PLAYLIST = 7 * DAY;
 const RELOAD_AFTER_MS = 400;
 
-/** Another question with every visit to the home page. */
-let visits = Math.floor(Math.random() * 100);
+/** Counts the visits to the home page, also after a restart, so every one has another line. */
+const VISITS_KEY = "greeting-visits";
 /** By playlist. The provider is only asked once each time the app opens. */
 const expiries = new Map<number, number | null>();
 
@@ -61,7 +66,8 @@ export class GreetingComponent implements OnInit, OnDestroy {
   @Input() suggestion?: Suggestion;
   @Output() askName = new EventEmitter<void>();
   private news?: News;
-  private readonly visit = visits++;
+  private readonly questions = getQuestions();
+  private readonly visit = Number(localStorage.getItem(VISITS_KEY)) || 0;
   private subscription?: Subscription;
 
   constructor(
@@ -69,9 +75,12 @@ export class GreetingComponent implements OnInit, OnDestroy {
     private schedule: ScheduleService,
     private saved: SavedService,
     private refresher: RefreshService,
+    private actions: ChannelActionsService,
+    private error: ErrorService,
   ) {}
 
   ngOnInit() {
+    localStorage.setItem(VISITS_KEY, String(this.visit + 1));
     this.load();
     this.subscription = this.memory.Refresh.pipe(debounceTime(RELOAD_AFTER_MS)).subscribe(() => this.load());
   }
@@ -85,11 +94,12 @@ export class GreetingComponent implements OnInit, OnDestroy {
     return !!this.suggestion && this.visit % 2 === 0;
   }
 
+  get carryOn(): [string, string] {
+    return CARRY_ON[(this.visit / 2) % CARRY_ON.length];
+  }
+
   get question(): string {
-    const questions = getQuestions();
-    // Otherwise only every other question would ever come up.
-    const turn = this.suggestion ? Math.floor(this.visit / 2) : this.visit;
-    return questions[turn % questions.length];
+    return this.questions[this.visit % this.questions.length];
   }
 
   /** The most important first. */
@@ -117,8 +127,8 @@ export class GreetingComponent implements OnInit, OnDestroy {
     for (const id of this.memory.XtreamSourceIds) {
       if (expiries.has(id)) continue;
       expiries.set(id, null);
-      invoke<number | null>("get_expiry", { sourceId: id })
-        .then((expires) => expiries.set(id, expires))
+      invoke<Login>("get_subscription", { sourceId: id })
+        .then(({ expires }) => expiries.set(id, expires))
         // Such as when the VPN isn't connected yet. The next visit tries again.
         .catch(() => expiries.delete(id));
     }
@@ -183,7 +193,15 @@ export class GreetingComponent implements OnInit, OnDestroy {
     const count = today || this.news?.added_this_week;
     if (!count) return undefined;
     const text = `${count.toLocaleString("en-GB")} new ${count === 1 ? "movie" : "movies"} ${today ? "since yesterday" : "this week"}`;
-    return { id: "added", icon: "film", text };
+    return { id: "added", icon: "film", text, hint: "See what's new", go: () => this.showAdded(today ? 1 : 7) };
+  }
+
+  private async showAdded(days: number) {
+    try {
+      await this.actions.showNew(await invoke<Channel[]>("get_added_movies", { days }));
+    } catch (e) {
+      this.error.handleError(e);
+    }
   }
 
   private getAgeFact(now: number): Fact[] {

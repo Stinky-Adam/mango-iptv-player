@@ -42,7 +42,7 @@
     </div>
     @if (!custom) {
       <div class="facts wide">
-        @if (expiry) {
+        @if (login?.expires; as expiry) {
           <div [class.bad]="daysLeft < 14">
             <small>Subscription</small>
             <b>{{ timeLeft }}</b>
@@ -54,11 +54,13 @@
           <b>{{ refreshed }}</b>
           <small>{{ source?.last_updated ? (source!.last_updated! * 1000 | date: "d MMMM, HH:mm") : "Refresh to get the newest" }}</small>
         </div>
-        <div>
-          <small>Videos at the same time</small>
-          <b>{{ source?.max_streams || 1 }}</b>
-          <small>Multiview can use more, if your provider allows it</small>
-        </div>
+        @if (login?.streams; as streams) {
+          <div>
+            <small>Max connections</small>
+            <b>{{ streams }}</b>
+            <small>What your provider allows at the same time</small>
+          </div>
+        }
         @if (guide?.total) {
           <div>
             <small>Channels with a TV guide</small>
@@ -113,10 +115,6 @@
           <input class="form-control" name="password" autocomplete="off" [(ngModel)]="editableSource.password" />
         </label>
       }
-      <label>
-        <span>Videos at the same time<small>How many your provider allows</small></span>
-        <input class="form-control" type="number" min="1" name="streams" placeholder="1" [(ngModel)]="editableSource.max_streams" />
-      </label>
       @if (source?.source_type !== sourceTypeEnum.M3U) {
         <label>
           <span>User agent<small>The app name your provider sees. Leave empty unless they gave you one</small></span>

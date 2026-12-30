@@ -1,19 +1,28 @@
-<div class="modal-header">
-  <div class="photo">
-    <span>{{ getInitials(actor.name) }}</span>
-    @if (actor.photo) {
-      <img [src]="actor.photo | picture" alt="" draggable="false" />
-    }
-  </div>
-  <div class="who">
-    <h4 class="modal-title">{{ actor.name }}</h4>
-    @if (state === "done" && found.length > 0) {
-      <small>{{ found.length }} {{ channel ? "more " : "" }}in your playlist</small>
-    }
-  </div>
-  <button class="round" title="Close (Esc)" (click)="activeModal.dismiss()"><app-icon name="close"></app-icon></button>
-</div>
 <div class="modal-body">
+  <button class="round close" title="Close (Esc)" (click)="activeModal.dismiss()"><app-icon name="close"></app-icon></button>
+  <div class="person">
+    <div class="photo">
+      <span>{{ getInitials(actor.name) }}</span>
+      @if (person?.photo ?? actor.photo; as photo) {
+        <img [src]="photo | picture" alt="" draggable="false" (error)="actor.photo = null; person && (person.photo = null)" />
+      }
+    </div>
+    <div class="who">
+      <h4 class="modal-title">{{ actor.name }}</h4>
+      @if (life) {
+        <small>{{ life }}</small>
+      }
+      @if (count) {
+        <small class="count">{{ channel ? "Also in" : "In" }} {{ count }} from your playlist</small>
+      }
+      @if (person?.description; as description) {
+        <p [class.short]="!all">{{ description }}</p>
+        @if (description.length > 420) {
+          <button class="more" (click)="all = !all">{{ all ? "Show less" : "Read more" }}</button>
+        }
+      }
+    </div>
+  </div>
   @switch (state) {
     @case ("looking") {
       <app-loading></app-loading>
@@ -22,26 +31,28 @@
       <p>This couldn't be looked up right now. Try again in a moment.</p>
     }
     @default {
-      <div class="found">
-        @for (item of found; track item.channel.id) {
-          <button [title]="item.channel.name" (appSeen)="complete(item)" (click)="activeModal.close(item.channel)">
-            <div class="poster">
-              @if (item.image) {
-                <img [src]="item.image | picture" alt="" loading="lazy" draggable="false" (error)="item.image = undefined" />
-              } @else {
-                <span>{{ item.title }}</span>
-              }
-              @if (item.rating; as rating) {
-                <app-rating [rating]="rating"></app-rating>
-              }
-            </div>
-            <strong>{{ item.title }}</strong>
-            <small>{{ item.about }}</small>
-          </button>
-        } @empty {
-          <p>{{ channel ? "Nothing else" : "Nothing" }} with {{ actor.name }} was found in your playlist.</p>
-        }
-      </div>
+      @for (row of rows; track row.name) {
+        <app-scroll-row [name]="row.name">
+          @for (item of row.items; track item.channel.id) {
+            <button class="item" [title]="item.channel.name" (appSeen)="complete(item)" (click)="activeModal.close(item.channel)">
+              <div class="poster">
+                @if (item.image) {
+                  <img [src]="item.image | picture" alt="" loading="lazy" draggable="false" (error)="item.image = undefined" />
+                } @else {
+                  <span>{{ item.title }}</span>
+                }
+                @if (item.rating; as rating) {
+                  <app-rating [rating]="rating"></app-rating>
+                }
+              </div>
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.year }}</small>
+            </button>
+          }
+        </app-scroll-row>
+      } @empty {
+        <p>{{ channel ? "Nothing else" : "Nothing" }} with {{ actor.name }} was found in your playlist.</p>
+      }
     }
   }
 </div>

@@ -6,6 +6,7 @@ $needed = 'libmpv-2.dll', 'libmpv-wrapper.dll', 'deps\mpv.exe', 'deps\ffmpeg.exe
   'runtime\vulkan-1.dll', 'runtime\vcruntime140.dll'
 $missing = $needed | Where-Object { -not (Test-Path "$project\src-tauri\lib\$_") }
 if ($missing) { throw "Missing in src-tauri\lib: $($missing -join ', '). See the README." }
+if (-not (Test-Path "$project\src-tauri\tmdb-key.txt")) { Write-Warning 'There is no src-tauri\tmdb-key.txt, so no artwork from TMDB. See the README.' }
 
 # Rust puts the place of its files in the program, which has the name of the Windows account in it.
 $separator = [char]0x1f

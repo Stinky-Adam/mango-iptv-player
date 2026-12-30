@@ -92,12 +92,15 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   reconnecting = false;
   position = 0;
   duration = 0;
+  /** Of an episode: what it says until there is a picture. */
+  opening?: { show: string; title: string };
   seekable = false;
   episode = 0;
   episodes = 1;
   /** What was opened. Its next episodes follow by themselves. */
   private opened!: Channel;
   private nextOnes?: Promise<Channel[]>;
+  private started = false;
   /** Where the intro and the credits of this episode are. */
   private skips?: Skips;
   /** What `skips` belongs to. */
@@ -208,7 +211,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   ngDoCheck() {
     if (!this.player.pip) return;
     const { ready, reconnecting, buffering, casting } = this;
-    const message = !ready ? "Opening" : reconnecting ? "Reconnecting" : buffering && !casting ? "Buffering" : undefined;
+    const message = !ready ? "Loading" : reconnecting ? "Reconnecting" : buffering && !casting ? "Buffering" : undefined;
     this.player.tellPip(this.session, {
       title: this.name.title,
       ready,
@@ -504,7 +507,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   private update(state: PlayerState) {
     if (state.ready && !this.ready) {
       this.player.becomeReady(this.session);
-      this.actions.markWatched(this.session.channel);
+      if (state.live) this.actions.markWatched(this.session.channel);
       this.showControls();
       if (state.resumed > 0 && state.episode === 0) {
         this.resumedAt = state.resumed;
@@ -523,6 +526,8 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
       this.skips = this.resumedAt = undefined;
       this.followEpisode(state.episode);
     }
+    if (state.started && !this.started) this.actions.markWatched(this.session.channel);
+    this.started = state.started;
     this.episodes = state.episodes;
     this.duration = state.duration;
     this.seekable = state.seekable;
@@ -542,6 +547,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   /** Of an episode, such as "Friends - S1 E2 - The One with the Sonogram at the End". */
   private async showName(channel: Channel) {
     this.name = describeChannel(channel.name);
+    this.opening = undefined;
     if (channel.catchUp) this.name = { title: channel.catchUp.title, idle: false, tags: [] };
     if (!channel.series_id) return;
     const title = getEpisodeTitle(channel.name);
@@ -550,6 +556,10 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     const known = await invoke<EpisodeOf | null>("get_episode_of", { channel }).catch(() => null);
     if (this.session.channel !== channel) return;
     const code = known && (known.episode === null ? `S${known.season}` : `S${known.season} E${known.episode}`);
+    if (known) {
+      const place = known.episode === null ? `Season ${known.season}` : `Season ${known.season} - Episode ${known.episode}`;
+      this.opening = { show: `${splitYear(known.show).title} (${place})`, title };
+    }
     const parts = known ? [splitYear(known.show).title, code, title] : [title || channel.name];
     this.name = { ...this.name, title: parts.filter((x) => x).join(" - ") };
   }
@@ -562,7 +572,6 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
       if (!channel || place !== this.episode) return;
       this.session.channel = channel;
       this.showName(channel);
-      this.actions.markWatched(channel);
     } catch (e) {
       console.error(e);
     }
@@ -574,6 +583,8 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.hideTimer = setTimeout(() => {
         if (!this.ready || this.paused || this.openMenu || this.session.trim) return;
+        // Not while choosing a moment. It starts again with the next move.
+        if (this.el.nativeElement.querySelector(".timeline:hover")) return;
         this.zone.run(() => (this.controlsVisible = false));
       }, HIDE_CONTROLS_AFTER_MS);
     });

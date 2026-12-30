@@ -1,7 +1,8 @@
 import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { Channel } from "./models/channel";
-import { Rating } from "./models/library";
+import { Artwork } from "./models/library";
+import { trimLogo } from "./trim-logo";
 
 /** Enough to fill a page quickly without asking for everything at once. */
 const AT_ONCE = 6;
@@ -10,6 +11,7 @@ const AT_ONCE = 6;
 @Injectable({ providedIn: "root" })
 export class PosterService {
   private found = new Map<string, Promise<unknown>>();
+  private logos = new Map<string, Promise<string | undefined>>();
   private waiting: (() => void)[] = [];
   private busy = 0;
 
@@ -18,8 +20,26 @@ export class PosterService {
     return this.find("get_poster", show);
   }
 
-  getRating(channel: Channel): Promise<Rating | undefined> {
+  getRating(channel: Channel): Promise<string | undefined> {
     return this.find("get_rating", channel);
+  }
+
+  getArtwork(channel: Channel): Promise<Artwork | undefined> {
+    return this.find("get_artwork", channel);
+  }
+
+  /** Without the empty space around it. */
+  getLogo(url: string): Promise<string | undefined> {
+    let logo = this.logos.get(url);
+    if (!logo) {
+      logo = trimLogo(url).catch(() => {
+        // Tried again the next time.
+        this.logos.delete(url);
+        return undefined;
+      });
+      this.logos.set(url, logo);
+    }
+    return logo;
   }
 
   /** After the user chose another title for it. */

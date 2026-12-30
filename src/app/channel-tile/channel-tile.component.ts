@@ -4,7 +4,6 @@ import { ChannelActionsService } from "../channel-actions.service";
 import { CatchUpService } from "../guide/catch-up.service";
 import { formatClock, formatShortClock, GuideService } from "../guide/guide.service";
 import { Channel } from "../models/channel";
-import { Rating } from "../models/library";
 import { MediaType } from "../models/mediaType";
 import { PosterService } from "../poster.service";
 import { ProgressService } from "../progress.service";
@@ -27,13 +26,21 @@ export class ChannelTileComponent implements OnDestroy {
   ultra?: string;
   shortName = "";
   image?: string;
-  rating?: Rating;
+  rating?: string;
   formatClock = formatClock;
   private readonly starred: Subscription;
   private watcher?: IntersectionObserver;
   /** So a poster that can't be shown isn't asked for again. */
   private askedPoster = false;
   private closed = false;
+  /** Wide artwork that fades to black, with the title and a line about it. Before `channel`, which looks at it. */
+  @Input() showcase = false;
+  /** The title as a picture. Empty until it's there. */
+  logo?: string;
+  /** The title is in the artwork already. */
+  titled = false;
+  /** Without the buttons, for a list in a pop-up. */
+  @Input() plain = false;
   /** For categories. */
   @Input() count?: number;
   /** A click hides the category, or shows it again. */
@@ -76,6 +83,9 @@ export class ChannelTileComponent implements OnDestroy {
     this.ultra = undefined;
     this.rating = undefined;
     this.askedPoster = false;
+    // With a name that the user chose, that one is shown.
+    this.titled = false;
+    this.logo = this.showcase && !channel.real_name ? "" : undefined;
     if (this.live) {
       const { title, event, idle, tags, ultra } = describeChannel(channel.name);
       this.name = title;
@@ -120,7 +130,7 @@ export class ChannelTileComponent implements OnDestroy {
   private completeCover(channel: Channel) {
     const isShow = channel.media_type === MediaType.serie;
     const still = this.image;
-    if (isShow && !channel.own_image) this.image = undefined;
+    if ((isShow || this.showcase) && !channel.own_image) this.image = undefined;
     // Outside Angular: with hundreds of covers, checking the whole page for each one freezes the app.
     this.zone.runOutsideAngular(() => {
       this.watcher = new IntersectionObserver(
@@ -128,7 +138,8 @@ export class ChannelTileComponent implements OnDestroy {
           if (!entry.isIntersecting) return;
           this.watcher?.disconnect();
           this.posters.getRating(channel).then((rating) => this.update(channel, () => (this.rating = rating)));
-          if ((isShow && !channel.own_image) || !still) this.findPoster(channel, still);
+          if (this.showcase) this.findArtwork(channel, still);
+          else if ((isShow && !channel.own_image) || !still) this.findPoster(channel, still);
         },
         { root: null, rootMargin: "300px" },
       );
@@ -142,6 +153,24 @@ export class ChannelTileComponent implements OnDestroy {
     this.update(channel, () => (this.image = poster ?? otherwise));
   }
 
+  private async findArtwork(channel: Channel, otherwise?: string) {
+    const artwork = await this.posters.getArtwork(channel);
+    if (artwork?.about) this.update(channel, () => (this.tags = [artwork.about!]));
+    const picture = artwork?.picture;
+    if (!channel.own_image) {
+      if (!picture) this.findPoster(channel, otherwise);
+      else {
+        this.update(channel, () => {
+          this.image = picture;
+          this.titled = artwork!.titled;
+        });
+      }
+    }
+    if (this.logo !== "") return;
+    const logo = artwork?.logo && (await this.posters.getLogo(artwork.logo));
+    this.update(channel, () => (this.logo = logo || undefined));
+  }
+
   /** Only draws this tile again. */
   private update(channel: Channel, change: () => void) {
     if (this.closed || this.channel !== channel) return;
@@ -151,9 +180,10 @@ export class ChannelTileComponent implements OnDestroy {
 
   /** The address doesn't work. */
   replaceImage() {
-    this.image = undefined;
     const film = this.channel.media_type === MediaType.movie && !this.channel.series_id;
-    if (film && !this.askedPoster) this.findPoster(this.channel);
+    this.image = undefined;
+    this.titled = false;
+    if ((film || this.showcase) && !this.askedPoster) this.findPoster(this.channel);
     // A cover that was put in by `update` tells it outside Angular, so nothing else draws this again.
     this.changes.detectChanges();
   }

@@ -221,11 +221,24 @@
 
 /* The year is below, so the name has the whole width */
 .poster .heading {
+  position: relative;
   display: block;
+}
+
+/* At the end of the last line, and not on one of its own */
+.poster .tag:has(+ .edited) {
+  padding-right: 1rem;
+}
+
+.poster .tag + .edited {
+  position: absolute;
+  right: 0;
+  bottom: 0.2rem;
 }
 
 .poster .name {
   display: block;
+  /* Two lines */
   max-height: 2.6em;
   font-size: var(--cover-name, 0.875rem);
   line-height: 1.3;
@@ -235,6 +248,9 @@
 .poster .tag {
   display: block;
   margin-top: 0.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .poster .download {
@@ -246,6 +262,97 @@
   margin: 0;
   border-radius: 0;
   background: rgba(0, 0, 0, 0.6);
+}
+
+/* Wide, with the title where the picture fades to black */
+
+.showcase {
+  --faded: #0d090a;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--faded);
+}
+
+.showcase .picture {
+  overflow: visible;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  background: none;
+  outline: none;
+}
+
+.showcase .picture > img {
+  mask: linear-gradient(#000 35%, transparent 97%);
+}
+
+.showcase.titled .picture > img {
+  mask: linear-gradient(#000 75%, transparent);
+}
+
+.titled .logo,
+.titled .name {
+  display: none;
+}
+
+/* On top, as the picture would otherwise cover its upper part */
+.showcase:hover::after,
+.showcase.playing::after,
+.showcase:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.showcase:focus-visible::after {
+  border-color: var(--text);
+}
+
+/* The menu's buttons and the progress are part of the picture */
+.showcase .text {
+  position: relative;
+  height: 4.75rem;
+  margin-top: -2.3rem;
+  padding: 0 0.7rem 0.55rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* At the bottom of the card, or it goes through the title: what .text is higher than its margin */
+.showcase .download {
+  bottom: -2.45rem;
+}
+
+.showcase .heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  height: 100%;
+}
+
+.showcase .logo {
+  flex: 1;
+  width: 82%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: bottom;
+  /* Keeps dark ones visible */
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45));
+}
+
+.showcase .name {
+  flex: none;
+  width: 100%;
+  font-size: 1.05rem;
+}
+
+.showcase .tag {
+  max-width: 100%;
+  margin: 0;
 }
 
 /* Categories */
@@ -319,8 +426,10 @@
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
+  /* The clock goes under the label: next to it, it would cover the logo */
   display: flex;
-  align-items: center;
+  flex-direction: column-reverse;
+  align-items: flex-end;
   gap: 0.3rem;
 }
 
@@ -344,11 +453,11 @@
 }
 
 .ultra {
-  padding: 0.2rem 0.4rem;
-  border-radius: 5px;
+  padding: 0.14rem 0.24rem;
+  border-radius: 3px;
   color: var(--accent);
   background: rgba(24, 18, 21, 0.82);
-  font-size: 0.7rem;
+  font-size: 0.5rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.03em;

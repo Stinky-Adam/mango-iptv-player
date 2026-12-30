@@ -413,30 +413,35 @@ input[type="range"]::-webkit-slider-thumb:active {
 
 /* Below the buttons at the top of the page */
 .toast-container.toast-top-right {
-  top: 4.75rem;
-  right: 1.25rem;
+  top: 0.75rem;
+  /* Next to the scrollbar */
+  right: 1.1rem;
 }
 
 .toast-container .ngx-toastr,
 .toast-container .ngx-toastr:hover {
-  width: 23rem;
-  padding: 0.85rem 2.6rem 0.85rem 2.1rem;
+  /* Only as wide as its text, against the right edge */
+  width: fit-content;
+  max-width: 19rem;
+  margin-left: auto;
+  padding: 0.5rem 2.1rem 0.5rem 1.7rem;
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--text);
   background-color: var(--raised-hover);
   background-image: none;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
 
 .toast-container .ngx-toastr::before {
   content: "";
   position: absolute;
-  top: 1.35rem;
-  left: 0.95rem;
-  width: 0.5rem;
-  height: 0.5rem;
+  top: 0.95rem;
+  left: 0.75rem;
+  width: 0.4rem;
+  height: 0.4rem;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -457,13 +462,13 @@ input[type="range"]::-webkit-slider-thumb:active {
 
 .toast-container button.toast-close-button {
   position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
-  width: 1.75rem;
-  height: 1.75rem;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 1.5rem;
+  height: 1.5rem;
   border-radius: 50%;
   color: var(--muted);
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 400;
   line-height: 1;
   text-shadow: none;
@@ -501,6 +506,19 @@ input[type="range"]::-webkit-slider-thumb:active {
 
 #page.with-mini-player app-guide-panel {
   height: calc(100vh - var(--mini-height));
+}
+
+/* Around rows that belong together, so they don't look like the start of the list below */
+.row-box {
+  margin-bottom: var(--row-gap, 2rem);
+  padding: 0.75rem 1.15rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(rgba(245, 161, 61, 0.13), rgba(255, 244, 238, 0.05) 9rem);
+}
+
+.row-box app-scroll-row:last-child {
+  margin-bottom: 0;
 }
 
 /* While dragging a favourite, or a row of the home page (see reorder.directive.ts) */
@@ -556,4 +574,9 @@ body:has(.choosing) #page.with-mini-player main {
 .on-mac .windows-only,
 html:not(.on-mac) .mac-only {
   display: none !important;
+}
+
+/* The greeting belongs to the title above it, unless something else was put first on Home */
+app-home header:has(~ app-dashboard > app-greeting:first-child) {
+  padding-bottom: 0.35rem;
 }

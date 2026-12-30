@@ -76,6 +76,23 @@ dd {
   color: var(--accent);
 }
 
+.new {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.45rem 0.2rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--raised-hover);
+  font-weight: 600;
+}
+
+.new:hover {
+  color: #000;
+  background: var(--accent);
+}
+
 .failure {
   margin-bottom: 1rem;
 }

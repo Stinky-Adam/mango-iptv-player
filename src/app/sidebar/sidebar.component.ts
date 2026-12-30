@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from "@angular/core";
+import { Component, ElementRef, EventEmitter, HostBinding, Input, Output, ViewChild } from "@angular/core";
 import { Router } from "@angular/router";
 import { MatMenuTrigger } from "@angular/material/menu";
 import { ChannelActionsService } from "../channel-actions.service";
@@ -49,6 +49,9 @@ export class SidebarComponent {
   @Input({ required: true }) view!: ViewMode;
   @Input() category?: number;
   @Input() totals: Record<number, number> = {};
+  /** Only pictures. In a small window it always is. */
+  @Input() @HostBinding("class.small") small = false;
+  @Output() resize = new EventEmitter<void>();
   @Output() chooseHome = new EventEmitter<void>();
   @Output() chooseSection = new EventEmitter<MediaType>();
   @Output() chooseView = new EventEmitter<ViewMode>();

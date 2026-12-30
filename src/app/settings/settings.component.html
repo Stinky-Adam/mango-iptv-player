@@ -74,7 +74,7 @@
       </select>
     </label>
     <label class="setting">
-      <span data-words="credits binge">Skip intro and next episode<small>Shows a button during intros and credits. The times come from introdb.app, so not every show has them</small></span>
+      <span data-words="credits binge previously">Skip intro, skip recap and next episode<small>Shows a button during recaps, intros and credits. The times come from introdb.app, so not every show has them</small></span>
       <span class="form-switch">
         <input [(ngModel)]="settings.skip_buttons" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
@@ -181,6 +181,13 @@
       <span data-words="edit info rename name logo icon cover title epg guide restore default original reset changed">Edited by you<small>The channels, movies and series you changed with "Edit info", to change them again or restore them</small></span>
       <button class="btn btn-secondary" (click)="showEdited()">Show</button>
     </div>
+    <label class="setting">
+      <span data-words="metadata tmdb description plot cast poster artwork pictures trailer source">Movie and series information<small>Whose description, artwork and trailer you see on its page. The other one fills in what's missing</small></span>
+      <select [(ngModel)]="settings.metadata_source" (ngModelChange)="updateSettings()" class="form-control">
+        <option [ngValue]="null">TMDB</option>
+        <option [ngValue]="'provider'">My provider</option>
+      </select>
+    </label>
     <div class="setting">
       <span data-words="tutorial guide help how introduction explain learn start again">Welcome tour<small>A short look around the app: what is where, in six steps</small></span>
       <button class="btn btn-secondary" (click)="replayTour()">Replay</button>
@@ -231,13 +238,13 @@
     <button [disabled]="memory.Loading" (click)="addSource()" class="btn btn-sm btn-primary"><app-icon name="plus"></app-icon>Add</button>
   </div>
   @for (source of sources; track source.id) {
-    <app-source-tile [source]="source" [expiry]="source.source_type == 2 ? expiries[source.id!] : undefined"></app-source-tile>
+    <app-source-tile [source]="source" [login]="logins[source.id!]"></app-source-tile>
   }
 
   <h2>VPN</h2>
   <div class="box">
     <div class="setting">
-      <span data-words="wireguard openvpn private ip address hide location">VPN for Mango IPTV Player only<small>{{ vpn.state === "none" ? ("The rest of your PC keeps its normal internet connection" | own) : vpn.summary }}</small></span>
+      <span data-words="wireguard openvpn private ip address hide location">VPN for your video only<small>{{ vpn.state === "none" ? ("The rest of your PC keeps its normal internet connection" | own) : vpn.summary }}</small></span>
       <button (click)="vpn.open()" class="btn btn-secondary">{{ vpn.state === "none" ? "Set up" : "Details" }}</button>
       @if (vpn.state !== "none") {
         <span class="form-switch">
@@ -278,25 +285,6 @@
         <input [(ngModel)]="settings.enable_gpu" (ngModelChange)="updateSettings()" class="form-check-input" type="checkbox" />
       </span>
     </label>
-    <label class="setting">
-      <span data-words="sound audio loud external">Volume in the separate window<small>Only used if "Play inside the app" is off</small></span>
-      <span class="volume">
-        <input
-          type="range"
-          step="1"
-          min="0"
-          max="100"
-          [style.--filled]="settings.volume + '%'"
-          [(ngModel)]="settings.volume"
-          (ngModelChange)="updateSettings()"
-        />
-        <output>{{ settings.volume }}</output>
-      </span>
-    </label>
-    <label class="setting windows-only">
-      <span data-words="share network">Re-stream port<small>Only change this if sharing a channel with "Re-stream" fails</small></span>
-      <input class="form-control number" type="number" [(ngModel)]="settings.restream_port" />
-    </label>
     <div class="setting">
       <span data-words="delete remove forget recently watched progress">Clear history<small>Forgets everything you've watched</small></span>
       <button [disabled]="memory.Loading" (click)="clearHistory()" class="btn btn-secondary">Clear</button>
@@ -315,6 +303,8 @@
     }
     Mango IPTV Player {{ version }} is built on Fred TV, made by Frédéric Lachapelle.<br />
     <a href="https://github.com/Fredolx/open-tv/discussions/69" target="_blank">Please consider donating to support Fred TV</a><br />
-    <button class="link" (click)="showWhatsNew()">What changed in Fred TV 1.9.2</button>
+    <button class="link" (click)="showWhatsNew()">What changed in Fred TV 1.9.2</button><br />
+    <img class="tmdb" src="assets/tmdb.svg" alt="TMDB" />
+    This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
   </footer>
 </div>

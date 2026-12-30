@@ -16,11 +16,12 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
   selector: "app-popular-row",
   template: `
     @if (loading || channels.length > 0 || recent.length > 0) {
-      <div class="box">
+      <div class="row-box">
         @if (loading || channels.length > 0) {
           <app-scroll-row [name]="name" icon="trending" [canRoll]="true" [atHome]="atHome">
             @for (channel of channels; track channel.id) {
               <app-channel-tile
+                [showcase]="true"
                 [channel]="channel"
                 (open)="open.emit(channel)"
                 (menu)="menu.emit({ event: $event, channel })"
@@ -34,6 +35,7 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
           <app-scroll-row [name]="recentName" icon="plus" [canRoll]="true" [hasSwitch]="channels.length === 0" [atHome]="atHome">
             @for (channel of recent; track channel.id) {
               <app-channel-tile
+                [showcase]="true"
                 [channel]="channel"
                 (open)="open.emit(channel)"
                 (menu)="menu.emit({ event: $event, channel })"
@@ -45,31 +47,28 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
     }
   `,
   styles: `
-    app-channel-tile {
-      flex: none;
-      width: var(--cover, 9.75rem);
-    }
-    /* A box of its own, so it doesn't look like the start of the list below */
-    .box {
-      margin-bottom: var(--row-gap, 2rem);
-      padding: var(--popular-padding, 0.9rem 1.15rem 1.15rem);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: linear-gradient(rgba(245, 161, 61, 0.13), rgba(255, 244, 238, 0.05) 9rem);
+    :host {
+      --row-heading-gap: 0.5rem;
+      --action-direction: column;
+      --action-icon: 0.8rem;
+      --action-padding: 0.2rem;
+      --action-gap: 0.13rem;
+      --action-edge: 0.3rem;
     }
 
-    app-scroll-row:last-child {
-      margin-bottom: 0;
+    app-channel-tile {
+      flex: none;
+      width: 12rem;
     }
 
     /* As high as the covers, so the list below doesn't jump */
     .waiting {
       width: 100%;
-      height: var(--popular-height, 17.6rem);
+      height: 9.6rem;
     }
 
     .waiting app-loading {
-      padding-top: calc(var(--popular-height, 17.6rem) / 2 - 2.3rem);
+      padding-top: 2.5rem;
     }
   `,
 })
@@ -81,6 +80,7 @@ export class PopularRowComponent implements OnInit, OnChanges, OnDestroy {
   @Input() showsAdded = false;
   @Output() open = new EventEmitter<Channel>();
   @Output() menu = new EventEmitter<{ event: MouseEvent; channel: Channel }>();
+
   channels: Channel[] = [];
   recent: Channel[] = [];
   loading = false;

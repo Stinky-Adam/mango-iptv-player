@@ -91,6 +91,9 @@ impl Video for Picture {
             let found = player.command("no-osd", &[json!("ab-loop-align-cache")]).map(|()| player.number("ab-loop-a"));
             player.set("ab-loop-a", "no")?;
             let first = found?.context("This moment isn't in memory")?;
+            // How channels arrive. See matroska.rs
+            let is_channel = player.text("file-format").is_some_and(|x| x == "mpegts" || x == "hls");
+            let target = format!("{target}.{}", if is_channel { "ts" } else { "mkv" });
             // Without "async" this only returns at the end.
             player.command("async", &[json!("dump-cache"), json!(from.to_string()), json!("no"), json!(target)])?;
             Ok(first)

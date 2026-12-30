@@ -1,4 +1,5 @@
 import { Component, HostListener } from "@angular/core";
+import { NgbModalConfig } from "@ng-bootstrap/ng-bootstrap";
 import { followPointer, getMiniGrowth } from "./embedded-player/layout";
 import { PlayerService, PlayerSession } from "./embedded-player/player.service";
 import { ScheduleService } from "./guide/schedule.service";
@@ -23,7 +24,9 @@ export class AppComponent {
     _tray: TrayService,
     _schedule: ScheduleService,
     update: UpdateService,
+    popups: NgbModalConfig,
   ) {
+    popups.centered = true;
     update.start();
   }
 

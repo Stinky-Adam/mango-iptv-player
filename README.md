@@ -4,16 +4,15 @@
 
 <h1 align="center">Mango IPTV Player</h1>
 
-<h2 align="center">The powerful, modern IPTV player for Windows and Mac</h2>
-
 <p align="center">
-  Live TV, movies and series from your own <b>M3U playlist</b> or <b>Xtream Codes</b> login,<br />
-  in one fast, beautifully designed app. Free, open source and without ads.
+  <b>The fast, modern IPTV player for Windows and Mac</b><br />
+  Live TV, movies and series from your own <b>M3U playlist</b> or <b>Xtream Codes</b> login.<br />
+  Free, open source, no ads, no account.
 </p>
 
 <p align="center">
   <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe"><img src="screenshots/download.png" width="300" alt="Download for Windows" /></a>
-  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
+  <a href="https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.2.1/MangoIPTV.dmg"><img src="screenshots/download-mac.png" width="300" alt="Download for Mac" /></a>
 </p>
 
 <p align="center">
@@ -24,190 +23,112 @@
 </p>
 
 <p align="center">
-  <a href="#why-youll-like-it">Features</a> ·
-  <a href="#have-a-look">Screenshots</a> ·
-  <a href="#install-it">Install</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#install">Install</a> ·
   <a href="#questions">Questions</a> ·
   <a href="#privacy">Privacy</a>
 </p>
 
 <p align="center">
-  <img src="screenshots/home.jpg" alt="The Home page, with today's football, what you were watching and your favourite channels" />
+  <img src="screenshots/home.jpg" alt="The Home page, with live football, what you were watching and your favourite channels" />
 </p>
 
-Mango IPTV Player is a **free IPTV player for Windows 10, Windows 11 and Mac**, made for a computer instead of stretched from a phone or TV
-app. Add your playlist, and you get a full TV guide (EPG), catch-up, recording, Multiview, 4K and HDR, and artwork for your movies and series.
-No account and no ads: just your own playlist.
-
-## Why you'll like it
-
-| Feature | What it does for you |
-| --- | --- |
-| 📺 **Everything in one window** | Live TV, movies and series play inside the app. Shrink the video to a corner and keep browsing. |
-| 🗓️ **A real TV guide (EPG)** | Every channel on one timeline. See what's on now, or drag through the whole evening. |
-| ⏪ **Pause and rewind live TV** | Missed something? Go back 10 seconds, or jump to live again. |
-| 🕐 **Catch-up** | Play a programme from the start, on channels where your provider offers that. |
-| ⏺️ **Recording and downloads** | Record live TV now or on a schedule, and download movies or whole seasons. |
-| ⚽ **Football Centre** | Fixtures, live scores and tables, and which of your own channels shows each match. |
-| ✏️ **Make it yours** | Your own channel names, logos and TV guides, and a Home page in the order you like. |
-| 🔲 **Multiview** | Two channels side by side, each with its own volume. |
-| 🎬 **4K and HDR** | Powered by mpv, one of the best video players there is. |
-| 🔒 **VPN only for this app** | Use the WireGuard or OpenVPN file of your own VPN provider. The rest of your computer stays as it is. |
-| ⚡ **Fast with huge playlists** | Tested with 290,000 channels, movies and episodes. |
-
-## Have a look
-
-<table>
-  <tr>
-    <td colspan="2"><img src="screenshots/football-centre.jpg" alt="The Football Centre, with live scores and the channels of each match" /><br /><b>Football Centre.</b> Fixtures, live scores, tables and line-ups of 30 leagues and cups, with national teams too. See where to watch each game, and click the channel to watch or record it.</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="screenshots/player.jpg" alt="The player" /><br /><b>The player.</b> Pause, rewind, record and cast. The buttons fade away while you watch.</td>
-    <td width="50%"><img src="screenshots/player-with-guide.jpg" alt="The TV guide next to the video" /><br /><b>The guide next to it.</b> See what's coming up without missing anything.</td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/tv-guide.jpg" alt="The TV guide" /><br /><b>TV guide.</b> Every channel on one timeline.</td>
-    <td><img src="screenshots/live-tv.jpg" alt="Live TV" /><br /><b>Live TV.</b> What's on now, how far along it is, and what's next.</td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/movie.jpg" alt="The page of a movie" /><br /><b>Movies.</b> Artwork, ratings, age rating and cast, in the colours of the movie itself.</td>
-    <td><img src="screenshots/series.jpg" alt="The page of a series" /><br /><b>Series.</b> Continue exactly where you stopped, or reset your progress and start fresh.</td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/multiview.jpg" alt="Two channels next to each other" /><br /><b>Multiview.</b> Two channels at once, in any size you like.</td>
-    <td><img src="screenshots/mini-player.jpg" alt="The mini player" /><br /><b>Mini player.</b> Keep watching while you look for something else. Drag its corner to make it bigger.</td>
-  </tr>
-</table>
-
-<sub>The channels, movies, series, football clubs and people in these pictures are made up, and so is their artwork.</sub>
-
-## Everything it does
-
-**Watching**
-- Picture in Picture: a small window that stays in front, also when the app is minimised
-- Other versions of the same channel, in one click, for when one is down
-- Skip the intro, and go to the next episode when the credits start
-- 4K and HDR, converted for screens without HDR
-- Subtitles in the size, place and colour you like
-- Picture and sound settings, and a sleep timer
-- Cast the sound to a Chromecast or Google speaker, while the picture stays on your PC, in step with it (only on Windows)
-- Put a YouTube video or live stream next to your channel
-
-**Finding something**
-- A Home page with your favourites, what you were watching, and what's popular or new in your playlist
-- Add TV guides of your own, by link or file (XMLTV), for channels that your provider has no guide for, and choose which guide a channel uses
-- One search for channels, movies, series, actors and what's in the TV guide. Click an actor to see what else they're in
-- Voice search: click the microphone and say what you want to watch
-- A Football Centre with your own leagues and favourite teams, and a button that hides the scores
-- Favourites in your own order, history and categories
-- Reminders when a programme starts, or 5, 15 or 30 minutes before
-- Age ratings on the pages of movies, when they're known
-
-**Making it yours**
-- Edit info: give a channel another name, logo or TV guide, or put the right details with a movie or series. Undo it whenever you like
-- A Home page with only the rows you want, in the order you want
-- Hide channels, movies and series you never watch, or whole categories at once
-- Reset the progress of a movie, an episode, a season or a whole series
-
-**Keeping it**
-- Record live TV while you watch, or choose a programme in the guide and have it recorded when it's on
-- Trim and rename your recordings in the app
-- Download movies, episodes or whole seasons, and watch them in the app
-
-**Your setup**
-- Sign in with **Xtream Codes**, an **M3U link** or an **M3U file**. Incomplete addresses are fixed by themselves
-- A built-in VPN connection that only this app uses, with the WireGuard or OpenVPN file of your own VPN provider.
-  (YouTube videos and the football fixtures don't go through it.)
-- A backup of everything in one file, and a refresh button that shows what changed
-- A search box in the settings, and a welcome tour that shows you around
-
-## Install it
-
-### On Windows
-
-1. [Download Mango IPTV Player](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe) and open the file.
-2. Windows may say it "protected your PC". That's because this free app has no paid certificate. If you downloaded it
-   from this page, click **More info**, then **Run anyway**.
-3. Windows asks once for permission to install it. Click **Yes**.
-4. Open Mango IPTV Player and add the playlist of your provider.
-
-### On a Mac
-
-It needs a Mac with an Apple chip (M1 or newer: the Apple menu > **About This Mac** shows it after "Chip") and macOS 14 or newer.
-
-1. [Download Mango IPTV Player for Mac](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV.dmg)
-   and open the file.
-2. Drag **Mango IPTV Player** to **Applications**, and open it from there.
-3. Your Mac stops it, because this free app has no paid Apple certificate. Only do the next step if you downloaded it from this
-   page. Click **Done**, not "Move to Bin".
-4. Open **System Settings** > **Privacy & Security**, and scroll down. Next to "Mango IPTV Player was blocked", click
-   **Open Anyway**. Your Mac asks once more, and for your password or fingerprint. Nothing happens? Then that question is probably still
-   waiting behind another window: click **System Settings** in the Dock.
-5. Add the playlist of your provider.
-
-Your Mac asks this again after every update, as each version is a new app to it. If you use a VPN with a login, it can also ask
-whether the app may use "Mango IPTV Player VPN" in your keychain. That's where your VPN password is kept: type your Mac's password
-and click **Always Allow**. It asks twice in a row the first time: choose **Always Allow** both times, or it asks again at the next start.
-
-To remove the app, drag it from Applications to the Bin. Your playlists and settings then stay in
-`~/Library/Application Support/MangoIPTV`.
-
-### Good to know
-
-**Updating?** Do the same with the new version. Your playlists, favourites and settings stay.
-[What's new](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest)
-
-Everything it needs comes with it. Mango IPTV Player doesn't come with any channels, movies or series: those come from your own
-provider.
-
-## Questions
-
-**Is it really free?**
-Yes. There is no paid version, no ads and no account, and the code is here for everyone to read.
-
-**Does it come with channels?**
-No. Like any IPTV player, it plays what you add to it. You need a playlist or login from an IPTV provider, and the right to watch it.
-
-**Which playlists work?**
-Xtream Codes logins, M3U and M3U8 links, and M3U files. You can use several at once.
-
-**My channels have no TV guide. Can I add one?**
-Yes. Go to the settings, then Playlists, and click **Add your own TV guide**. Guides in the XMLTV format work: .xml or
-.xml.gz. You can add several. To choose which one a channel uses, right-click it, then **Edit info** and **TV guide**.
-
-**Does it work on Windows 11?**
-Yes, on 64-bit Windows 10 and 11.
-
-**Can I use a VPN with it?**
-Yes. Add the WireGuard or OpenVPN file of your VPN provider, and only this app uses it.
-
-**Is there a version for Android, a TV or Linux?**
-No, only for Windows and Mac.
-
-## Keyboard shortcuts
-
-| In the lists | |
-| --- | --- |
-| Ctrl + H | Home |
-| Ctrl + Q / W / E | Live TV / Movies / Series |
-| Ctrl + F | Search |
-| Ctrl + A | Everything |
-| Ctrl + S | Categories |
-| Ctrl + D | History |
-| Ctrl + R | Favourites |
-| F1 | Help |
-
-On a Mac these work too, and most others are in the menus at the top of the screen:
+## Features
 
 | | |
 | --- | --- |
-| Cmd + 1 to 7 | Home, Live TV, Movies, Series, Favourites, Recordings, Downloads |
-| Cmd + F | Search |
-| Cmd + L | Last channel |
-| Cmd + R | Refresh the playlist |
-| Cmd + / | All shortcuts |
+| 📺 **Live TV** | Pause, rewind and jump back to live. Try another version when a channel is down |
+| 🗓️ **TV guide (EPG)** | Every channel on one timeline. Add your own XMLTV guides |
+| 🕐 **Catch-up** | Start a programme from the beginning, if your provider offers it |
+| 🎬 **Movies and series** | Artwork, trailers, cast and ratings. Carry on where you stopped, skip intros and recaps, play the next episode |
+| ⏺️ **Recording** | Now, or scheduled from the guide. Trim and rename in the app |
+| ⬇️ **Downloads** | Movies, episodes or whole seasons |
+| 🔲 **Multiview** | Up to four channels or YouTube videos at once |
+| 🖼️ **Mini player** | Keep watching while you browse, or use Picture in Picture |
+| ⚽ **Football Centre** | Live scores, fixtures and tables of 30 leagues and cups, and which of your channels has the match |
+| 🔍 **Search** | Channels, movies, series, actors and the guide, by typing or by voice |
+| ✨ **4K and HDR** | Played by mpv. Also looks right on screens without HDR |
+| 🔒 **VPN for this app only** | With your provider's WireGuard or OpenVPN file |
+| 🔊 **Casting** | Sound to a Chromecast or Google speaker, in step with the picture (Windows) |
+| ✏️ **Make it yours** | Rename channels, change logos, reorder Home, hide what you don't watch |
+| ⚡ **Fast** | Tested with 290,000 channels, movies and episodes |
 
-| In the player | |
+**Also:** reminders, favourites in your own order, history, subtitle styles, sleep timer, automatic refresh, backups.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/movies.jpg" alt="Movies, with what is popular right now" /><br /><b>Movies</b></td>
+    <td width="50%"><img src="screenshots/movie.jpg" alt="The page of a movie" /><br /><b>Movie page</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/series.jpg" alt="The page of a series" /><br /><b>Series</b></td>
+    <td><img src="screenshots/football-centre.jpg" alt="The Football Centre, with live scores and the channels of each match" /><br /><b>Football Centre</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/live-tv.jpg" alt="Live TV, with what is on now and next" /><br /><b>Live TV</b></td>
+    <td><img src="screenshots/tv-guide.jpg" alt="The TV guide, with every channel on one timeline" /><br /><b>TV guide</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/player.jpg" alt="The player" /><br /><b>Player</b></td>
+    <td><img src="screenshots/player-with-guide.jpg" alt="The TV guide next to the video" /><br /><b>Guide next to the video</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/multiview.jpg" alt="Four channels at once" /><br /><b>Multiview</b></td>
+    <td><img src="screenshots/mini-player.jpg" alt="The mini player on the Home page" /><br /><b>Mini player</b></td>
+  </tr>
+</table>
+
+<sub>Everything in these pictures is made up: channels, movies, clubs and people.</sub>
+
+## Install
+
+**No channels included.** You need a playlist or login from your own IPTV provider.
+
+### Windows 10 and 11 (64-bit)
+
+1. [Download](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest/download/MangoIPTV-setup.exe) and open the file.
+2. "Windows protected your PC"? Click **More info** > **Run anyway**. This free app has no paid certificate.
+3. Click **Yes**, open the app and add your playlist.
+
+### Mac (M1 or newer, macOS 14 or newer)
+
+*Version 1.2.1 for now. 1.3 is on its way.*
+
+1. [Download](https://github.com/Stinky-Adam/mango-iptv-player/releases/download/v1.2.1/MangoIPTV.dmg), open the file and drag the app to **Applications**.
+2. Open it. Your Mac blocks it, as there is no paid certificate: click **Done**, not "Move to Bin".
+3. Go to **System Settings** > **Privacy & Security**, scroll down and click **Open Anyway**.
+4. Add your playlist.
+
+<details>
+<summary>Mac tips</summary>
+
+- Your Mac asks this again after every update.
+- Nothing happens after **Open Anyway**? The password question may be behind another window: click **System Settings** in the Dock.
+- With a VPN login, your Mac asks twice about "Mango IPTV Player VPN" in your keychain. Choose **Always Allow** both times.
+- To remove the app, drag it to the Bin. Playlists and settings stay in `~/Library/Application Support/MangoIPTV`.
+
+</details>
+
+**Updating:** install the new version over the old one. Your playlists, favourites and settings stay.
+[What's new](https://github.com/Stinky-Adam/mango-iptv-player/releases/latest)
+
+## Questions
+
+| | |
+| --- | --- |
+| **Is it really free?** | Yes. No paid version, ads or account |
+| **Does it come with channels?** | No. It plays what you add, and you need the right to watch it |
+| **Which playlists work?** | Xtream Codes, M3U and M3U8 links, and M3U files. Several at once is fine |
+| **No TV guide on a channel?** | Settings > Playlists > **Add your own TV guide** (.xml or .xml.gz). To pick one for a channel: right-click > **Edit info** |
+| **Android, TV or Linux?** | No, only Windows and Mac |
+
+<details>
+<summary><b>Keyboard shortcuts</b></summary>
+
+| Player | |
 | --- | --- |
 | F or double-click | Full screen |
 | Esc | Close the guide, or leave full screen |
@@ -215,35 +136,49 @@ On a Mac these work too, and most others are in the menus at the top of the scre
 | Left / Right | Back or forward 10 seconds |
 | Up / Down | Volume |
 
+| Lists | |
+| --- | --- |
+| Ctrl + H | Home |
+| Ctrl + Q / W / E | Live TV / Movies / Series |
+| Ctrl + F | Search |
+| Ctrl + A / S / D / R | Everything / Categories / History / Favourites |
+| F1 | Help |
+
+| Extra on a Mac | |
+| --- | --- |
+| Cmd + 1 to 7 | Home, Live TV, Movies, Series, Favourites, Recordings, Downloads |
+| Cmd + F / L / R | Search / Last channel / Refresh |
+| Cmd + / | All shortcuts |
+
+</details>
+
 ## Privacy
 
-Your playlist and login stay on your computer and are only used to connect to your own provider. These
-features use another service:
+Your playlist and login stay on your computer, and are only used to connect to your own provider. Voice search runs on your computer too.
 
-- Details that your provider leaves out of movies and series are looked up by title on Cinemeta, a free
-  database based on IMDb.
-- The photos of actors, and what else they are in, are looked up by name or IMDb number on TVmaze and
-  Cinemeta.
-- The age ratings of movies come from Wikidata, which gets the movie's IMDb number and, as it asks of every app, the
-  address of this page.
-- The channel logos to choose from come from iptv-org's list. The app fetches the whole list, so what you search for isn't sent.
-  A logo itself comes from wherever that list says it is.
-- The list of what is popular right now comes from Cinemeta. Nothing is sent for that: the app itself looks
-  for those movies and series in your playlist.
-- Football fixtures, scores and club badges come from ESPN. It isn't told anything about you or your playlist, but like
-  any website it can see your internet address: ESPN refuses VPNs, so the fixtures don't go through yours. Turn off "Football Centre"
-  with "Edit Homepage" and nothing is fetched.
-- Once a day, the app asks GitHub whether there is a new version. It never installs one by itself.
-- When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that
-  off in the settings.
-- The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
-- Re-streaming to other people (only on Windows) looks up your public internet address with ipify.
+<details>
+<summary><b>Other services the app uses</b></summary>
 
-Voice search is done by Windows or your Mac, on your own computer. What you say isn't sent anywhere.
+| Service | For | What it gets |
+| --- | --- | --- |
+| TMDB | Details and artwork of movies, series and actors, and what is popular | A title, name or number |
+| IntroDB | When intros and credits start (can be turned off) | IMDb number, season and episode |
+| YouTube | Pictures of trailers, and videos you add to Multiview | The video |
+| ESPN | Football (can be turned off in "Edit Homepage") | Nothing about you or your playlist |
+| iptv-org | Channel logos to choose from. A logo comes from the website that its list names | Nothing: the whole list is fetched |
+| GitHub | Looks for a new version once a day. Never installs it | Nothing |
+| Cloudflare | Shows your outside address in the VPN pop-up | Nothing |
 
-## Building it
+Like any website, these can see your internet address. **With the VPN on**, your provider and your video go through it. TMDB, IntroDB, YouTube and
+ESPN don't: they are only information, or refuse VPNs.
 
-Mango IPTV Player is built and tested on 64-bit Windows, and on Macs with an Apple chip.
+</details>
+
+<details>
+<summary><b>Building it yourself</b></summary>
+
+For movie and series information, put a free [TMDB](https://www.themoviedb.org/settings/api) key in `src-tauri/tmdb-key.txt`. Without it, the app
+only shows what your provider knows.
 
 ### On Windows
 
@@ -304,30 +239,23 @@ scripts/build-mac-installer.sh
 What goes in it is listed in `src-tauri/installer/THIRD-PARTY-MAC.txt`. While working on the app, `npm run tauri dev` uses the mpv
 of Homebrew.
 
+</details>
+
 ## Credits
 
-- Mango IPTV Player is built on **[Fred TV / Open TV](https://github.com/Fredolx/open-tv)** by Frédéric Lachapelle and its
-  contributors, and wouldn't exist without it. If you like this app, please
-  [consider donating to Fred TV](https://github.com/Fredolx/open-tv/discussions/69).
-- [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp),
-  which do the playing, recording and downloading
-- [IntroDB](https://introdb.app), for when intros and credits start
-- [TVmaze](https://www.tvmaze.com), for the photos of actors and who they play
-  ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/))
-- [iptv-org](https://github.com/iptv-org/database), for its list of channel logos. The logos belong to their channels
-- [Wikidata](https://www.wikidata.org), for the age ratings of movies. The badges are our own: Mango IPTV Player isn't connected to the BBFC
-- ESPN, for the football. Mango IPTV Player isn't connected to ESPN, or to any league or club
-- [libmpv-wrapper](https://github.com/nini22P/libmpv-wrapper) and tauri-plugin-libmpv
-- [Tauri](https://tauri.app) and [Angular](https://angular.dev)
+Built on **[Fred TV / Open TV](https://github.com/Fredolx/open-tv)** by Frédéric Lachapelle and its contributors. Like this app? Please
+[consider donating to Fred TV](https://github.com/Fredolx/open-tv/discussions/69). They don't make or support Mango IPTV Player, so please don't report
+its problems to them.
 
-Mango IPTV Player isn't made or supported by the people behind Fred TV, so please don't report problems with
-it to them.
+- **Playing, recording and downloading:** [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp),
+  [libmpv-wrapper](https://github.com/nini22P/libmpv-wrapper) and tauri-plugin-libmpv
+- **Information:** [TMDB](https://www.themoviedb.org), [IntroDB](https://introdb.app), ESPN and [iptv-org](https://github.com/iptv-org/database)
+- **Made with:** [Tauri](https://tauri.app) and [Angular](https://angular.dev)
+
+<sub>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Mango IPTV Player isn't connected to ESPN, the
+BBFC, or any league, club or channel. Logos belong to their owners, and the age badges are our own.</sub>
 
 ## Licence
 
-Free software under the [GNU General Public License, version 2](LICENSE), the same as Fred TV.
-Fred TV is copyright Frédéric Lachapelle. It has been changed for Mango IPTV Player since December 2026: the
-name, the design, the player, the TV guide and more. The history of this repository shows every change.
-
-There is no warranty. Mango IPTV Player is not connected to any IPTV provider, and you are responsible for
-having the right to watch what you add to it.
+[GNU General Public License, version 2](LICENSE), the same as Fred TV, which is copyright Frédéric Lachapelle. Changed for Mango IPTV Player since
+December 2026: the name, design, player, TV guide and more. This repository's history shows every change.

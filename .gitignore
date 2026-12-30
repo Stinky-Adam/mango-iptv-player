@@ -44,5 +44,8 @@ Thumbs.db
 # Contain logins
 *.mangobackup
 
+# TMDB's key, see src-tauri/build.rs
+src-tauri/tmdb-key.txt*
+
 # Personal notes
 CLAUDE.local.md

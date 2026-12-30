@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openLink } from "@tauri-apps/plugin-shell";
 import { Subscription } from "rxjs";
@@ -7,6 +7,7 @@ import { ErrorService } from "../error.service";
 import { Channel } from "../models/channel";
 import { Age, Details, Episode, EpisodeDetails } from "../models/library";
 import { MediaType } from "../models/mediaType";
+import { ChannelVersion } from "../embedded-player/player.service";
 import { GlowService } from "./glow.service";
 import { VpnService } from "../vpn/vpn.service";
 import { ProgressService } from "../progress.service";
@@ -26,7 +27,7 @@ interface ListedEpisode extends Episode {
   templateUrl: "./details.component.html",
   styleUrl: "./details.component.css",
 })
-export class DetailsComponent implements OnInit, OnDestroy {
+export class DetailsComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) channel!: Channel;
   @Output() back = new EventEmitter<void>();
   /** Another film or show. */
@@ -36,7 +37,6 @@ export class DetailsComponent implements OnInit, OnDestroy {
   year?: string;
   poster?: string;
   details?: Details;
-  age?: Age;
   /** Set once the picture has loaded, so it fades in. */
   background?: string;
   logo?: string;
@@ -45,6 +45,13 @@ export class DetailsComponent implements OnInit, OnDestroy {
   seasons: number[] = [];
   season?: number;
   loadingEpisodes = false;
+  /** The same film elsewhere in the playlists. */
+  sources: ChannelVersion[] = [];
+  @ViewChild("hero") private hero!: ElementRef<HTMLElement>;
+  /** The text below the title. */
+  @ViewChild("words") private words!: ElementRef<HTMLElement>;
+  /** The picture ends where that starts, however long it is. */
+  private measure = new ResizeObserver(([{ contentRect }]) => this.hero.nativeElement.style.setProperty("--words", contentRect.height + "px"));
   private watching?: Subscription;
   private closed = false;
 
@@ -66,12 +73,24 @@ export class DetailsComponent implements OnInit, OnDestroy {
     this.watching.add(this.actions.edited.subscribe((channel) => channel === this.channel && this.startAgain()));
     this.describe();
     if (this.show) this.loadEpisodes();
-    else this.progress.load([this.channel]);
+    else {
+      this.progress.load([this.channel]);
+      this.findSources();
+    }
+  }
+
+  private async findSources() {
+    try {
+      this.sources = await invoke<ChannelVersion[]>("get_film_versions", { channel: this.channel });
+    } catch (e) {
+      // The page works without.
+      console.error(e);
+    }
   }
 
   /** The user may have said that it's another title. */
   private startAgain() {
-    this.details = this.age = this.poster = this.background = this.logo = undefined;
+    this.details = this.poster = this.background = this.logo = undefined;
     this.loading = true;
     this.describe();
   }
@@ -85,8 +104,13 @@ export class DetailsComponent implements OnInit, OnDestroy {
     this.loadDetails();
   }
 
+  ngAfterViewInit() {
+    this.measure.observe(this.words.nativeElement);
+  }
+
   ngOnDestroy() {
     this.closed = true;
+    this.measure.disconnect();
     this.watching?.unsubscribe();
     this.glow.reset();
   }
@@ -103,11 +127,10 @@ export class DetailsComponent implements OnInit, OnDestroy {
   }
 
   get facts(): { name: string; value: string }[] {
-    const { directors = [], country, awards } = this.details ?? {};
+    const { directors = [], country } = this.details ?? {};
     return [
       { name: directors.length > 1 ? "Directors" : "Director", value: directors.join(", ") },
       { name: "Country", value: country ?? "" },
-      { name: "Awards", value: awards ?? "" },
     ].filter((x) => x.value);
   }
 
@@ -115,25 +138,22 @@ export class DetailsComponent implements OnInit, OnDestroy {
     return this.episodes.filter((x) => x.season === this.season);
   }
 
-  /** The one watched last, or what comes after it. Of something new, the first. */
+  /** The furthest one that was watched, or what comes after it, like `find_next` in progress.rs. Of something new, the first. */
   get upNext(): ListedEpisode | undefined {
-    let last = -1;
-    let lastTime = 0;
-    this.episodes.forEach((x, place) => {
-      const time = Math.max(x.last_watched ?? 0, this.progress.get(x.channel)?.updated ?? 0);
-      if (time <= lastTime) return;
-      last = place;
-      lastTime = time;
-    });
-    if (last < 0) return this.episodes.find((x) => x.season > 0) ?? this.episodes[0];
-    const finished = this.progress.get(this.episodes[last].channel)?.finished;
-    return (finished && this.episodes[last + 1]) || this.episodes[last];
+    let times = this.episodes.map((x) => this.progress.get(x.channel)?.updated ?? 0);
+    // In a separate window it isn't known how far things were watched.
+    if (!times.some((x) => x)) times = this.episodes.map((x) => x.last_watched ?? 0);
+    const furthest = times.reduce((last, time, place) => (time ? place : last), -1);
+    if (furthest < 0) return this.episodes.find((x) => x.season > 0) ?? this.episodes[0];
+    const goOn = (place: number) => this.episodes[this.progress.get(this.episodes[place].channel)?.finished ? place + 1 : place];
+    // After the last one, someone may be watching it all again.
+    const latest = times.indexOf(Math.max(...times));
+    return goOn(furthest) ?? goOn(latest) ?? this.episodes[latest];
   }
 
-  /** Whether there is something of a show to forget. A film has "Start again" here. Not while it plays, as that remembers it again. */
+  /** Whether there is something to forget. Not while it plays, as that remembers it again. */
   get canReset(): boolean {
-    if (!this.show) return false;
-    const watched = this.episodes.map((x) => x.channel);
+    const watched = this.show ? this.episodes.map((x) => x.channel) : [this.channel];
     return watched.some((x) => this.progress.get(x)) && !watched.some((x) => this.actions.isPlaying(x));
   }
 
@@ -193,28 +213,18 @@ export class DetailsComponent implements OnInit, OnDestroy {
     await this.actions.play(channel, { fromStart });
   }
 
-  openTrailer() {
-    openLink(`https://www.youtube.com/watch?v=${this.details!.trailer}`);
-  }
-
-  /** Later than the rest, which doesn't have to wait for it. */
-  private async findAge() {
-    const { age, imdb_id: imdbId } = this.details!;
-    this.age = age;
-    if (age || this.show || !imdbId) return;
-    // The page is fine without.
-    this.age = (await invoke<Age | null>("get_age", { imdbId }).catch(() => null)) ?? undefined;
+  openVideo(id: string) {
+    openLink(`https://www.youtube.com/watch?v=${id}`);
   }
 
   private async loadDetails() {
     try {
       this.details = await invoke<Details>("get_details", { channel: this.channel });
       this.year = this.details.year ?? this.year;
-      this.poster ??= this.details.poster?.replace("/poster/small/", "/poster/medium/");
+      this.poster ??= this.details.poster;
       this.preload(this.details.background, (image) => (this.background = image));
       this.preload(this.details.logo, (image) => (this.logo = image));
       this.describeEpisodes();
-      this.findAge();
     } catch (e) {
       // The rest of the page works without.
       console.error(e);

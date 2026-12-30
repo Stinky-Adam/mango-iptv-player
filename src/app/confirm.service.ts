@@ -12,7 +12,7 @@ export class ConfirmService {
 
   /** Esc and a click next to it mean no. */
   async ask(question: Pick<Question, "title" | "text" | "ok"> & Partial<Question>): Promise<boolean> {
-    const modal = this.modal.open(ConfirmModalComponent, { keyboard: false, centered: true });
+    const modal = this.modal.open(ConfirmModalComponent, { keyboard: false });
     Object.assign(modal.componentInstance.question, question);
     this.memory.addModal(modal);
     return modal.result.then(

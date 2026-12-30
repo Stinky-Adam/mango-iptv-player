@@ -15,13 +15,10 @@ const EPISODE: u8 = 1;
 /// A recording, or a file that can't be recognised.
 const FILE: u8 = 2;
 
-/// Less than this isn't worth going back to.
-const MIN_SECONDS: f64 = 30.0;
-/// Only the credits are left then.
+/// In seconds. Before this it was only a look, and doesn't count as watched.
+const STARTED_AT: f64 = 60.0;
+/// Only the credits are left then, if it isn't known when they start.
 const FINISHED_AT: f64 = 0.95;
-const MAX_CREDITS: f64 = 300.0;
-/// When someone chooses the next episode from here on, this one is done too.
-const SKIPPED_AT: f64 = 0.8;
 /// A bit earlier than where it stopped, to get back into it.
 const BACK_UP: f64 = 3.0;
 /// More than fit next to each other, as some can be taken away.
@@ -220,6 +217,9 @@ pub struct Unfinished {
     updated: i64,
 }
 
+/// An episode, and how far it was watched.
+type Watched = (Key, Progress);
+
 /// Where to go on with a show.
 #[derive(Debug, PartialEq)]
 struct UpNext {
@@ -234,46 +234,71 @@ struct UpNext {
 pub fn get_unfinished(source_ids: &[i64], media_type: u8) -> Result<Vec<Unfinished>> {
     let conn = sql::get_conn()?;
     let mut result = Vec::new();
-    for (key, progress) in get_latest(&conn, if media_type == media_type::SERIE { EPISODE } else { FILM })? {
-        if result.len() == MAX_UNFINISHED {
-            break;
-        }
-        if !source_ids.contains(&key.source_id) {
-            continue;
-        }
-        let updated = progress.updated;
-        if key.is_episode() {
-            let Some(next) = find_up_next(&conn, key, progress)? else { continue };
+    if media_type == media_type::SERIE {
+        for (latest, furthest) in get_shows(&conn)?.into_iter().filter(|(x, _)| source_ids.contains(&x.0.source_id)) {
+            if result.len() == MAX_UNFINISHED {
+                break;
+            }
+            let updated = latest.1.updated;
+            let Some(next) = find_next(&conn, latest, furthest)? else { continue };
             let Some(channel) = get_channel(&conn, next.show)? else { continue };
             let episode = next.episode.map(|id| get_channel(&conn, id)).transpose()?.flatten();
             let UpNext { season, number, progress, .. } = next;
             result.push(Unfinished { channel, episode, season, number, progress, updated });
-        } else if let Some(channel) = find_film(&conn, &key)?.map(|id| get_channel(&conn, id)).transpose()?.flatten() {
+        }
+        return Ok(result);
+    }
+    for (key, progress) in get_watched(&conn, FILM)?.into_iter().filter(|(key, x)| !x.finished && source_ids.contains(&key.source_id)) {
+        if result.len() == MAX_UNFINISHED {
+            break;
+        }
+        if let Some(channel) = find_film(&conn, &key)?.map(|id| get_channel(&conn, id)).transpose()?.flatten() {
+            let updated = progress.updated;
             result.push(Unfinished { channel, episode: None, season: 0, number: 0, progress: Some(progress), updated });
         }
     }
     Ok(result)
 }
 
-/// Unfinished films, or the last episode of every show, also when it was finished.
-fn get_latest(conn: &Connection, kind: u8) -> Result<Vec<(Key, Progress)>> {
-    let query = if kind == EPISODE {
-        // SQLite takes the other columns from the row with the highest one.
-        "SELECT source_id, title, season, episode, position, duration, finished, MAX(updated) AS latest FROM progress
-         WHERE kind = ? GROUP BY source_id, title ORDER BY latest DESC"
-    } else {
-        "SELECT source_id, title, season, episode, position, duration, finished, updated FROM progress
-         WHERE kind = ? AND finished = 0 ORDER BY updated DESC"
-    };
-    let latest = conn
-        .prepare_cached(query)?
+/// Of every show the episode that was watched last, and the furthest one. The show that was watched last comes first.
+fn get_shows(conn: &Connection) -> Result<Vec<(Watched, Watched)>> {
+    let mut shows: Vec<(Watched, Watched)> = Vec::new();
+    let mut places = HashMap::new();
+    for watched in get_watched(conn, EPISODE)? {
+        let key = &watched.0;
+        let place = *places.entry((key.source_id, key.title.clone())).or_insert(shows.len());
+        match shows.get_mut(place) {
+            None => shows.push((watched.clone(), watched)),
+            Some((_, furthest)) if (key.season, key.episode) > (furthest.0.season, furthest.0.episode) => *furthest = watched,
+            Some(_) => {}
+        }
+    }
+    Ok(shows)
+}
+
+/// Goes on from the furthest episode. Only when nothing comes after it, someone may be watching the show again.
+fn find_next(conn: &Connection, latest: Watched, furthest: Watched) -> Result<Option<UpNext>> {
+    let again = latest.0 != furthest.0;
+    match find_up_next(conn, furthest.0, furthest.1)? {
+        None if again => find_up_next(conn, latest.0, latest.1),
+        next => Ok(next),
+    }
+}
+
+/// The last one first.
+fn get_watched(conn: &Connection, kind: u8) -> Result<Vec<Watched>> {
+    let watched = conn
+        .prepare_cached(
+            "SELECT source_id, title, season, episode, position, duration, finished, updated FROM progress
+             WHERE kind = ? ORDER BY updated DESC",
+        )?
         .query_map([kind], |row| {
             let key =
                 Key { source_id: row.get(0)?, kind, title: row.get(1)?, season: row.get(2)?, episode: row.get(3)? };
             Ok((key, Progress { position: row.get(4)?, duration: row.get(5)?, finished: row.get(6)?, updated: row.get(7)? }))
         })?
         .collect::<rusqlite::Result<_>>()?;
-    Ok(latest)
+    Ok(watched)
 }
 
 fn get_channel(conn: &Connection, id: i64) -> Result<Option<Channel>> {
@@ -341,21 +366,29 @@ fn find_up_next(conn: &Connection, key: Key, progress: Progress) -> Result<Optio
     }
 }
 
-fn is_finished(position: f64, duration: f64, skipped: bool) -> bool {
-    let credits = (duration * (1.0 - FINISHED_AT)).min(MAX_CREDITS);
-    duration > 0.0 && (position >= duration - credits || (skipped && position >= duration * SKIPPED_AT))
+/// `credits` is when those start, if that is known.
+fn is_finished(position: f64, duration: f64, credits: Option<f64>) -> bool {
+    duration > 0.0 && (position >= duration * FINISHED_AT || credits.is_some_and(|x| position >= x))
 }
 
-/// `skipped` when the next episode was chosen before this one had ended. Returns what is remembered now, unless that
-/// didn't change.
-pub fn save(key: &Key, position: f64, duration: f64, skipped: bool) -> Result<Option<Progress>> {
-    let finished = is_finished(position, duration, skipped);
-    if duration <= 0.0 || (!finished && position < MIN_SECONDS) {
+/// By where it is, not by how long someone watched: skipping ahead counts too.
+pub fn has_begun(position: f64) -> bool {
+    position >= STARTED_AT
+}
+
+/// Returns what is remembered now, unless that didn't change.
+pub fn save(key: &Key, position: f64, duration: f64, credits: Option<f64>) -> Result<Option<Progress>> {
+    save_in(&*sql::get_conn()?, key, position, duration, credits)
+}
+
+fn save_in(conn: &Connection, key: &Key, position: f64, duration: f64, credits: Option<f64>) -> Result<Option<Progress>> {
+    if duration <= 0.0 || !has_begun(position) {
         return Ok(None);
     }
+    let finished = is_finished(position, duration, credits);
     let progress =
         Progress { position: position as i64, duration: duration as i64, finished, updated: Utc::now().timestamp() };
-    store(&*sql::get_conn()?, key, &progress)?;
+    store(conn, key, &progress)?;
     Ok(Some(progress))
 }
 
@@ -500,14 +533,31 @@ mod test_progress {
     #[test]
     fn knows_when_it_was_finished() {
         // An episode of 45 minutes and a film of 3 hours.
-        assert!(!is_finished(2500.0, 2700.0, false));
-        assert!(is_finished(2570.0, 2700.0, false));
-        assert!(!is_finished(10_400.0, 10_800.0, false));
-        assert!(is_finished(10_510.0, 10_800.0, false));
-        // The next one was chosen.
-        assert!(is_finished(2300.0, 2700.0, true));
-        assert!(!is_finished(600.0, 2700.0, true));
-        assert!(!is_finished(600.0, 0.0, true));
+        assert!(!is_finished(2560.0, 2700.0, None));
+        assert!(is_finished(2565.0, 2700.0, None));
+        assert!(!is_finished(10_250.0, 10_800.0, None));
+        assert!(is_finished(10_260.0, 10_800.0, None));
+        // The credits can start earlier, or later.
+        assert!(!is_finished(2399.0, 2700.0, Some(2400.0)));
+        assert!(is_finished(2400.0, 2700.0, Some(2400.0)));
+        assert!(is_finished(2570.0, 2700.0, Some(2650.0)));
+        assert!(!is_finished(600.0, 0.0, None));
+    }
+
+    #[test]
+    fn ignores_a_short_look() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(sql::PROGRESS_TABLES_TEST).unwrap();
+        let key = Key { source_id: 7, kind: FILM, title: "Heat".into(), season: 0, episode: 0 };
+        let save = |position| save_in(&conn, &key, position, 1000.0, None).unwrap().map(|x| (x.position, x.finished));
+        assert_eq!(save(59.0), None);
+        assert_eq!(save(60.0), Some((60, false)));
+        // Skipping ahead counts at once, and starting it again doesn't lose the place.
+        assert_eq!(save(700.0), Some((700, false)));
+        assert_eq!(save(5.0), None);
+        assert_eq!(save(960.0), Some((960, true)));
+        assert_eq!(save(20.0), None);
+        assert_eq!(load(&conn, &key).unwrap().unwrap().position, 960);
     }
 
     #[test]
@@ -582,19 +632,25 @@ mod test_progress {
         let key = |kind, title: &str, season, episode| Key { source_id: 7, kind, title: title.into(), season, episode };
         let progress = |finished, updated| Progress { position: 100, duration: 2700, finished, updated };
         let up_next = || {
-            let (key, progress) = get_latest(&conn, EPISODE).unwrap().remove(0);
-            find_up_next(&conn, key, progress).unwrap()
+            let (latest, furthest) = get_shows(&conn).unwrap().remove(0);
+            find_next(&conn, latest, furthest).unwrap()
         };
         let expect = |episode, season, number, progress| Some(UpNext { show: 1, episode, season, number, progress });
 
         store(&conn, &key(EPISODE, "The Show", 1, 1), &progress(false, 1)).unwrap();
         assert_eq!(up_next(), expect(Some(2), 1, 1, Some(progress(false, 1))));
+        // The furthest one, also after looking at an earlier one again.
+        store(&conn, &key(EPISODE, "The Show", 1, 2), &progress(false, 2)).unwrap();
+        assert_eq!(up_next(), expect(Some(3), 1, 2, Some(progress(false, 2))));
+        store(&conn, &key(EPISODE, "The Show", 1, 1), &progress(false, 3)).unwrap();
+        assert_eq!(up_next(), expect(Some(3), 1, 2, Some(progress(false, 2))));
+        conn.execute("DELETE FROM progress WHERE episode = 2", []).unwrap();
         // Then the next one, also in the next season.
         store(&conn, &key(EPISODE, "The Show", 1, 1), &progress(true, 2)).unwrap();
         assert_eq!(up_next(), expect(Some(3), 1, 2, None));
         store(&conn, &key(EPISODE, "The Show", 1, 2), &progress(true, 3)).unwrap();
         assert_eq!(up_next(), expect(Some(4), 2, 1, None));
-        assert_eq!(get_latest(&conn, EPISODE).unwrap().len(), 1);
+        assert_eq!(get_shows(&conn).unwrap().len(), 1);
         // The provider has to say whether there is one in between.
         conn.execute("UPDATE channels SET episodes_listed = NULL", []).unwrap();
         assert_eq!(up_next(), expect(None, 0, 0, None));
@@ -602,14 +658,17 @@ mod test_progress {
         conn.execute("UPDATE channels SET episodes_listed = 1 WHERE id = 1", []).unwrap();
         store(&conn, &key(EPISODE, "The Show", 2, 1), &progress(true, 4)).unwrap();
         assert_eq!(up_next(), None);
+        // Unless someone watches it all again.
+        store(&conn, &key(EPISODE, "The Show", 1, 1), &progress(false, 5)).unwrap();
+        assert_eq!(up_next(), expect(Some(2), 1, 1, Some(progress(false, 5))));
 
         store(&conn, &key(FILM, "Heat", 0, 0), &progress(false, 5)).unwrap();
         store(&conn, &key(FILM, "Gone", 0, 0), &progress(true, 6)).unwrap();
-        let films = get_latest(&conn, FILM).unwrap();
-        assert_eq!(films.len(), 1);
-        assert_eq!(find_film(&conn, &films[0].0).unwrap(), Some(5));
+        let films = get_watched(&conn, FILM).unwrap();
+        assert_eq!(films.iter().map(|x| x.0.title.as_str()).collect::<Vec<_>>(), ["Gone", "Heat"]);
+        assert_eq!(find_film(&conn, &films[1].0).unwrap(), Some(5));
         conn.execute("UPDATE channels SET hidden = 1", []).unwrap();
-        assert_eq!(find_film(&conn, &films[0].0).unwrap(), None);
+        assert_eq!(find_film(&conn, &films[1].0).unwrap(), None);
     }
 
     #[test]

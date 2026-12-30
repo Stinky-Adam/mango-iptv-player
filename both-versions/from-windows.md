@@ -82,6 +82,111 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W31, **merge**: the times above the EPG no longer run into each other in a narrow window (`timeline.component.css`).
 - W32, **merge**: in a square at the top right of about 290 to 370 pixels wide, the channel's name went 16 pixels under the window's buttons, since
   Picture in Picture got one there (`.under-buttons .top` in `embedded-player.component.css`).
+- W33, **merge**: a small button next to the logo makes the menu small: only its pictures, as in a small window. It's remembered (`small-menu` in the page's
+  storage). The menu looks at its own width now (`@container` in `sidebar.component.css`), and its width is `--menu` in `home.component.css`. Check on the Mac
+  that the button doesn't come too close to the window's own buttons.
+- W34, **merge**: on Home, the question sits right below the greeting (the last rule of `styles.css`), unless something else was put above it.
+- W35, **merge**: buttons at the top of the Football Centre and of the lists start on the left when they need a line of their own, instead of hanging on the
+  right (`sports-page.component.css`, `home.component.css`).
+- W36, **merge**: the VPN pop-up hides both IP addresses until its eye button is pressed (`vpn-modal.component`).
+- W37, **merge**: "Popular right now" on the pages Movies and Series is much lower, with wide artwork (Cinemeta's `background`, the small size) instead
+  of covers, the name on one line and "2026 · Drama, Romance" below it. Home keeps the covers. An edited title has its pencil at the end of its last line
+  now (`popular.rs`, `Credit` in `cast.rs`, `popular-row.component`, `wide` of `channel-tile.component`).
+- W38, **merge**: the popular rows of W37 are cards now: wide artwork that fades to black, the title as a picture (its empty space cut off, `trim-logo.ts`), and
+  "2026 · Horror" below it. The artwork is TMDB's (W41).
+- W39, **merge**: auto-scroll starts after 2 seconds, and goes on for 5 minutes while another app is used (`auto-roll.ts`).
+- W40, **merge**: information about movies, series and actors, with its pictures, takes the normal connection, also with the VPN on (`INFORMATION` and `client_for` in
+  `vpn/mod.rs`). The VPN pop-up says what the VPN is for. Check on the Mac that nothing else gets around it.
+- W41, **merge**, and an **ask**: all information about movies, series and actors comes from TMDB (`tmdb.rs`): descriptions, casts, ratings, artwork, trailers, age
+  ratings, episodes and what is popular. Cinemeta, TVmaze and Wikidata are gone, and the provider is the backup. The setting "Movie and series information" puts the
+  provider first. It needs a key in `src-tauri/tmdb-key.txt`, which is not in git: `build.rs` puts it in the program. The owner has to put that file on the
+  Mac too, before a `MangoIPTV.dmg` is made. Never print or commit it. The age badges have the British colours (`age.component.ts`).
+- W42, **merge**: on those cards, the star and the three dots are small and below each other, and the orange outline goes all the way round.
+- W43, **merge**: "Popular" and "Recently added" on Home have those cards too (`get_artwork` in `details.rs`).
+- W44, **merge**: a playlist file or link with letters that aren't UTF-8 keeps every channel with its own address (`read_lines` in `m3u.rs`). Such a line used to
+  be left out, so the channel before it got the wrong address. And a refresh stops when the favourites, history or hidden channels can't be read, instead of
+  going on without them (`get_preserve` in `sql.rs`).
+- W45, **merge**: searching takes `%` and `_` as normal text, with one function instead of five copies (`get_keywords` in `sql.rs`, and `find` in `edits.rs`).
+- W46, **merge**: when a network never answers for TMDB, the provider's information comes after 3 seconds instead of 12 (`CONNECT_TIMEOUT` in `details.rs`).
+- W47, **merge**: leftovers of the original project are gone: GitHub's two automatic jobs, the `Dockerfile`, `flatpak`, old fonts, page tests that never fitted,
+  the lock file of pnpm, unused functions and 8 packages. Run `npm install` once after merging.
+- W48, **merge**: the player: a small title on two lines in the mini player, with a cross instead of "Close", and the volume as a percentage next to its slider
+  (`embedded-player.component`). The logo in "Opening ..." was taken out again: the owner didn't like it.
+- W49, **merge**: a movie's page has "Reset progress" instead of "Start again". It asks first, and it's the same one as in the menu (`details.component`).
+- W50, **merge**: an actor's profile has a bigger photo, when and where they were born, a description from TMDB, and a row each of movies and series
+  (`actor-modal.component`, `get_person` in `cast.rs` and `tmdb.rs`).
+- W51, **merge**: the UHD and 4K labels on channel boxes are about half the size (`channel-tile.component.css`).
+- W52, **merge**: every age rating is now white, in a white circle, drawn by the page (`age.component.ts`): the coloured boxes are gone. "12A" is shown as that instead
+  of as "12" (`age.rs`). It's one drawing (svg), and every text is centred by what is visible of its letters, both ways. Look at it on the Mac once.
+- W53, **merge**: a dot between the details of a movie or series, such as the rating, age, year and length (`details.component.css`).
+- W54, **merge**: the picture of a movie or series has faded into the page where the text starts, however long the text is (`details.component`). The page starts a bit lower.
+- W55, **merge**: on Home, "Favourited TV Channels" and "Recently Viewed TV Channels" are the new names, and those two share a box when they follow each other, like the
+  movies and the series do (`dashboard.component`, `settings.ts`, `.row-box` in `styles.css`).
+- W56, **merge**: in "Continue watching", the play button only shows under the mouse, and only that plays. The rest of the card opens the page of the movie or series.
+  A star for the favourites took the place of the (i) (`continue-row.component`).
+- W57, **merge**: on the page of a movie or series, the star is between Download and the three dots (`details.component`).
+- W58, **merge**: "Videos" under the cast: trailers, teasers, clips, behind the scenes and extras, at most 6 of each, with their pictures from YouTube. A click opens the
+  browser (`read_videos` in `tmdb.rs`, `details.component`). `i.ytimg.com` is in `INFORMATION` now, so those pictures go around the VPN.
+- W59, **merge**: "Other Sources" under that: the same movie elsewhere in the playlists, perhaps in 4K. A click plays it (`get_of_film` in `versions.rs`,
+  `simplify_film` in `titles.rs`).
+- W60, **merge**: VPN, Recordings, Downloads, Refresh and Settings always stay in view in the side panel. In a low window the categories make room
+  (`sidebar.component`). The Mac's smallest window may be another size: check it there.
+- W61, **merge**: smaller matches in the Football Centre, so more fit next to each other (`match-card.component.css`, `sports-page.component.css`).
+- W62, **merge**: "Continue" offers the furthest episode, also after looking at an earlier one again. Only when nothing comes after it, the one watched last
+  (`get_shows` and `find_next` in `progress.rs`, `upNext` in `details.component`).
+- W63, **merge**: movies and episodes only count as started, also in the history, after playing for a minute without pauses. Channels still do at once
+  (`STARTED_AFTER` in `embedded.rs`, `started` in `PlayerState`).
+- W64, **merge**: finished is when the credits start, or from 95%. Going to the next episode at 80% doesn't count any more (`is_finished` in `progress.rs`,
+  `set_credits` in `embedded.rs`).
+- W65, **merge**: the setting's text now says that recaps can be skipped too. The button was already there (`settings.component.html`).
+- W66, **merge**: with the mouse on the progress bar of a movie or episode, the time and a small picture of that moment show above it, and the controls stay
+  (`preview.rs`, `timeline-preview.component`). It needs ffmpeg with the mjpeg and nut formats: check that the Mac's own ffmpeg has those.
+- W67, **merge**: on a channel's box, the catch-up clock is under the UHD label instead of next to it, so it doesn't cover the logo (`.corner` in
+  `channel-tile.component.css`).
+- W68, **merge**: "Continue watching" is as small on Movies and Series as on Home (`continue-row.component.css`, `dashboard.component.css`).
+- W69, **merge**: messages are smaller, only as wide as their text, and right in the top right corner (`.toast-container` in `styles.css`).
+  Confirmations go away after 3 seconds instead of 5 (`app.module.ts`), problems still after 5 (`error.service.ts`).
+- W70, **merge**: the glow on a movie or series takes its colour from the top of the picture first, where the two meet (`glow.service.ts`).
+- W71, **merge**: a box for your own number of minutes in the reminder menu (`reminder-menu.component`, `reminder.service.ts`).
+- W72, **merge**: after a refresh, "14 new" can be clicked to see what is new, also in the message of an automatic refresh and with the new movies in Home's
+  greeting (`new-modal.component`, `showNew` in `channel-actions.service.ts`, `find_new` in `refresh.rs`, `popular.rs`, `sql.rs`).
+- W73, **merge**: "Carry on with ..." on Home opens the page of the movie or series instead of playing it, and there are many more of those lines
+  (`greeting.ts`, `greeting.component`).
+- W74, **merge**: a playlist shows "Max connections", as the provider reports it, instead of the setting "Videos at the same time". The app goes by it for
+  Multiview, downloads and recordings (`get_subscription` in `xtream.rs`, `close_oldest` in `utils.rs`, `source-tile.component`).
+- W75, **merge**: the automatic refresh also comes when the app was left on the settings, or with a pop-up open in the background (`startIfDue` in
+  `refresh.service.ts`, no longer in `home.component.ts`). Try it on the Mac with the window closed.
+- W76, **merge**: gone are Re-stream (`restream.rs`, `restream-modal`, and `warp` and `if-addrs` in `Cargo.toml`) and "Volume in the separate window".
+- W77, **make**: version 1.3.0, on GitHub for Windows only (30 December 2026), with W33 to W76. The Mac needs a `MangoIPTV.dmg` of 1.3.0, uploaded to the same
+  `v1.3.0`. Until then the README's two Mac links go to 1.2.1. Once it's there: make them `releases/latest/download/MangoIPTV.dmg` again, and change the
+  Mac's part and add its checksum in `scripts/github/release-1.3.0.md`. The owner wants patch notes short from now on.
+- W78, **merge**, in the Windows 1.3.0 since its download was replaced that day: on the cards of the popular rows, the line of how far a movie was watched is at the bottom of the card. It went through
+  the title (`.showcase .download` in `channel-tile.component.css`). The page on GitHub is much shorter too, with new pictures: keep it that way.
+- W79, **merge**, like W80 and W81 in the Windows 1.3.0 since its download was replaced again: this replaces the rule of W63. A movie or episode counts, for its progress and the history, from 1 minute into it, not after a
+  minute of watching. So skipping ahead counts at once (`STARTED_AT` and `has_begun` in `progress.rs`, `embedded.rs`).
+- W80, **merge**: while an episode loads, it says "Loading Peep Show (Season 1 - Episode 5)", with the episode's name below. Everything else says "Loading"
+  instead of "Opening" (`opening` in `embedded-player.component`).
+- W81, **merge**: when the provider gives no episodes of a show, that isn't remembered as all there is any more (`fetch_episodes` in `xtream.rs`).
+- W82, **merge**, like W83 and W84 also in the Windows 1.3.0 now: every pop-up is in the middle of the window (`NgbModalConfig` in `app.component.ts`).
+- W83, **merge**: deleting the last episode also removes the folders of its season and show, when they're empty (`remove_empty_folders` in `saved.rs`). On a
+  Mac, a hidden `.DS_Store` can keep a folder there: check that.
+- W84, **merge**: the x in "Continue watching" first asks, and says that the progress is kept (`remove` in `continue-row.component.ts`).
+- W85, **merge**, also in the Windows 1.3.0 now: when a provider writes its movies and series differently ("Heat - 1995" became "Heat (1995)"), progress,
+  history, favourites, what was hidden, "Edit info" and downloads move to the new name at the next refresh. It goes by title and year (`renamed.rs`, `identify` in
+  `titles.rs`), and those no longer count as new. A year that is in a name twice is shown once (`parse_title`, and `splitYear` in `names.ts`).
+
+Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
+
+**W33 to W85 on the Mac: all 53 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
+
+1. The owner puts `src-tauri/tmdb-key.txt` on the Mac (W41). Without it, there is no artwork, and "Popular" and the actors stay empty.
+2. Merge the whole of `origin/main`, not one by one. With c9865d4 and cb36376 of `mac` there are no conflicts, and nothing that `mac/` uses is gone.
+3. `npm install` (W47), then `ngc` and `cargo test`.
+4. Check every number in the app, and write each one under "Done here", with how it was checked. Extra attention, as the Mac can differ: W33 (its window
+   buttons), W40 (the VPN), W48 (mini player), W58 (links open the browser), W60 (smallest window), W66 (its own ffmpeg) and W75 (window closed).
+5. Then W77.
+
+W33 to W76 are from 30 December 2026: in 1.3.0 for Windows, and not on the Mac yet. The same merge also brings a fix for casting (`speaker/`), which the Mac leaves out: nothing to do for that.
 
 ## Done here, from `from-mac.md`
 

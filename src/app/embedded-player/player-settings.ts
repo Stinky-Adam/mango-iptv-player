@@ -103,6 +103,8 @@ export interface PlayerState {
   received: number | null;
   /** Where it went on from the last time, in seconds. 0 when it started from the beginning. */
   resumed: number;
+  /** Enough of this film or episode was watched to count. Never for live channels. */
+  started: boolean;
 }
 
 interface Part {

@@ -9,8 +9,8 @@ export const HOME_ROWS = [
   { id: "greeting", name: "Greeting", about: "Says hello, with what's new and what's coming up" },
   { id: "sports", name: "Football Centre", about: "Opens football fixtures, with the channels that show them" },
   { id: "continue", name: "Continue watching", about: "Movies and episodes you haven't finished" },
-  { id: "favorites", name: "Your favourite channels", about: "With what's on now" },
-  { id: "recent", name: "Recently watched channels", about: "The last ones you opened" },
+  { id: "favorites", name: "Favourited TV Channels", about: "With what's on now" },
+  { id: "recent", name: "Recently Viewed TV Channels", about: "The last ones you opened" },
   { id: "popular-movies", name: "Popular movies", about: "What people everywhere are watching right now" },
   { id: "added-movies", name: "Recently added movies", about: "The newest ones from your provider" },
   { id: "popular-series", name: "Popular series", about: "What people everywhere are watching right now" },
@@ -26,9 +26,7 @@ export class Settings {
   start_close_to_live = true;
   mpv_params?: string | null;
   default_view: number = ViewMode.All;
-  volume = 100;
   refresh_on_start = false;
-  restream_port = 3000;
   enable_tray_icon = true;
   zoom = 100;
   default_sort: number = SortType.provider;
@@ -66,6 +64,8 @@ export class Settings {
   sports_teams: string | null = null;
   /** For the greeting on the home page. Null when it was never asked, empty when there is none. */
   first_name: string | null = null;
+  /** Where descriptions, casts and artwork of movies and series come from. Null is TMDB. */
+  metadata_source: "provider" | null = null;
 }
 
 /** Long enough for any first name, and short enough for the title. */

@@ -1,7 +1,9 @@
 /** In pixels a second. */
 const SPEED = 28;
 /** Without touching the mouse or keyboard. */
-const IDLE_MS = 4000;
+const IDLE_MS = 2000;
+/** How long it goes on while another app is used, as this one may be next to it. */
+const UNUSED_MS = 5 * 60_000;
 const CHECK_MS = 500;
 /** Drawing the screen this often is enough at this speed, and half the work of what an animation does by itself. */
 const STEP_MS = 33;
@@ -16,8 +18,8 @@ const SLOW_DOWN = "cubic-bezier(0.333, 0.667, 0.667, 1)";
 
 /**
  * Moves a row slowly by itself while nobody uses the app, to the end and back. What is inside is moved, which only becomes
- * scrolling when it stops: scrolling makes the browser work out the page again each time. It rests when another app is used, as it
- * would otherwise keep a laptop busy, and warm, all day. Use it outside Angular.
+ * scrolling when it stops: scrolling makes the browser work out the page again each time. It rests when another app has been used for a
+ * while, as it would otherwise keep a laptop busy, and warm, all day. Use it outside Angular.
  */
 export class AutoRoll {
   private stopped = new AbortController();
@@ -27,6 +29,7 @@ export class AutoRoll {
   private began = 0;
   private ends = 0;
   private lastUsed = performance.now();
+  private lastFocus = performance.now();
   private mouse = "";
   private direction = 1;
   private restUntil = 0;
@@ -40,7 +43,6 @@ export class AutoRoll {
     window.addEventListener("pointermove", (event) => this.moved(event), options);
     // In a wider window the row ends sooner, and would go on past its last one.
     for (const name of ["pointerdown", "wheel", "keydown", "resize"]) window.addEventListener(name, () => this.halt(), options);
-    window.addEventListener("blur", () => this.finish(), options);
     this.timer = setInterval(() => this.check(), CHECK_MS);
   }
 
@@ -65,10 +67,11 @@ export class AutoRoll {
   }
 
   private check() {
+    if (document.hasFocus()) this.lastFocus = performance.now();
     const wanted =
       performance.now() - this.lastUsed >= IDLE_MS &&
       !document.hidden &&
-      document.hasFocus() &&
+      performance.now() - this.lastFocus < UNUSED_MS &&
       !document.body.classList.contains("modal-open") &&
       // Not under the mouse, as someone may be about to click, and not behind a video.
       !this.strip.matches(":hover") &&

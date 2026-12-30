@@ -280,9 +280,11 @@ impl Video for Arc<PretendVideo> {
     }
 
     async fn send_sound(&self, from: f64, target: String) -> Result<f64> {
+        // First as a film, and after skipping as a channel.
+        let format = if self.sender.lock().unwrap().is_none() { "matroska" } else { "mpegts" };
         let sender = Program::new("ffmpeg")
             .args(["-loglevel", "quiet", "-f", "lavfi", "-i", "testsrc=s=64x64:r=25", "-f", "lavfi", "-i", "sine"])
-            .args(["-t", "120", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-f", "matroska", &target])
+            .args(["-t", "120", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-f", format, &target])
             .stdin(Stdio::null())
             .spawn()?;
         if let Some(mut old) = self.sender.lock().unwrap().replace(sender) {

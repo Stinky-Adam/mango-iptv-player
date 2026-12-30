@@ -3,17 +3,23 @@
 use anyhow::{Result, anyhow};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::atomic::{AtomicU64, Ordering},
+};
 use tokio::{sync::Notify, task::block_in_place};
 
 use crate::{
-    log, m3u,
+    edits, log, m3u, media_type,
     setup::Failure,
     source_type, sql,
-    types::Source,
+    titles::identify,
+    types::{Channel, Source},
     xtream::{self, Saving},
 };
 
+/// Of each kind. More than anyone looks through, such as when a provider gives everything another name.
+const MAX_NEW: usize = 500;
 const PROGRESS_EVENT: &str = "refresh-progress";
 /// Ends waiting for the provider.
 static CANCEL: Notify = Notify::const_new();
@@ -58,6 +64,8 @@ struct Progress<'a> {
 pub struct Outcome {
     name: String,
     failure: Option<Failure>,
+    /// What wasn't there before.
+    added: Vec<Channel>,
 }
 
 /// Stops the `refresh` with this number, also if it still has to start. The playlist it is working
@@ -88,6 +96,8 @@ async fn refresh_each(app: &AppHandle, id: u64, sources: Vec<Source>) -> Option<
     let mut outcomes = Vec::with_capacity(count);
     for (place, source) in sources.into_iter().enumerate() {
         let name = source.name.clone();
+        let source_id = source.id.unwrap_or_default();
+        let before = block_in_place(|| sql::get_names_and_urls(source_id));
         let report = |step| {
             if CANCELLED.load(Ordering::Relaxed) == id {
                 return Err(Cancelled.into());
@@ -103,9 +113,35 @@ async fn refresh_each(app: &AppHandle, id: u64, sources: Vec<Source>) -> Option<
             Err(e) if e.is::<Cancelled>() => return None,
             result => result.err().map(Failure::from),
         };
-        outcomes.push(Outcome { name: name.clone(), failure });
+        // The refresh is done, so this isn't worth failing for.
+        let added = block_in_place(|| find_new(source_id, &before?)).unwrap_or_else(|e| {
+            log::log(format!("Failed to look for what is new: {e:?}"));
+            Vec::new()
+        });
+        outcomes.push(Outcome { name: name.clone(), failure, added });
     }
     Some(outcomes)
+}
+
+fn find_new(source_id: i64, before: &HashSet<(u8, String)>) -> Result<Vec<Channel>> {
+    let had: HashSet<u8> = before.iter().map(|x| x.0).collect();
+    let titles: HashSet<_> = before.iter().filter(|x| x.0 != media_type::LIVESTREAM).map(|x| (x.0, identify(&x.1))).collect();
+    let mut counts: HashMap<u8, usize> = HashMap::new();
+    let mut seen = HashSet::new();
+    sql::find_shown(source_id, |x| {
+        if !had.contains(&x.media_type) || !is_new(x, before) || titles.contains(&(x.media_type, identify(&x.name))) || !seen.insert((x.media_type, x.name.clone())) {
+            return false;
+        }
+        let count = counts.entry(x.media_type).or_default();
+        *count += 1;
+        *count <= MAX_NEW
+    })
+}
+
+/// Some channels are named after what is on, so another name for the same address isn't new.
+fn is_new(channel: &Channel, before: &HashSet<(u8, String)>) -> bool {
+    let known = |x: &String| before.contains(&(channel.media_type, x.clone()));
+    !known(&channel.name) && !channel.url.as_ref().is_some_and(known)
 }
 
 async fn refresh_source(
@@ -125,6 +161,7 @@ async fn refresh_source(
         source_type::XTREAM => xtream::get_xtream(source, Saving::Refresh, report).await?,
         _ => return Err(anyhow!("invalid source_type")),
     }
+    edits::reload()?;
     if let Some(id) = id {
         sql::update_source_last_updated(id)?;
     }
@@ -148,5 +185,25 @@ async fn switch_to_login(
             log::log(format!("Stays a playlist link: {e:?}"));
             Ok(false)
         }
+    }
+}
+
+#[cfg(test)]
+mod test_refresh {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn knows_what_is_new() {
+        let before = HashSet::from([(0, "Event 1: A v B".to_string()), (0, "http://x/1".to_string()), (1, "Heat".to_string())]);
+        let is_new = |kind: u8, name: &str, url: &str| {
+            let channel = json!({"name": name, "url": url, "media_type": kind, "favorite": false});
+            is_new(&serde_json::from_value(channel).unwrap(), &before)
+        };
+        assert!(is_new(0, "Sky Two", "http://x/2"));
+        assert!(!is_new(0, "Event 1: C v D", "http://x/1"));
+        assert!(!is_new(1, "Heat", "http://y/9"));
+        // The same name, but another kind.
+        assert!(is_new(2, "Heat", "http://x/1"));
     }
 }

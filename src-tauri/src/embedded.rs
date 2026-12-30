@@ -115,6 +115,8 @@ pub(crate) struct Active {
     pub(crate) opened: AtomicU32,
     /// The viewer skipped since then, so where to play is up to them.
     skipped: AtomicBool,
+    /// When the credits start, and of which film or episode.
+    credits: StdMutex<Option<(Option<i64>, f64)>>,
     #[cfg(debug_assertions)]
     asked: Instant,
     /// Whether these were printed: what is in it, and that there is a picture.
@@ -182,7 +184,7 @@ impl Player {
         self.get(name, "double")?.as_f64()
     }
 
-    fn text(&self, name: &str) -> Option<String> {
+    pub(crate) fn text(&self, name: &str) -> Option<String> {
         self.get(name, "string")?.as_str().map(str::to_string)
     }
 
@@ -549,6 +551,8 @@ struct PlayerState {
     received: Option<f64>,
     /// Where it went on from the last time, in whole seconds. 0 when it started from the beginning.
     resumed: i64,
+    /// Far enough into this film or episode to count as watched. Never for live channels.
+    started: bool,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -666,6 +670,14 @@ pub async fn get_chapters(app: AppHandle, session: u32) -> Result<Vec<crate::ski
         Ok(player.text("chapter-list").and_then(|x| serde_json::from_str(&x).ok()).unwrap_or_default())
     })
     .await
+}
+
+/// So it counts as finished from there on.
+pub fn set_credits(session: u32, id: Option<i64>, credits: Option<f64>) {
+    // It may have been closed in the meantime.
+    if let Ok(active) = find(session) {
+        *lock(&active.credits) = credits.map(|x| (id, x));
+    }
 }
 
 /// Moves and resizes the videos.
@@ -951,6 +963,7 @@ pub async fn play(
             channel: channel.clone(),
             opened: AtomicU32::new(0),
             skipped: AtomicBool::new(false),
+            credits: StdMutex::new(None),
             #[cfg(debug_assertions)]
             asked: Instant::now(),
             #[cfg(debug_assertions)]
@@ -995,8 +1008,7 @@ async fn play_in_turn(
         .count();
     if let Some(limit) = limit.filter(|limit| same_source > 0 && same_source >= usize::from(*limit)) {
         bail!(
-            "This source is set to {limit} stream{} at a time. If your provider allows more, change \
-            \"Max streams\" for it in the settings",
+            "Your provider allows {limit} stream{} at a time",
             if limit == 1 { "" } else { "s" }
         );
     }
@@ -1044,10 +1056,8 @@ async fn play_in_turn(
     let key = format!("embedded-{}", active.session);
     let source_id = source.as_ref().and_then(|s| s.id);
 
-    // Without a limit of its own a source gets 1 stream, unless more are asked for like this.
-    let asked_for_more = !request.alongside.is_empty() && limit.is_none();
-    if let Some(source) = source.as_ref().filter(|_| !asked_for_more) {
-        _ = utils::handle_max_streams(source, &state)
+    if let Some(source) = source.as_ref().filter(|_| request.alongside.is_empty()) {
+        _ = utils::close_oldest(source, &state)
             .await
             .map_err(|e| log::log(format!("{:?}", e)));
     }
@@ -1183,7 +1193,7 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
     loop {
         tokio::select! {
             _ = active.token.cancelled() => {
-                save_place(player, &stream, place, false).await;
+                save_place(player, &stream, active, place).await;
                 return Ok(());
             }
             _ = route.changed() => {
@@ -1247,7 +1257,7 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
 
         let item = state.episode as usize;
         if let Some(last) = place.filter(|x| playing && x.item != item) {
-            save_place(player, &stream, Some(last), item > last.item).await;
+            save_place(player, &stream, active, Some(last)).await;
             place = None;
             changed_episode = Some(Instant::now());
         }
@@ -1255,9 +1265,11 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
             place = Some(Place { item, position: state.position as f64, duration: state.duration as f64 });
             if saved.elapsed() > SAVE_PLACE_EVERY && !state.paused {
                 saved = Instant::now();
-                save_place(player, &stream, place, false).await;
+                save_place(player, &stream, active, place).await;
             }
         }
+        // Not by `state.position`, which can still be that of the last episode.
+        state.started = !stream.live && place.is_some_and(|x| progress::has_begun(x.position));
 
         ready = state.ready;
         if last_state.as_ref() != Some(&state) {
@@ -1291,7 +1303,7 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
                 bail!("The stream could not be opened");
             }
             if !stream.live {
-                save_place(player, &stream, place, false).await;
+                save_place(player, &stream, active, place).await;
                 if !vpn::is_ready() {
                     bail!("The VPN isn't connected, so the video stopped");
                 }
@@ -1486,14 +1498,15 @@ fn keep_recording(player: &Player, active: &Active) {
     }
 }
 
-/// Lets it go on from there the next time, and tells the page. `skipped` when the next episode has begun.
-async fn save_place(player: &Player, stream: &Stream, place: Option<Place>, skipped: bool) {
+/// Lets it go on from there the next time, and tells the page.
+async fn save_place(player: &Player, stream: &Stream, active: &Active, place: Option<Place>) {
     let Some(place) = place else { return };
     let Some(Item { id, key: Some(key) }) = stream.items.get(place.item) else {
         return;
     };
     let key = key.clone();
-    let save = move || progress::save(&key, place.position, place.duration, skipped);
+    let credits = lock(&active.credits).filter(|x| x.0 == *id).map(|x| x.1);
+    let save = move || progress::save(&key, place.position, place.duration, credits);
     match tauri::async_runtime::spawn_blocking(save).await.map_err(Into::into).and_then(|x| x) {
         Ok(Some(progress)) => _ = player.app.emit_to(WINDOW, PROGRESS_EVENT, json!({ "id": id, "progress": progress })),
         Ok(None) => {}
@@ -1675,6 +1688,7 @@ fn get_snapshot(player: &Player, active: &Active, live: bool, was_ready: bool) -
             .filter(|_| live)
             .map(|(_, range)| (range.end * 10.0).round() / 10.0),
         resumed: 0,
+        started: false,
         tracks: tracks.into_iter().filter(|t| t.kind != "video").collect(),
     };
     Some(Snapshot {

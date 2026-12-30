@@ -7,7 +7,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  min-height: min(43rem, 82vh);
+  min-height: min(46rem, 88vh);
   padding: 6rem 2.5rem 2rem;
 }
 
@@ -17,16 +17,14 @@
   padding-top: 5.5rem;
 }
 
-/* Fades into the page at the bottom and behind the text */
+/* Has faded into the page where the text starts. How high that is, is measured in details.component.ts */
 .art {
   position: absolute;
   inset: 0;
+  bottom: calc(2rem + var(--words, 15rem));
   background-position: center 20%;
   background-size: cover;
-  -webkit-mask-image: linear-gradient(to top, transparent 4%, rgba(0, 0, 0, 0.32) 45%, #000 76%),
-    linear-gradient(to right, rgba(0, 0, 0, 0.22) 12%, #000 72%);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to top, transparent, rgba(0, 0, 0, 0.25) 4rem, rgba(0, 0, 0, 0.75) 9rem, #000 13rem);
   animation: appear 0.5s ease-out;
 }
 
@@ -85,7 +83,13 @@
 }
 
 .about {
+  flex: 1;
   min-width: 0;
+}
+
+/* Longer lines are hard to read. The buttons can go on */
+h1,
+.description {
   max-width: 44rem;
 }
 
@@ -109,9 +113,26 @@ h1 {
 .line {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1.35rem;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
   color: #d9d2d0;
   font-size: 0.95rem;
+}
+
+.line > * {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* A dot between two of them */
+.line > * + *::before {
+  width: 0.25rem;
+  height: 0.25rem;
+  margin-right: 0.7rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+  content: "";
 }
 
 .rating {
@@ -140,21 +161,120 @@ h1 {
   min-height: 4.8rem;
 }
 
-.buttons {
+.buttons,
+.together {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
 }
 
-@media (max-width: 1100px) {
-  .buttons {
-    gap: 0.5rem;
-  }
+.together {
+  flex-wrap: nowrap;
+}
 
+@media (max-width: 1500px) {
   .buttons .btn {
     --bs-btn-padding-x: 1rem;
   }
+}
+
+.videos {
+  --row-gap: 0;
+  --row-title: 1.15rem;
+  padding: 1.75rem 2.5rem 0;
+}
+
+.video {
+  flex: none;
+  /* Or the pictures don't line up when only some names have two lines */
+  align-self: flex-start;
+  width: 15rem;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  text-align: left;
+}
+
+.thumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.55rem;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+
+.thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbnail app-icon {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.65rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  transition: background-color 0.15s;
+}
+
+/* On top, as the picture covers an outline */
+.thumbnail::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  border-radius: inherit;
+  content: "";
+  transition: border-color 0.15s;
+}
+
+.video:is(:hover, :focus-visible) .thumbnail::after {
+  border-color: var(--accent);
+}
+
+.video:is(:hover, :focus-visible) app-icon {
+  color: var(--on-accent);
+  background: var(--button);
+}
+
+.sources {
+  max-width: 44rem;
+  padding: 1.75rem 2.5rem 0;
+}
+
+.sources h2 {
+  margin-bottom: 0.5rem;
+  font: 600 1.15rem/1.3 var(--heading);
+}
+
+.sources app-channel-versions {
+  margin-inline: -0.6rem;
+}
+
+.kind {
+  display: block;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Two lines */
+.video strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .facts {
@@ -359,6 +479,8 @@ dd {
 
 @media (max-width: 760px) {
   .hero,
+  .videos,
+  .sources,
   .facts,
   .episodes {
     padding-inline: 1.25rem;

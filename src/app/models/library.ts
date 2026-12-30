@@ -18,10 +18,14 @@ export interface Episode {
 }
 
 /** Matches `Details` in src-tauri/src/details.rs */
-/** Matches `Rating` in details.rs */
-export interface Rating {
-  rating: string;
-  from_imdb: boolean;
+/** Matches `Artwork` in src-tauri/src/details.rs */
+export interface Artwork {
+  picture: string | null;
+  /** The title is part of the picture. */
+  titled: boolean;
+  logo: string | null;
+  /** Such as "2026 · Drama". */
+  about: string | null;
 }
 
 /** Matches `Age` in src-tauri/src/age.rs */
@@ -36,20 +40,26 @@ export interface Details {
   year?: string;
   description?: string;
   rating?: string;
-  rating_from_imdb: boolean;
   age?: Age;
   minutes?: number;
   genres: string[];
   cast: string[];
   directors: string[];
   country?: string;
-  awards?: string;
   poster?: string;
   background?: string;
   logo?: string;
   trailer?: string;
+  videos: Video[];
   imdb_id?: string;
   episodes: EpisodeDetails[];
+}
+
+/** On YouTube. */
+export interface Video {
+  id: string;
+  name: string;
+  kind: string;
 }
 
 export interface EpisodeDetails {

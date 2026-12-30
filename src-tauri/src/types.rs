@@ -1,6 +1,5 @@
 use std::{
     collections::HashMap,
-    process::Child,
     sync::{Arc, atomic::AtomicBool},
     thread::JoinHandle,
 };
@@ -130,9 +129,7 @@ pub struct Settings {
     pub mpv_params: Option<String>,
     pub use_stream_caching: Option<bool>,
     pub default_view: Option<u8>,
-    pub volume: Option<u8>,
     pub refresh_on_start: Option<bool>,
-    pub restream_port: Option<u16>,
     pub enable_tray_icon: Option<bool>,
     pub zoom: Option<u16>,
     pub default_sort: Option<u8>,
@@ -172,6 +169,8 @@ pub struct Settings {
     pub sports_teams: Option<String>,
     /// For the greeting on the home page. Nothing when it was never asked, empty when there is none.
     pub first_name: Option<String>,
+    /// "provider", or TMDB when it was never chosen.
+    pub metadata_source: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
@@ -261,17 +260,7 @@ pub struct EPGNotify {
 pub struct AppState {
     pub notify_stop: Arc<AtomicBool>,
     pub thread_handle: Option<JoinHandle<Result<(), anyhow::Error>>>,
-    pub restream_stop_signal: Arc<AtomicBool>,
-    pub restream_child: Option<Child>,
-
     pub play_stop: HashMap<i64, IndexMap<String, CancellationToken>>,
-}
-
-#[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]
-pub struct NetworkInfo {
-    pub port: u16,
-    pub local_ips: Vec<String>,
-    pub wan_ip: Option<String>,
 }
 
 #[derive(Clone, PartialEq, Debug, Deserialize, Serialize)]

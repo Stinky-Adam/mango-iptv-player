@@ -105,7 +105,7 @@ impl Track {
     }
 }
 
-fn create_secret() -> String {
+pub fn create_secret() -> String {
     let mut secret = [0; 16];
     aws_lc_rs::rand::fill(&mut secret).expect("random numbers");
     secret.iter().map(|x| format!("{x:02x}")).collect()
@@ -128,23 +128,23 @@ impl Drop for Sound {
 }
 
 impl Sound {
-    /// `send` tells the player to start sending to an address. It returns the moment it begins with, which
+    /// `send` tells the player to start sending to an address, to which it adds the kind of file. It returns the moment it begins with, which
     /// is a bit before `from` as pictures can't start just anywhere.
     pub async fn begin(from: f64, send: impl AsyncFnOnce(String) -> Result<f64>) -> Result<Self> {
         let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
-        let target = format!("tcp://{}/sound.mkv", listener.local_addr()?);
+        let target = format!("tcp://{}/sound", listener.local_addr()?);
         // Reads all the time, as the player waits whenever nobody takes what it sends.
         let (found, beginning) = oneshot::channel();
         let (add, parts) = mpsc::unbounded_channel();
         let receive = Task(tokio::spawn(async move { _ = receive(listener, found, add).await }));
         let both = async { tokio::try_join!(send(target), async { beginning.await.context("There is no sound in it") }) };
-        let (first, found) = timeout(BEGIN_TIMEOUT, both).await.context("The player sent no sound")??;
+        let (first, (found, format)) = timeout(BEGIN_TIMEOUT, both).await.context("The player sent no sound")??;
         let before = found.first - found.sound;
         let start = first - if (-MAX_BEFORE..=MAX_BEFORE).contains(&before) { before } else { HALF_PIECE };
         let skipped = (from - start).max(0.0);
 
         let track = Arc::new(Track::new());
-        let (converter, mut tasks) = convert(parts, skipped, track.clone())?;
+        let (converter, mut tasks) = convert(parts, format, skipped, track.clone())?;
         tasks.push(receive);
         Ok(Self { start: start + skipped - MP3_DELAY, path: track.path.clone(), track, _converter: converter, _tasks: tasks })
     }
@@ -165,7 +165,7 @@ impl Drop for Task {
 
 /// Takes what the player sends and passes on the sound. There is no limit to how much of that can wait: when the player
 /// has to wait, its picture stops too.
-async fn receive(listener: TcpListener, found: oneshot::Sender<Beginning>, add: mpsc::UnboundedSender<Bytes>) -> Result<()> {
+async fn receive(listener: TcpListener, found: oneshot::Sender<(Beginning, &'static str)>, add: mpsc::UnboundedSender<Bytes>) -> Result<()> {
     let (mut stream, _) = listener.accept().await?;
     let (mut part, mut reader, mut received) = (vec![0; PART], Reader::new(), 0);
     let mut found = Some(found);
@@ -176,7 +176,7 @@ async fn receive(listener: TcpListener, found: oneshot::Sender<Beginning>, add: 
         if let Some(beginning) = reader.get_beginning()
             && let Some(found) = found.take()
         {
-            _ = found.send(beginning);
+            _ = found.send((beginning, reader.get_format()));
         }
         if length == 0 || (found.is_some() && received > MAX_BEGINNING) {
             return Ok(());
@@ -185,7 +185,7 @@ async fn receive(listener: TcpListener, found: oneshot::Sender<Beginning>, add: 
     }
 }
 
-fn convert(mut parts: mpsc::UnboundedReceiver<Bytes>, skipped: f64, track: Arc<Track>) -> Result<(Child, Vec<Task>)> {
+fn convert(mut parts: mpsc::UnboundedReceiver<Bytes>, format: &str, skipped: f64, track: Arc<Track>) -> Result<(Child, Vec<Task>)> {
     // Fills gaps with silence, so the sound stays in step with the picture.
     let filter = format!(
         "asetpts=PTS-STARTPTS,aresample=48000:async=1000:first_pts=0,atrim=start={skipped:.3},asetpts=PTS-STARTPTS"
@@ -193,7 +193,7 @@ fn convert(mut parts: mpsc::UnboundedReceiver<Bytes>, skipped: f64, track: Arc<T
     let mut command = Command::new(get_bin("ffmpeg"));
     command
         .args(["-hide_banner", "-loglevel", "quiet", "-nostats"])
-        .args(["-analyzeduration", "500000", "-f", "matroska", "-i", "pipe:0"])
+        .args(["-analyzeduration", "500000", "-f", format, "-i", "pipe:0"])
         .args(["-map", "0:a:0", "-vn", "-sn", "-dn", "-af", &filter, "-ac", "2"])
         .args(["-c:a", "libmp3lame", "-b:a", "192k", "-write_xing", "0", "-id3v2_version", "0"])
         .args(["-flush_packets", "1", "-f", "mp3", "pipe:1"])

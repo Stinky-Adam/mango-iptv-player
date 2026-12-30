@@ -1,57 +1,74 @@
-//! Descriptions, ratings, casts and artwork of films and shows. The provider's own information
-//! comes first. What it leaves out is added from Cinemeta, a free database based on IMDb.
+//! Descriptions, ratings, casts and artwork of films and shows, from TMDB (tmdb.rs) and the provider. The user chooses which of them comes first, and
+//! the other fills in what is missing.
 
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use chrono::Utc;
 use reqwest::Client;
-use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use url::Url;
 
 use crate::{
     age::{self, Age},
-    cache, edits, log, media_type, source_type, sql,
-    titles::{parse_title, simplify},
+    cache,
+    cast::Actor,
+    edits, log, media_type, source_type, sql,
+    titles::parse_title,
+    tmdb::{self, Found},
     types::Channel,
     xtream,
 };
 
-pub const CINEMETA: &str = "https://v3-cinemeta.strem.io";
 const TIMEOUT: Duration = Duration::from_secs(12);
+/// Some networks never answer for a website they block. The provider's information shouldn't wait for that.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_PICTURE: usize = 20 * 1024 * 1024;
 const KEEP_FOR: i64 = 30 * 24 * 60 * 60;
-/// New films may still be added to the database.
-const KEEP_NOTHING_FOR: i64 = 2 * 24 * 60 * 60;
+/// New films may still be added, and get their artwork later.
+const KEEP_INCOMPLETE_FOR: i64 = 2 * 24 * 60 * 60;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Details {
     pub title: String,
+    /// Such as "2026", or "2008–2013" of a show that is over.
     pub year: Option<String>,
+    pub ended: Option<i32>,
     pub description: Option<String>,
     pub rating: Option<String>,
-    /// Otherwise the rating is the provider's.
-    pub rating_from_imdb: bool,
-    /// Only when the provider says it, see age.rs.
     pub age: Option<Age>,
     pub minutes: Option<i64>,
     pub genres: Vec<String>,
     pub cast: Vec<String>,
+    /// The same people with their photos and roles, if TMDB knows them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub actors: Vec<Actor>,
     pub directors: Vec<String>,
     pub country: Option<String>,
-    pub awards: Option<String>,
     /// Only for shows is this needed: playlists have pictures of episodes instead.
     pub poster: Option<String>,
     pub background: Option<String>,
+    /// The title is part of the background.
+    pub titled: bool,
     /// The title as a picture with a transparent background.
     pub logo: Option<String>,
     /// Id of a YouTube video.
     pub trailer: Option<String>,
+    /// Trailers first, and then what else there is to see of it.
+    pub videos: Vec<Video>,
     pub imdb_id: Option<String>,
+    /// TMDB's number of it.
+    pub tmdb: Option<i64>,
     pub episodes: Vec<EpisodeDetails>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Video {
+    /// Of YouTube.
+    pub id: String,
+    pub name: String,
+    /// Such as "Trailer" or "Behind the scenes".
+    pub kind: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -65,178 +82,166 @@ pub struct EpisodeDetails {
     pub released: Option<String>,
 }
 
-fn get_kind(media_type: u8) -> Result<&'static str> {
-    match media_type {
-        media_type::MOVIE => Ok("movie"),
-        media_type::SERIE => Ok("series"),
+fn is_series(channel: &Channel) -> Result<bool> {
+    match channel.media_type {
+        media_type::MOVIE => Ok(false),
+        media_type::SERIE => Ok(true),
         _ => bail!("Only films and shows have details"),
     }
 }
 
-/// Only the poster, which takes a single small request.
-pub async fn get_poster(channel: Channel) -> Result<Option<String>> {
-    let kind = get_kind(channel.media_type)?;
-    if let Some(id) = edits::get_imdb_id(&channel) {
-        return Ok(get_chosen(kind, &id).await?.poster);
-    }
-    let key = format!("poster:{kind}:{}", channel.name);
-    if let Some(saved) = load(&key)? {
-        return Ok(saved.poster);
-    }
-    let (title, year) = parse_title(&channel.name);
-    let found = search_database(&get_client()?, kind, &title, year).await?;
-    let details = found.as_ref().map(read_database).unwrap_or_default();
-    save(&key, &details);
-    Ok(details.poster)
+/// The same for every copy of it in the playlists, unless the user chose another title.
+fn get_key(what: &str, channel: &Channel) -> String {
+    let chosen = edits::get_imdb_id(channel);
+    format!("{what}:{}:{}", channel.media_type, chosen.as_ref().unwrap_or(&channel.name))
 }
 
-#[derive(Debug, Serialize)]
-pub struct Rating {
-    rating: String,
-    from_imdb: bool,
-}
-
-/// Only the rating, the same as in `get_details`. The provider is only asked about what isn't on
-/// IMDb, as lists show many films at once.
-pub async fn get_rating(channel: Channel) -> Result<Option<Rating>> {
-    let kind = get_kind(channel.media_type)?;
-    if let Some(id) = edits::get_imdb_id(&channel) {
-        return Ok(get_chosen(kind, &id).await?.rating.map(|rating| Rating { rating, from_imdb: true }));
+/// Which one of TMDB it is, with what a cover needs. Takes a single small request.
+async fn find(channel: &Channel) -> Result<Option<Found>> {
+    let series = is_series(channel)?;
+    let key = get_key("found", channel);
+    if let Some(known) = cache::recall(&key, |x: &Option<Found>| if x.is_some() { KEEP_FOR } else { KEEP_INCOMPLETE_FOR })? {
+        return Ok(known);
     }
-    let key = format!("rating:{kind}:{}", channel.name);
-    let saved = match load(&format!("{kind}:{}", channel.name))? {
-        Some(details) => Some(details),
-        None => load(&key)?,
-    };
-    let details = match saved {
-        Some(details) => details,
+    let found = match edits::get_imdb_id(channel) {
+        Some(id) => tmdb::find_by_imdb(series, &id).await?,
         None => {
             let (title, year) = parse_title(&channel.name);
-            let mut found = get_from_database(kind, &title, year).await?;
-            if found.rating.is_none() {
-                found = get_from_provider(&channel).await.unwrap_or_else(|e| {
-                    log::log(format!("No rating from the provider: {e:#}"));
-                    Details::default()
-                });
-            }
-            // Without the id it's looked up again sooner, as IMDb may have a rating by then.
-            let details = Details {
-                imdb_id: found.imdb_id,
-                rating: found.rating,
-                rating_from_imdb: found.rating_from_imdb,
-                ..Default::default()
-            };
-            save(&key, &details);
-            details
+            tmdb::find(series, &title, year).await?
         }
     };
-    let from_imdb = details.rating_from_imdb;
-    Ok(details.rating.map(|rating| Rating { rating, from_imdb }))
+    cache::remember(&key, &found)?;
+    Ok(found)
+}
+
+pub async fn get_poster(channel: Channel) -> Result<Option<String>> {
+    Ok(find(&channel).await?.and_then(|x| x.poster))
+}
+
+pub async fn get_rating(channel: Channel) -> Result<Option<String>> {
+    Ok(find(&channel).await?.and_then(|x| x.rating))
+}
+
+/// Everything but the episodes. Nothing if it isn't there.
+pub async fn get_from_tmdb(channel: &Channel) -> Result<Option<Details>> {
+    let key = get_key("from tmdb, with videos", channel);
+    let keep_for = |x: &Details| if x.titled || x.logo.is_none() || x.background.is_none() { KEEP_INCOMPLETE_FOR } else { KEEP_FOR };
+    if let Some(known) = cache::recall(&key, keep_for)? {
+        return Ok(Some(known));
+    }
+    let Some(found) = find(channel).await? else { return Ok(None) };
+    let mut details = tmdb::get_details(is_series(channel)?, found.number).await?;
+    // The same as on the cover.
+    details.rating = found.rating;
+    cache::remember(&key, &details)?;
+    Ok(Some(details))
+}
+
+async fn get_episodes(number: i64) -> Result<Vec<EpisodeDetails>> {
+    let key = format!("episodes:{number}");
+    if let Some(known) = cache::recall(&key, |_| KEEP_INCOMPLETE_FOR)? {
+        return Ok(known);
+    }
+    let episodes = tmdb::get_episodes(number).await?;
+    cache::remember(&key, &episodes)?;
+    Ok(episodes)
 }
 
 pub async fn get_details(channel: Channel) -> Result<Details> {
-    let kind = get_kind(channel.media_type)?;
-    if let Some(id) = edits::get_imdb_id(&channel) {
-        return get_chosen(kind, &id).await;
-    }
-    let key = format!("{kind}:{}", channel.name);
-    if let Some(saved) = load(&key)? {
-        return Ok(saved);
-    }
+    let series = is_series(&channel)?;
+    let found = get_from_tmdb(&channel).await.unwrap_or_else(|e| {
+        log::log(format!("No details from TMDB: {e:#}"));
+        None
+    });
     let (title, year) = parse_title(&channel.name);
-    let (provided, found) = tokio::join!(
-        get_from_provider(&channel),
-        get_from_database(kind, &title, year)
-    );
-    let failed = found.is_err();
-    let provided = provided.unwrap_or_else(|e| {
-        log::log(format!("No details from the provider: {e:#}"));
-        Details::default()
-    });
-    let found = found.unwrap_or_else(|e| {
-        log::log(format!("No details from the database: {e:#}"));
-        Details::default()
-    });
-    let mut details = merge(provided, found);
-    details.title = title;
+    let mut details = match found {
+        Some(found) if tmdb::is_chosen() => found,
+        found => {
+            let found = found.unwrap_or_default();
+            // The provider's is of the wrong one, if the user chose another title.
+            let provided = if edits::get_imdb_id(&channel).is_some() { Details::default() } else { get_provided(&channel).await };
+            merge(provided, found)
+        }
+    };
+    if details.title.is_empty() {
+        details.title = title;
+    }
     details.year = details.year.or(year.map(|year| year.to_string()));
-    if !failed {
-        save(&key, &details);
+    if let Some(number) = details.tmdb.filter(|_| series) {
+        details.episodes = get_episodes(number).await.unwrap_or_else(|e| {
+            log::log(format!("No details of the episodes: {e:#}"));
+            Vec::new()
+        });
     }
     Ok(details)
 }
 
+/// Nothing when the provider can't be asked.
+async fn get_provided(channel: &Channel) -> Details {
+    let key = get_key("from the provider", channel);
+    if let Ok(Some(known)) = cache::recall(&key, |_| KEEP_FOR) {
+        return known;
+    }
+    match get_from_provider(channel).await {
+        Ok(details) => {
+            if let Err(e) = cache::remember(&key, &details) {
+                log::log(format!("Failed to keep the details: {e:#}"));
+            }
+            details
+        }
+        Err(e) => {
+            log::log(format!("No details from the provider: {e:#}"));
+            Details::default()
+        }
+    }
+}
+
+/// The provider's first.
 fn merge(provided: Details, found: Details) -> Details {
     let either = |a: Vec<String>, b: Vec<String>| if a.is_empty() { b } else { a };
     Details {
-        title: provided.title,
-        // IMDb is the more precise one here, and its artwork has no text on it.
-        rating_from_imdb: found.rating.is_some(),
-        rating: found.rating.or(provided.rating),
-        age: provided.age,
-        year: found.year.or(provided.year),
-        background: found.background.or(provided.background),
-        genres: either(found.genres, provided.genres),
         description: provided.description.or(found.description),
+        // The same as on the cover.
+        rating: found.rating.or(provided.rating),
+        // The British one, while providers have the American one.
+        age: found.age.or(provided.age),
+        // Also says when a show was over.
+        year: found.year.or(provided.year),
         minutes: provided.minutes.or(found.minutes),
-        cast: either(provided.cast, found.cast),
+        genres: either(provided.genres, found.genres),
+        // With photos.
+        cast: either(found.cast, provided.cast),
         directors: either(provided.directors, found.directors),
         country: provided.country.or(found.country),
-        awards: found.awards,
-        poster: found.poster,
-        logo: found.logo,
+        titled: provided.background.is_none() && found.titled,
+        background: provided.background.or(found.background),
         trailer: provided.trailer.or(found.trailer),
-        imdb_id: found.imdb_id,
-        episodes: found.episodes,
+        ..found
     }
 }
 
-pub(crate) fn load(key: &str) -> Result<Option<Details>> {
-    let conn = cache::get_details()?;
-    let saved: Option<(String, i64)> = conn
-        .prepare_cached("SELECT data, saved FROM details WHERE name = ?")?
-        .query_row([key], |row| Ok((row.get(0)?, row.get(1)?)))
-        .optional()?;
-    let Some((data, saved)) = saved else {
-        return Ok(None);
-    };
-    let details: Details = serde_json::from_str(&data)?;
-    let keep_for = match details.imdb_id {
-        Some(_) => KEEP_FOR,
-        None => KEEP_NOTHING_FOR,
-    };
-    Ok((Utc::now().timestamp() - saved < keep_for).then_some(details))
+/// Wide, for the cards of what is popular and new.
+#[derive(Default, Serialize)]
+pub struct Artwork {
+    picture: Option<String>,
+    /// The title is part of the picture.
+    titled: bool,
+    logo: Option<String>,
+    /// Such as "2026 · Drama".
+    about: Option<String>,
 }
 
-/// What was found can be shown even when it can't be kept.
-pub(crate) fn save(key: &str, details: &Details) {
-    let save = || -> Result<()> {
-        cache::get_details()?.execute(
-            "INSERT OR REPLACE INTO details VALUES (?, ?, ?)",
-            params![key, serde_json::to_string(details)?, Utc::now().timestamp()],
-        )?;
-        Ok(())
-    };
-    if let Err(e) = save() {
-        log::log(format!("Failed to keep the details: {e:#}"));
-    }
-}
-
-/// Of the title that the user chose. Nothing from the provider then, as that is about the wrong one.
-async fn get_chosen(kind: &str, id: &str) -> Result<Details> {
-    let key = format!("chosen:{kind}:{id}");
-    if let Some(saved) = load(&key)? {
-        return Ok(saved);
-    }
-    let meta = fetch_title(&get_client()?, kind, id).await?;
-    let details = Details { title: text(&meta, "name").unwrap_or_default(), ..read_database(&meta) };
-    save(&key, &details);
-    Ok(details)
-}
-
-async fn fetch_title(client: &Client, kind: &str, id: &str) -> Result<Value> {
-    let url = Url::parse(&format!("{CINEMETA}/meta/{kind}/{id}.json"))?;
-    Ok(fetch(client, url).await?["meta"].take())
+/// Always TMDB's: providers refuse a whole row at once, and don't say which pictures have a title in them.
+pub async fn get_artwork(channel: Channel) -> Result<Artwork> {
+    let Some(details) = get_from_tmdb(&channel).await? else { return Ok(Artwork::default()) };
+    let year = details.year.as_deref().and_then(|x| x.get(..4));
+    let about: Vec<&str> = year.into_iter().chain(details.genres.first().map(String::as_str)).collect();
+    Ok(Artwork {
+        about: Some(about.join(" · ")).filter(|x| !x.is_empty()),
+        picture: details.background.map(|x| x.replace("/w1280/", "/w780/")),
+        titled: details.titled,
+        logo: details.logo,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -249,22 +254,22 @@ pub struct Title {
 
 /// By name, or by the number that IMDb gives it.
 pub async fn search_titles(query: &str, media_type: u8) -> Result<Vec<Title>> {
-    let (client, kind) = (get_client()?, get_kind(media_type)?);
+    let series = media_type == media_type::SERIE;
+    let read = |(imdb_id, x): (String, Found)| Title { imdb_id, title: x.title, year: x.year.map(|x| x.to_string()), poster: x.poster };
     if let Some(id) = find_imdb_id(query) {
-        return Ok(read_title(&fetch_title(&client, kind, id).await?).into_iter().collect());
+        let found = tmdb::find_by_imdb(series, id).await?;
+        return Ok(found.into_iter().map(|x| read((id.to_string(), x))).collect());
     }
-    // The database finds less with a year next to the title.
+    // It finds less with a year next to the title.
     let (title, year) = parse_title(query.trim());
     if title.is_empty() {
         return Ok(Vec::new());
     }
-    let results = fetch(&client, get_search_address(kind, &title)?).await?;
-    let mut titles: Vec<Title> = results["metas"].as_array().into_iter().flatten().filter_map(read_title).collect();
-    if let Some(year) = year {
-        let year = year.to_string();
-        titles.sort_by_key(|x| x.year.as_deref().is_none_or(|x| !x.starts_with(&year)));
+    let mut titles = tmdb::search(series, &title).await?;
+    if year.is_some() {
+        titles.sort_by_key(|x| x.1.year != year);
     }
-    Ok(titles)
+    Ok(titles.into_iter().map(read).collect())
 }
 
 /// Also in a link of IMDb.
@@ -273,34 +278,15 @@ fn find_imdb_id(text: &str) -> Option<&str> {
     part[2..].bytes().all(|x| x.is_ascii_digit()).then_some(part)
 }
 
-fn read_title(meta: &Value) -> Option<Title> {
-    Some(Title {
-        imdb_id: text(meta, "imdb_id")?,
-        title: text(meta, "name")?,
-        year: text(meta, "releaseInfo").map(|year| year.trim_end_matches(['–', '-']).to_string()),
-        poster: text(meta, "poster"),
-    })
-}
-
-/// Only sends the title.
-async fn get_from_database(kind: &str, title: &str, year: Option<i32>) -> Result<Details> {
-    let client = get_client()?;
-    let found = search_database(&client, kind, title, year).await?;
-    let Some(id) = found.as_ref().and_then(|found| found["imdb_id"].as_str()) else {
-        return Ok(Details::default());
-    };
-    Ok(read_database(&fetch_title(&client, kind, id).await?))
-}
-
-fn get_client() -> Result<Client> {
-    Ok(crate::vpn::client()?.timeout(TIMEOUT).build()?)
+pub(crate) fn get_client(address: &str) -> Result<Client> {
+    Ok(crate::vpn::client_for(address)?.connect_timeout(CONNECT_TIMEOUT).timeout(TIMEOUT).build()?)
 }
 
 /// The file of a picture, for finding out its colours.
 pub async fn get_picture(url: &str) -> Result<Vec<u8>> {
     // Errors leave out the address, as the provider's can contain the login.
     let download = async {
-        let mut response = get_client()?.get(url).send().await?.error_for_status()?;
+        let mut response = get_client(url)?.get(url).send().await?.error_for_status()?;
         let mut picture = Vec::new();
         while let Some(part) = response.chunk().await? {
             picture.extend_from_slice(&part);
@@ -314,100 +300,6 @@ pub async fn get_picture(url: &str) -> Result<Vec<u8>> {
         Ok(e) => e.without_url().into(),
         Err(e) => e,
     })
-}
-
-async fn search_database(
-    client: &Client,
-    kind: &str,
-    title: &str,
-    year: Option<i32>,
-) -> Result<Option<Value>> {
-    let results = fetch(client, get_search_address(kind, title)?).await?;
-    Ok(pick(&results["metas"], title, year).cloned())
-}
-
-fn get_search_address(kind: &str, title: &str) -> Result<Url> {
-    let mut url = Url::parse(CINEMETA)?;
-    url.path_segments_mut()
-        .ok()
-        .context("invalid address")?
-        .extend(["catalog", kind, "top", &format!("search={title}.json")]);
-    Ok(url)
-}
-
-async fn fetch(client: &Client, url: Url) -> Result<Value> {
-    let response = client.get(url).send().await?.error_for_status()?;
-    Ok(response.json().await?)
-}
-
-/// Finds the right film among the results. Rather none than a wrong one.
-fn pick<'a>(results: &'a Value, title: &str, year: Option<i32>) -> Option<&'a Value> {
-    let wanted = simplify(title);
-    let score = |result: &Value| {
-        let name = simplify(result["name"].as_str()?);
-        let released: Option<i32> = result["releaseInfo"].as_str()?.get(..4)?.parse().ok();
-        let apart = match (year, released) {
-            (Some(year), Some(released)) => (year - released).abs(),
-            (Some(_), None) => return None,
-            (None, _) => 0,
-        };
-        let same = name == wanted;
-        let similar = name.starts_with(&wanted) || wanted.starts_with(&name);
-        match (same, apart) {
-            (true, 0) => Some(0),
-            (true, 1) => Some(1),
-            (false, 0) if similar && year.is_some() => Some(2),
-            _ => None,
-        }
-    };
-    results
-        .as_array()?
-        .iter()
-        .filter(|result| result["imdb_id"].is_string())
-        .filter_map(|result| Some((score(result)?, result)))
-        // The first of the best, as the database puts the best known one first.
-        .min_by_key(|(score, _)| *score)
-        .map(|(_, result)| result)
-}
-
-fn read_database(meta: &Value) -> Details {
-    let year = text(meta, "releaseInfo").map(|year| year.trim_end_matches('–').to_string());
-    let episodes = meta["videos"].as_array().map(|videos| {
-        videos
-            .iter()
-            .filter_map(|video| {
-                Some(EpisodeDetails {
-                    season: video["season"].as_i64()?,
-                    episode: video["episode"].as_i64().or(video["number"].as_i64())?,
-                    title: text(video, "name").or(text(video, "title")),
-                    description: text(video, "overview").or(text(video, "description")),
-                    image: text(video, "thumbnail"),
-                    released: text(video, "released"),
-                })
-            })
-            .collect()
-    });
-    Details {
-        title: String::new(),
-        year,
-        description: text(meta, "description"),
-        rating: text(meta, "imdbRating"),
-        rating_from_imdb: true,
-        age: None,
-        minutes: text(meta, "runtime").and_then(|runtime| read_minutes(&runtime)),
-        genres: list(meta, "genres"),
-        cast: list(meta, "cast"),
-        directors: list(meta, "director"),
-        country: text(meta, "country"),
-        awards: text(meta, "awards"),
-        poster: text(meta, "poster"),
-        background: text(meta, "background")
-            .map(|image| image.replace("/background/medium/", "/background/big/")),
-        logo: text(meta, "logo"),
-        trailer: meta["trailers"][0]["source"].as_str().map(str::to_string),
-        imdb_id: text(meta, "imdb_id"),
-        episodes: episodes.unwrap_or_default(),
-    }
 }
 
 async fn get_from_provider(channel: &Channel) -> Result<Details> {
@@ -501,23 +393,6 @@ mod test_details {
     use serde_json::json;
 
     #[test]
-    fn picks_the_right_film() {
-        let results = json!([
-            {"name": "Body Doubles", "imdb_id": "tt1", "releaseInfo": "2006"},
-            {"name": "Body Double", "imdb_id": "tt2", "releaseInfo": "1984"},
-            {"name": "Body Double", "imdb_id": "tt3", "releaseInfo": "2010"},
-        ]);
-        let pick = |title, year| {
-            pick(&results, title, year).and_then(|found| text(found, "imdb_id"))
-        };
-        assert_eq!(pick("Body Double", Some(1984)), Some("tt2".into()));
-        assert_eq!(pick("body double", Some(2011)), Some("tt3".into()));
-        assert_eq!(pick("Body Double", None), Some("tt2".into()));
-        assert_eq!(pick("Body Double", Some(1990)), None);
-        assert_eq!(pick("Something else", Some(1984)), None);
-    }
-
-    #[test]
     fn reads_lengths() {
         assert_eq!(read_minutes("114 min"), Some(114));
         assert_eq!(read_minutes("1h 54min"), Some(114));
@@ -532,19 +407,22 @@ mod test_details {
             "plot": "From the provider", "cast": "Ann, Bob", "rating": "6.12", "duration_secs": 6840,
             "backdrop_path": [], "genre": "", "director": null
         }));
-        let database = read_database(&json!({
-            "description": "From IMDb", "imdbRating": "6.8", "cast": ["Cy"], "genres": ["Crime"],
-            "director": ["Brian De Palma"], "releaseInfo": "1984", "imdb_id": "tt2",
-            "videos": [{"season": 1, "episode": 2, "name": "Two"}]
-        }));
-        let merged = merge(provider, database);
+        let found = Details {
+            description: Some("From TMDB".into()),
+            rating: Some("6.8".into()),
+            cast: vec!["Cy".into()],
+            genres: vec!["Crime".into()],
+            background: Some("titled.jpg".into()),
+            titled: true,
+            ..Default::default()
+        };
+        assert_eq!(merge(provider.clone(), Details::default()).cast, ["Ann", "Bob"]);
+        let merged = merge(provider, found);
         assert_eq!(merged.description.as_deref(), Some("From the provider"));
-        assert_eq!(merged.cast, ["Ann", "Bob"]);
+        assert_eq!(merged.cast, ["Cy"]);
         assert_eq!(merged.rating.as_deref(), Some("6.8"));
-        assert!(merged.rating_from_imdb);
+        assert!(merged.titled);
         assert_eq!(merged.minutes, Some(114));
         assert_eq!(merged.genres, ["Crime"]);
-        assert_eq!(merged.directors, ["Brian De Palma"]);
-        assert_eq!(merged.episodes[0].title.as_deref(), Some("Two"));
     }
 }

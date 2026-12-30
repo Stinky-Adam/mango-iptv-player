@@ -15,7 +15,7 @@ use types::{Channel, Source};
 use crate::refresh::Step;
 use crate::types::ChannelPreserve;
 use crate::{
-    library, log, media_type, source_type,
+    library, log, media_type, renamed, source_type,
     sql::{self, set_channel_group_id},
     types::{self, ChannelHttpHeaders},
     utils::{check_channel_drop, get_user_agent_from_source},
@@ -90,7 +90,7 @@ pub fn read_m3u8(
     let mut read = 0;
     let mut reported = Instant::now();
     let reader = BufReader::new(file);
-    let mut lines = reader.lines().enumerate();
+    let mut lines = read_lines(reader).enumerate();
     let mut sql = sql::get_conn()?;
     let mut channel_preserve: Vec<ChannelPreserve> = Vec::new();
     let mut counts_before: HashMap<u8, usize> = HashMap::new();
@@ -100,7 +100,7 @@ pub fn read_m3u8(
         // So the same things are counted before and after.
         library::organise_series(&tx, source_id, |_| report(Step::Saving { part: 0.0 }))?;
         counts_before = sql::count_channels_by_media_type(&tx, source_id)?;
-        channel_preserve = sql::get_preserve(&tx, source_id, true).unwrap_or_default();
+        channel_preserve = sql::get_preserve(&tx, source_id, true)?;
         sql::wipe(&tx, source.id.context("no source id")?)?;
     } else {
         source.id = Some(sql::create_or_find_source_by_name(&tx, &source)?);
@@ -118,13 +118,7 @@ pub fn read_m3u8(
     };
     while let Some((c1, l1)) = lines.next() {
         processing.line_count = c1;
-        let l1 = match l1.with_context(|| format!("Failed to process line {c1}")) {
-            Ok(r) => r,
-            Err(e) => {
-                log::log(format!("{:?}", e));
-                continue;
-            }
-        };
+        let l1 = l1.with_context(|| format!("Failed to read line {c1}"))?;
         read += l1.len() + 1;
         if reported.elapsed() > REPORT_EVERY {
             reported = Instant::now();
@@ -163,7 +157,8 @@ pub fn read_m3u8(
     }
     if wipe {
         check_channel_drop(&counts_before, &counts_after)?;
-        sql::restore_preserve(&tx, source.id.context("no source id")?, channel_preserve)?;
+        renamed::carry_over(&tx, processing.source_id, &mut channel_preserve, &mut [])?;
+        sql::restore_preserve(&tx, processing.source_id, channel_preserve)?;
     }
     sql::analyze(&tx)?;
     tx.commit()?;
@@ -172,6 +167,14 @@ pub fn read_m3u8(
         log::log(format!("Failed to save the guide codes: {e:?}"));
     }
     Ok(())
+}
+
+/// Also lines with letters that aren't UTF-8. Leaving one out would give a channel the address of the next one.
+fn read_lines(reader: impl BufRead) -> impl Iterator<Item = std::io::Result<String>> {
+    reader.split(b'\n').map(|line| {
+        let line = line?;
+        Ok(String::from_utf8_lossy(line.strip_suffix(b"\r").unwrap_or(&line)).into_owned())
+    })
 }
 
 fn try_commit_channel(processing: &mut M3UProcessing, tx: &Transaction) {
@@ -386,10 +389,16 @@ fn get_media_type(url: String) -> u8 {
 mod test_m3u {
 
     use crate::{
-        m3u::{get_channel_from_lines, get_media_type},
+        m3u::{get_channel_from_lines, get_media_type, read_lines},
         media_type,
     };
 
+    #[test]
+    fn keeps_lines_with_unreadable_letters() {
+        let file: &[u8] = b"#EXTINF:-1,A\r\nhttp://a\n#EXTINF:-1,Caf\xe9\nhttp://b\n";
+        let lines: Vec<String> = read_lines(file).map(Result::unwrap).collect();
+        assert_eq!(lines, ["#EXTINF:-1,A", "http://a", "#EXTINF:-1,Caf\u{fffd}", "http://b"]);
+    }
 
     #[test]
     fn test_get_media_type() {

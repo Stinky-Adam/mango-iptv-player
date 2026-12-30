@@ -3,11 +3,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { debounceTime, merge, Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
 import { GuideService } from "../guide/guide.service";
+import { IconName } from "../icon/icon.component";
 import { MemoryService } from "../memory.service";
 import { Channel } from "../models/channel";
 import { Filters } from "../models/filters";
 import { MediaType } from "../models/mediaType";
-import { getHomeRows, HomeRow, showsHomeRow } from "../models/settings";
+import { getHomeRows, HOME_ROWS, HomeRow, showsHomeRow } from "../models/settings";
 import { ViewMode } from "../models/viewMode";
 import { VpnService } from "../vpn/vpn.service";
 import { EditHomeModalComponent } from "./edit-home-modal.component";
@@ -16,9 +17,18 @@ import { Suggestion } from "./greeting.component";
 /** A row, or two in one box. */
 interface Block {
   id: HomeRow;
+  /** The rows with TV channels in it. */
+  channels: ("favorites" | "recent")[];
   section: MediaType;
   popular: boolean;
   added: boolean;
+}
+
+interface ChannelRow {
+  name: string;
+  icon: IconName;
+  view: ViewMode;
+  channels: Channel[];
 }
 
 const MAX_RECENT = 12;
@@ -62,18 +72,28 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return showsHomeRow(this.memory.Settings, row);
   }
 
-  /** What is turned on, in the chosen order. What is popular and what was added share a box when they follow each other. */
+  /** What is turned on, in the chosen order. Rows of the same kind share a box when they follow each other. */
   get blocks(): Block[] {
     const blocks: Block[] = [];
     for (const { id } of getHomeRows(this.memory.Settings)) {
       if (!this.shows(id)) continue;
       const section = id.endsWith("series") ? MediaType.serie : MediaType.movie;
       const [popular, added] = [id.startsWith("popular"), id.startsWith("added")];
+      const channels = id === "favorites" || id === "recent" ? [id] : [];
       const before = blocks.at(-1);
       if (added && before?.popular && before.section === section) before.added = true;
-      else blocks.push({ id, section, popular, added });
+      else if (channels.length > 0 && before?.channels.length) before.channels.push(...channels);
+      else blocks.push({ id, channels, section, popular, added });
     }
     return blocks;
+  }
+
+  /** Without the empty ones. */
+  getChannelRows(block: Block): ChannelRow[] {
+    const rows = { favorites: { icon: "starred", view: ViewMode.Favorites }, recent: { icon: "history", view: ViewMode.History } } as const;
+    return block.channels
+      .map((id) => ({ ...rows[id], name: HOME_ROWS.find((x) => x.id === id)!.name, channels: this[id] }))
+      .filter((x) => x.channels.length > 0);
   }
 
   /** Nothing jumps down once this is true. */

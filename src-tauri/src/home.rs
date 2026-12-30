@@ -6,7 +6,7 @@ use anyhow::Result;
 use chrono::Utc;
 use serde::Serialize;
 
-const DAY: i64 = 24 * 60 * 60;
+pub const DAY: i64 = 24 * 60 * 60;
 
 /// What the greeting on the home page can tell about.
 #[derive(Serialize, Debug)]
@@ -31,8 +31,8 @@ pub fn get_news() -> Result<News> {
         refreshed,
         playlists,
         reminder: reminders.into_iter().min_by_key(|x| x.start_timestamp),
-        added_today: popular::count_added_movies(now - DAY)?,
-        added_this_week: popular::count_added_movies(now - 7 * DAY)?,
+        added_today: popular::get_added_movies(now - DAY)?.len(),
+        added_this_week: popular::get_added_movies(now - 7 * DAY)?.len(),
     })
 }
 

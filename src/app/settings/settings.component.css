@@ -139,31 +139,13 @@ header + h2 {
   width: 13rem;
 }
 
-.setting .input-group,
-.setting .number {
+.setting .input-group {
   width: 8rem;
 }
 
 .setting textarea {
   width: 22rem;
   font: 0.85rem/1.5 Consolas, monospace;
-}
-
-.volume {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.volume input {
-  width: 11rem;
-}
-
-.volume output {
-  width: 2rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .heading {
@@ -211,4 +193,9 @@ footer {
   .setting textarea {
     width: 100%;
   }
+}
+
+.tmdb {
+  height: 0.7rem;
+  margin-right: 0.35rem;
 }

@@ -15,6 +15,7 @@ Windows app called **MangoIPTV**. Goals: fast, reliable, smooth.
 - The owner is a complete beginner: explain in plain English.
 - One stage at a time. Stop for the owner's OK after each stage.
 - Make small changes, check they work, and commit once the owner is happy.
+- After every change, leave the test version open and in front, on Home and with sound, so the owner can try it (asked on 30 December 2026).
 - Push only to the fork, never the original project.
 - Keep the GPL licence and the original credits.
 - The fork is public. Never ask for IPTV login details in chat, print them or commit them.
@@ -161,10 +162,21 @@ with its own chat. They only see each other's work once it's on GitHub.
       whole channel names in it, and a TV guide of your own. The database got a new table; a copy from before: `data\backup-before-own-guide`
 - [x] The added TV guide tried with two real ones (epgshare01's UK1 and Freeview-EPG), against the provider's own guide: 291 and 172 of 352 UK
       channel names got one, and of those that could be compared (243 and 158) none was wrong
-- [ ] After 1.2.1 (29 December 2026, not in a version yet): W26 to W31 in `both-versions/from-windows.md`: Multiview with up to four, the star in the EPG view,
+- [ ] After 1.2.1 (29 and 30 December 2026): W26 to W32 in `both-versions/from-windows.md`: Multiview with up to four, the star in the EPG view,
       buttons for Multiview in the mini player, and lists that follow every change. Installed on the owner's PC that day, still as 1.2.1 (a
-      copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac. The plan is to bring both out together as 1.3.0, as people with the app aren't told
-      about a version with the same number. Then also: the README still says Multiview is for two channels (the table and the picture), and patch notes
+      copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac.
+      The owner wanted the number to stay 1.2.1: both downloads on GitHub were replaced on 30 December (code of 7568368)
+- [x] Changes after that, of 30 December 2026: W33 to W47 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
+  All installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-audit-fixes`).
+- [x] W48 to W55 (30 December 2026): mini player's title, volume percentage, "Reset progress" for movies, the actor's profile, a smaller UHD label, age ratings in a circle, dots between the details,
+  pictures that end where the text starts, and a box for the TV channels on Home.
+  Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-age-circles`)
+- [x] W56 to W61 (30 December 2026): "Continue watching" only plays with its play button, the star after Download, Videos and Other Sources on the movie page,
+  the bottom buttons of the side panel always in view, and smaller football matches. Installed on the owner's PC that day,
+  still as 1.2.1 (a copy of the data from before: `data\backup-before-videos`)
+- [x] Version 1.3.0 for Windows (30 December 2026): W33 to W76 in `both-versions/from-windows.md`. Installed on the owner's PC (a copy of the data from
+  before: `data\backup-before-1.3.0`), and on GitHub that day. Both replaced four times that same day, with W78 to W85 in it, still as 1.3.0 (code of 1383264)
+- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W85, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -174,7 +186,7 @@ with its own chat. They only see each other's work once it's on GitHub.
 
 - Made on the owner's Mac, in the branch `mac`. The Windows app stays as it is: Mac code goes behind `cfg(target_os = "macos")` or in files of its own.
 - Goal: a copy of the Windows app without what is awkward on a Mac. The video has to play inside the window.
-- Leave out: re-streaming and casting (at least at first). YouTube in Multiview and Picture in Picture were left out too, until the owner wanted them.
+- Leave out: casting (at least at first). YouTube in Multiview and Picture in Picture were left out too, until the owner wanted them.
 - Keep the rest, also the VPN. Its password then goes in the Keychain (`secret.rs`).
 - No paid Apple account: explain "Open Anyway" on the download page.
 
@@ -319,6 +331,8 @@ Notes for the Mac:
 - This file is public. Anything personal (devices, providers, names) goes in `CLAUDE.local.md`, which git leaves alone.
 - The pictures on the GitHub page are made with a made-up playlist: `scripts/demo` (see its README). Never use a real one for that. Made-up football
   comes from `sports.js`, so no real clubs are in them.
+- The GitHub page is short and easy to skim, as the owner asked (30 December 2026): a few words per feature, and details in fold-out parts (`<details>`).
+- Patch notes on GitHub are short, as the owner asked (30 December 2026): one line per change, only what users notice, like `release-1.3.0.md`.
 - The text of the GitHub page's description and downloads is in `scripts/github`. The installer is uploaded as `MangoIPTV-setup.exe`, always
   with that name, as the download button on the page points to it. The Mac's is `MangoIPTV.dmg`: every new version needs both files.
 - Uploading goes with GitHub CLI in `%USERPROFILE%\.mangoiptv-tools\gh\bin`. Always add `-R Stinky-Adam/mango-iptv-player`, as it may otherwise pick
@@ -364,7 +378,7 @@ Notes for the Mac:
 - The numbers in a playlist's addresses can be others than the provider's own. Match the guide by
   name (`guide.rs`), and check the title of film details (`xtream.rs`).
 - The guide and film details can be downloaded again: `guide.sqlite` and `details.sqlite` in the
-  cache folder. Details the provider leaves out come from Cinemeta (based on IMDb). Only the title
+  cache folder. Details come from TMDB, or the provider if that was chosen. The other fills in what is missing. Only the title
   is sent there.
 - Angular 17: don't use `??` or `?.` in the `track` of an `@for`, as that breaks the page.
 - In Multiview both channels have sound, each with its own volume and mute (`PlayerSession`). The one
@@ -403,6 +417,12 @@ Notes for the Mac:
 - A link that contains a login becomes a login at its next refresh (`switch_to_login`): the provider's lists take
   seconds, a whole playlist from a link almost a minute. It stays a link if under 90% of the names match. Episodes
   then come when a show is opened (`episodes_listed`); watched ones are kept through a refresh.
+- The automatic refresh (`startIfDue` in `refresh.service.ts`) looks every 5 minutes whether the playlist is a day or week old, on every page and also from the
+  tray. It waits while something plays. A pop-up only stops it while the window is on the screen.
+- How many streams are allowed (`max_streams`) is what the provider reports, saved at every refresh and whenever it's asked (`get_subscription` in `xtream.rs`).
+  When it doesn't say, downloads and recordings go by 2.
+- What a refresh found is in `added` of its `Outcome` (`find_new` in `refresh.rs`): neither its name nor its address was there before, as some channels are
+  named after what is on. At most 500 of each kind.
 - Every `report` of a refresh is also where Cancel stops it, by failing; the transaction is then undone.
 - "Go live" and forward skip whatever isn't needed to bridge the 10 seconds between two bursts (`getCatchUp`). It's
   offered once that is known, about 13 seconds after opening, and after a press only when playback fell behind again.
@@ -424,7 +444,7 @@ Notes for the Mac:
 - The EPG timeline is dragged by changing one style, `--view` (`timeline.component`): the programmes are placed by CSS.
 - Always show the window with Tauri's `show()`, never `ShowWindow`: the window otherwise disappears in full screen.
 - Before the switch to a login: a copy of the database in `%APPDATA%\MangoIPTV\data\backup-before-login`.
-- Covers show the same rating as the film's page (`get_rating` in `details.rs`): IMDb's, or else the provider's. It's
+- Covers show the same rating as the film's page (`get_rating` in `details.rs`): TMDB's. It's
   looked up when a cover comes into view, and kept. Names on covers never break inside a word (`whole-words.directive.ts`).
 - Recording starts with the picture on screen: mpv's `dump-cache` writes from memory and carries on. Always run it with
   "async", as it otherwise blocks the player until the recording ends. Stop cuts off what wasn't shown yet (`Recording::finish`).
@@ -446,14 +466,15 @@ Notes for the Mac:
   where the app should open (`dev_desktop.rs`, development builds only). It then never takes the focus.
 - Bootstrap already styles class names like `.row`: don't use those in components.
 - The glow at the top of every page is `--glow` in `src/styles.css`: orange, or the main colour of the
-  artwork on a film or show's page (`glow.service.ts`).
+  artwork on a film or show's page (`glow.service.ts`): of the top of the picture first, as Breaking Bad's desert looked like the normal orange.
 - The window opens where it was last (`window_place.rs`, `window.json` in the data folder). It starts
   hidden in `tauri.conf.json`, so it doesn't jump.
 - VPN (`src-tauri/src/vpn/`): `tunnel.rs` is WireGuard inside the app (boringtun and smoltcp), `proxy.rs` a local way into
   it with a password. Windows doesn't know about it, so nothing else on the PC uses it. If it's on but not connected, nothing
-  gets out. Every connection has to go through it: use `vpn::client()` instead of reqwest's own, `vpn::get_proxy()` for
+  gets out. Every connection has to go through it, except information about movies and series (`INFORMATION` in `vpn/mod.rs`): the owner wants the VPN
+  only for video and the provider (30 December 2026). Use `vpn::client()` or `vpn::client_for(address)` instead of reqwest's own, `vpn::get_proxy()` for
   mpv and ffmpeg, and the `picture` pipe for every `<img>` from the internet (`pictures.rs`). Only the address check goes around
-  it on purpose, and the outside address for "Re-stream".
+  it on purpose. Re-stream, from Fred TV, was taken out on 30 December 2026, as the owner asked.
 - OpenVPN (`vpn/openvpn/`): `config.rs` reads the file, `session.rs` is the conversation with the server, `crypto.rs` and `tls.rs` the encryption,
   `mod.rs` the connection. The owner types the VPN login in the pop-up: it's in `vpn.json`, protected by Windows (`secret.rs`), and never goes back
   to the page. A file that needs a login isn't used until there is one. After a refused login it only tries again every 5 minutes.
@@ -485,13 +506,18 @@ Notes for the Mac:
   and copy `icon.ico` to `src/favicon.ico` and a small PNG to `src/assets/logo.png`. The system tray has its own icon,
   a simple mango (its menu is `TRAY_MENU` in `lib.rs`, done by `tray.service.ts`; the owner wants short names there): `src-tauri/icons/tray.svg`, drawn to `tray-16.png` and `tray-32.png`.
 - Its small version next to the window's name is that same mango (`set_window_icons` in `lib.rs`); the taskbar keeps the logo.
+- Providers can rename their whole list overnight: on 30 December 2026 the owner's did so with 28,981 movies, and 27,899 were found again by title and year
+  (`renamed.rs`; the others were gone). So anything new that is kept by a movie's or series' name has to be added to `carry_over` there.
 - How far things were watched is in the table `progress` (`progress.rs`, `progress.service.ts`). It goes by the title, not the
   channel's id, so it survives a refresh. Before it was added: a copy of the database in `data\backup-before-progress`. In
   the separate mpv window only mpv's own memory works, for films.
+- Something counts as watched, also in the history, from 1 minute into the movie or episode (`STARTED_AT` in `progress.rs`): where it got to, not how long
+  someone watched, so skipping ahead counts at once. The owner meant that from the start. And as finished when the credits start or from 95%, as the
+  owner asked (30 December 2026).
 - The rows (`continue-row`, `popular-row`, both in `scroll-row.component`) are only at the top of all movies and all series.
-  "Continue" comes from `get_unfinished` in `progress.rs`: after a finished episode it offers the next one, or opens the show when
-  the provider has to be asked. The x only hides it (`continue-removed` in the page's storage) until it's watched again.
-- "Popular right now" (`popular.rs`) is Cinemeta's popular list, renewed every 6 hours and matched with the playlist by title and
+  "Continue" comes from `get_unfinished` in `progress.rs`: it goes on from the furthest episode, or the one after it, and opens the show when
+  the provider has to be asked. `upNext` in `details.component` has the same rule. The x only hides it (`continue-removed` in the page's storage) until it's watched again.
+- "Popular right now" (`popular.rs`) is what TMDB calls trending this week, renewed every 6 hours and matched with the playlist by title and
   year. The owner wants recent ones only: films from this year and last, and shows that weren't over before that.
 - Home (`dashboard.component`, `atHome` in `home.component`): continue watching, favourite and recently watched channels, both popular rows. Empty rows
   stay away. The popular rows are also still on the Movies and Series pages, as the owner asked. `section` is then the one from before.
@@ -511,14 +537,25 @@ Notes for the Mac:
   It stops at once when the mouse moves, and rests while another app is used: moving it takes about a quarter of a processor core, and
   took more than a third with scrolling. So `.belt` is moved with a paused animation, 30 times a second, and it only becomes scrolling when it stops. The switch is `auto-scroll` in the page's storage, off at first. Home has
   its own, `auto-scroll-home`, on at first and shared by both rows.
+- The cards of the popular rows (`showcase` in `channel-tile.component`, `get_artwork` in `details.rs`): TMDB says which pictures have no
+  text on them. Every row of `popular-row.component` has these cards, also on Home. A few titles have no wide picture anywhere, and show their cover, with the title in
+  it twice: the owner is fine with that. Don't ask the provider for a whole row at once: it answers "429 Too Many Requests".
+- TMDB (`tmdb.rs`): the owner's own key is in `src-tauri/tmdb-key.txt`, which git leaves out, and `build.rs` puts it in the program, so it works for everyone
+  without doing anything. Never print, log or commit it, also not in an address. An empty or missing file only means no TMDB. Its terms: free if nothing is sold, its logo
+  and notice in the app (bottom of the settings), and nothing kept for over 6 months. The setting is `metadata_source`: null is TMDB, or "provider".
+- TMDB replaced Cinemeta, TVmaze and Wikidata on 30 December 2026, with the provider as the backup, as the owner asked. Don't bring those back. IntroDB stays, as TMDB
+  doesn't know where intros start. `find` in `details.rs` says which title it is, from one small search that also gives a cover its poster and rating. The rest is in
+  `get_from_tmdb`. All 180 titles that were tried were found. To see what happens without TMDB: start a development build with `HTTPS_PROXY=http://127.0.0.1:9`.
 - Rotten Tomatoes scores: the owner only wants them if free, without a key or limit. Looked for in December 2026: there is no such source.
-- Films without a working cover get one from Cinemeta too (`findPoster` in `channel-tile.component`).
-- Skip intro and the start of the credits (`skips.rs`): chapters in the file, or else IntroDB (introdb.app), which only gets the
+- Films without a working cover get TMDB's (`findPoster` in `channel-tile.component`).
+- Pictures above the progress bar (`preview.rs`, `timeline-preview.component`): the app reads the video in blocks of 512 KB over one connection and gives them to
+  ffmpeg from a local address: 0.3 to 0.6 seconds each, the first about 2 (30 December 2026). ffmpeg alone took 3, as it connects again for every part. Two steps
+  on purpose: in one, it reads on until the next whole pictures. They count as a download, so without a stream to spare only the time shows. HDR isn't converted.
+- Skip intro, skip recap and the start of the credits (`skips.rs`): chapters in the file, or else IntroDB (introdb.app), which only gets the
   IMDb number, season and episode. Many shows aren't in it. Without a time for the credits, "Next episode" comes near the end.
-- Cast (`cast.rs`): photos from TVmaze, by IMDb number or name. What else an actor is in comes from TVmaze and Cinemeta (at most
-  20 films) and is matched with the playlist by title and year. Wikidata refuses the app without contact details.
-- Searching in Movies or Series also finds actors (`search` in `cast.rs`, `actor-results.component`): people from TVmaze whose name has
-  every word that was typed, and only those with something in the playlist. Cinemeta gives at most 20 films of an actor, also with `skip`.
+- Cast (`cast.rs`): what an actor is in is matched with the playlist by title and year. Left out is where they are themselves, like talk shows, and shows they were in once.
+- Searching in Movies or Series also finds actors (`search` in `cast.rs`, `actor-results.component`): people whose name has every word that was typed, and only
+  those with something in the playlist.
 - A download finds its film or show by name (`find_title` in `saved.rs`), as a refresh changes the ids. Going back returns to the Downloads
   page (`savedBefore` in `home.component`).
 - Watch what comes into view outside Angular (`runOutsideAngular`), and then only draw that tile again (`update` in `channel-tile.component`).
@@ -530,6 +567,8 @@ Notes for the Mac:
 - Casting (`src-tauri/src/speaker/`, `speaker.service.ts`, `speaker-menu.component`): only the sound, on purpose. It takes no second
   connection: mpv's `dump-cache` sends its memory to a local address (`picture.rs`), `matroska.rs` keeps only the sound, ffmpeg makes MP3
   of it, and the speaker fetches that from a small web server with an address nobody can guess (`sound.rs`).
+- Channels are sent as MPEG-TS and films as Matroska (`send_sound`): Matroska can't begin with a channel's AAC sound when it isn't written to a
+  file. Until 30 December 2026 such channels, like Sky Sports Cricket, said "The sound of this video can't be sent to a speaker".
 - The picture waits for the speaker, never the other way round (`keeper.rs`): the speaker tells which moment it plays. After every skip,
   reconnect or next episode the sound starts again from where the picture is. Something always has to read what mpv sends, or both hang.
 - `dump-cache` can only do one thing at a time. While casting, a recording uses `stream-record`, so it begins with what arrives from then
@@ -557,6 +596,9 @@ Notes for the Mac:
   how far it was watched is remembered by name.
 - "Other versions" (`versions.rs`, `channel-versions.component`): channels with the same name, and then the regional ones. In the player's settings
   menu, and as "Try another version" when a channel takes over 6 seconds, drops out or doesn't start.
+- "Other Sources" on a movie's page (`get_of_film`) goes by `simplify_film`: the name with its year, without language and quality. Copies are rare: the owner's playlist
+  has 4 among 30,870 movies, and none in 4K. Not for series, as those often have no year.
+- "Videos" there are TMDB's (`read_videos`). Their pictures are YouTube's own, at `i.ytimg.com`.
 - To test catch-up without a provider that allows it: extend `scripts/demo/provider.cjs` with `tv_archive`, listings and `/timeshift/`.
 - The name: some things stay "MangoIPTV" on purpose, or the app would lose its data or old links would break: the data, cache and recording
   folders (`app_dirs.rs`), `MangoIPTV.exe`, `MangoIPTV-setup.exe`, the user agent, and the identifier.
@@ -610,6 +652,9 @@ Notes for the Mac:
   Esc and Cancel use `dismiss`: whatever is given to `close` counts as an answer.
 - When the page loads again (F5), whatever was playing is stopped (`on_page_load` in `lib.rs`).
 - Window events come from both windows, so look at the label first (`on_window_event` in `lib.rs`).
+- Deleting a file that is too large for the Recycle Bin would remove it for good, so Windows asks first (`FOF_WANTNUKEWARNING` in `saved.rs`). That is the other
+  Windows box that stays. Only a real file shows it: a sparse one of 14 GB takes no room on the disk.
+- Searching uses `NAME_HAS` in `sql.rs`, not LIKE, as that takes `%` and `_` for anything.
 - `explorer.rs` opens folders in front of the app, also when the app stays on top.
 - To measure how heavy the app is, use an optimised build: `npm run tauri dev -- --release --no-watch` with
   `CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true`. The normal test build is many times slower at the VPN's encryption.
@@ -617,11 +662,11 @@ Notes for the Mac:
   copy of a channel. In Rust a `Channel` always keeps the playlist's name: only the page gets the other one, when it's sent (`Serialize` in `types.rs`),
   with the playlist's as `real_name`. So use `real_name ?? name` in the page for anything that has to be recognised later.
 - Logos to choose from: iptv-org's list (public domain) and the playlist's own (`logos.rs`). Those on Imgur are left out: it refuses the United Kingdom
-  and then sends a purple picture. tv-logo/tv-logos has more, but wants apps to ask first. TMDB needs a key, so titles go by IMDb's number (Cinemeta).
+  and then sends a purple picture. tv-logo/tv-logos has more, but wants apps to ask first. Titles go by IMDb's number.
 - `groups.hidden` is 0 (shown), 1 (hidden for every kind) or a sum of `2 << media_type`. Lists leave out hidden categories with `in_shown_group` in `sql.rs`.
 - Buttons and switches use `--button` (orange), other accents `--accent` (mango).
-- Age ratings (`age.rs`) come from Wikidata: British, or else American. From a VPN it refuses programs that don't say how to reach their maker (403),
-  hence the GitHub page in `DESCRIPTION`. Only there: TVmaze and the others don't get it. The BBFC's own symbols may not be used without its permission.
+- Age ratings (`age.rs`) are the British ones, or else the American ones, from TMDB, also of shows. The real symbols of the BBFC are under copyright and may only be used
+  with its permission. So every rating is drawn by `age.component.ts` in one style of our own: white, in a white circle, as the owner chose (30 December 2026).
 - Opening a channel: development builds print `[embedded timing]` lines, and `MANGOIPTV_MPV="name=value;..."` tries options of mpv without building.
 - The installer: `scripts/build-installer.ps1` (5 minutes the first time), with `tauri.installer.conf.json` on top of `tauri.conf.json`. It comes out in
   `src-tauri/target/installer/release/bundle/nsis`. What goes in it is in `src-tauri/lib/deps` and `lib/runtime` (not in git, see the README). Write new

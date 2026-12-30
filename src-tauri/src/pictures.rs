@@ -79,7 +79,7 @@ async fn get(path: &str) -> Result<Picture> {
     }
     let deadline = Instant::now() + WAIT_FOR_VPN;
     let picture = loop {
-        while !vpn::is_ready() && Instant::now() < deadline {
+        while !vpn::is_ready() && !vpn::is_information(address.as_str()) && Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(250)).await;
         }
         let changes = *vpn::watch_changes().borrow();
@@ -95,7 +95,7 @@ async fn get(path: &str) -> Result<Picture> {
 }
 
 async fn download(address: &Url) -> Result<Picture> {
-    let mut response = get_client()?.get(address.clone()).send().await?.error_for_status()?;
+    let mut response = get_client(address.as_str())?.get(address.clone()).send().await?.error_for_status()?;
     let kind = response.headers().get(header::CONTENT_TYPE).and_then(|x| x.to_str().ok());
     let kind = kind.filter(|x| x.starts_with("image/")).unwrap_or("application/octet-stream").to_string();
     let mut data = Vec::new();
@@ -119,14 +119,15 @@ fn keep(picture: Picture) {
 }
 
 /// The same one for all of them, until the VPN changes.
-fn get_client() -> Result<Client> {
-    static CLIENT: Mutex<Option<(u64, Client)>> = Mutex::new(None);
-    let mut known = lock(&CLIENT);
+/// Kept, so pictures from the same place share a connection.
+fn get_client(address: &str) -> Result<Client> {
+    static CLIENTS: [Mutex<Option<(u64, Client)>>; 2] = [const { Mutex::new(None) }; 2];
+    let mut known = lock(&CLIENTS[usize::from(vpn::is_information(address))]);
     let now = *vpn::watch_changes().borrow();
     if let Some((_, client)) = known.as_ref().filter(|x| x.0 == now) {
         return Ok(client.clone());
     }
-    let client = vpn::client()?.danger_accept_invalid_certs(true).timeout(TIMEOUT).build()?;
+    let client = vpn::client_for(address)?.danger_accept_invalid_certs(true).timeout(TIMEOUT).build()?;
     *known = Some((now, client.clone()));
     Ok(client)
 }

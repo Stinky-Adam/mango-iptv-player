@@ -6,16 +6,24 @@
         data-tile
         tabindex="0"
         role="button"
-        [title]="'Continue ' + item.title"
-        (click)="play(item)"
-        (keydown.enter)="play(item)"
+        [title]="item.title"
+        (click)="open.emit(item.channel)"
+        (keydown.enter)="open.emit(item.channel)"
         (contextmenu)="menu.emit({ event: $event, channel: item.channel, episode: item.episode ?? undefined })"
       >
         <div class="picture">
           @if (item.image) {
             <img [src]="item.image | picture" alt="" decoding="async" draggable="false" (error)="item.image = undefined" />
           }
-          <app-icon name="play"></app-icon>
+          <button
+            type="button"
+            class="play"
+            [title]="'Continue ' + item.title"
+            (click)="$event.stopPropagation(); play(item)"
+            (keydown.enter)="$event.stopPropagation()"
+          >
+            <app-icon name="play"></app-icon>
+          </button>
         </div>
         <div class="text">
           <strong>{{ item.title }}</strong>
@@ -26,8 +34,14 @@
           <button type="button" tabindex="-1" title="Remove from this row" (click)="$event.stopPropagation(); remove(item)">
             <app-icon name="close"></app-icon>
           </button>
-          <button type="button" tabindex="-1" title="More about it" (click)="$event.stopPropagation(); open.emit(item.channel)">
-            <app-icon name="info"></app-icon>
+          <button
+            type="button"
+            tabindex="-1"
+            [class.starred]="item.channel.favorite"
+            [title]="item.channel.favorite ? 'Remove from favourites' : 'Add to favourites'"
+            (click)="$event.stopPropagation(); actions.toggleFavorite(item.channel)"
+          >
+            <app-icon [name]="item.channel.favorite ? 'starred' : 'star'"></app-icon>
           </button>
         </div>
       </div>

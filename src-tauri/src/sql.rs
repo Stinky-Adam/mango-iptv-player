@@ -352,14 +352,6 @@ pub const PROGRESS_TABLES_TEST: &str = "
   CREATE TABLE progress (source_id INTEGER, kind INTEGER, title TEXT, season INTEGER, episode INTEGER, position INTEGER,
     duration INTEGER, finished INTEGER, updated INTEGER, PRIMARY KEY (source_id, kind, title, season, episode)) WITHOUT ROWID;";
 
-pub fn drop_db() -> Result<()> {
-    let sql = get_conn()?;
-    sql.execute_batch(
-        "DROP TABLE channels; DROP TABLE groups; DROP TABLE sources; DROP TABLE settings;",
-    )?;
-    Ok(())
-}
-
 pub fn create_or_find_source_by_name(tx: &Transaction, source: &Source) -> Result<i64> {
     let id: Option<i64> = tx
         .query_row(
@@ -659,14 +651,7 @@ pub fn search(filters: Filters) -> Result<Vec<Channel>> {
     let hides_episodes = hides_episodes(&filters);
     let offset = get_offset(&filters);
     let (media_types, only) = get_media_types(&filters)?;
-    let query = filters.query.unwrap_or("".to_string());
-    let keywords: Vec<String> = match filters.use_keywords {
-        true => query
-            .split(" ")
-            .map(|f| format!("%{f}%").to_string())
-            .collect(),
-        false => vec![format!("%{query}%")],
-    };
+    let keywords = get_keywords(&filters);
     let own = edits::find(&keywords);
     let mut sql_query = format!(
         r#"
@@ -750,14 +735,7 @@ pub fn search(filters: Filters) -> Result<Vec<Channel>> {
 fn search_series(filters: Filters) -> Result<Vec<Channel>> {
     let sql = get_conn()?;
     let offset = get_offset(&filters);
-    let query = filters.query.unwrap_or("".to_string());
-    let keywords: Vec<String> = match filters.use_keywords {
-        true => query
-            .split(" ")
-            .map(|f| format!("%{f}%").to_string())
-            .collect(),
-        false => vec![format!("%{query}%")],
-    };
+    let keywords = get_keywords(&filters);
     let mut sql_query = format!(
         r#"
       SELECT *
@@ -828,14 +806,7 @@ pub fn bulk_update(filters: Filters, action: u8) -> Result<()> {
 
     let (field, value) = get_action_params(action)?;
 
-    let query = filters.query.as_deref().unwrap_or("");
-    let keywords: Vec<String> = match filters.use_keywords {
-        true => query
-            .split(" ")
-            .map(|f| format!("%{f}%").to_string())
-            .collect(),
-        false => vec![format!("%{query}%")],
-    };
+    let keywords = get_keywords(&filters);
 
     if filters.view_type == view_type::CATEGORIES
         && filters.group_id.is_none()
@@ -1030,14 +1001,7 @@ fn search_hidden(filters: Filters) -> Result<Vec<Channel>> {
         false => filters.media_types.clone().unwrap(),
     };
 
-    let query = filters.query.unwrap_or("".to_string());
-    let keywords: Vec<String> = match filters.use_keywords {
-        true => query
-            .split(" ")
-            .map(|f| format!("%{f}%").to_string())
-            .collect(),
-        false => vec![format!("%{query}%")],
-    };
+    let keywords = get_keywords(&filters);
 
     let keywords_sql = get_keywords_sql(keywords.len());
     let own = edits::find(&keywords);
@@ -1159,34 +1123,46 @@ pub fn get_film_names() -> Result<Vec<(i64, String, u8)>> {
 
 /// The films or shows that were added last. Without those in hidden categories, or from the future, as some providers say.
 /// The address of a show is its number.
-pub fn get_last_added(media_type: u8, limit: usize) -> Result<Vec<Channel>> {
+pub fn get_last_added(media_type: u8, since: i64, limit: usize) -> Result<Vec<Channel>> {
     let channels = get_conn()?
         .prepare(&format!(
             "SELECT * FROM channels
-             WHERE media_type = ? AND added IS NOT NULL AND added <= ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL
+             WHERE media_type = ? AND added BETWEEN ? AND ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL
                AND source_id IN (SELECT id FROM sources WHERE enabled = 1)
                AND {}
              ORDER BY added DESC, CAST(url AS INTEGER) DESC, id DESC LIMIT ?",
             in_shown_group("")
         ))?
-        .query_map(params![media_type, chrono::Utc::now().timestamp(), limit as i64], row_to_channel)?
+        .query_map(params![media_type, since, chrono::Utc::now().timestamp(), limit as i64], row_to_channel)?
         .collect::<rusqlite::Result<_>>()?;
     Ok(channels)
 }
 
-/// Leaves out the same as `get_last_added`.
-pub fn get_names_added(media_type: u8, since: i64) -> Result<Vec<String>> {
-    let names = get_conn()?
+/// The names and addresses of everything in a playlist but the episodes, with their kind.
+pub fn get_names_and_urls(source_id: i64) -> Result<HashSet<(u8, String)>> {
+    let known = get_conn()?
+        .prepare(
+            "SELECT media_type, name FROM channels WHERE source_id = ?1 AND series_id IS NULL
+             UNION ALL SELECT media_type, url FROM channels WHERE source_id = ?1 AND series_id IS NULL AND url IS NOT NULL",
+        )?
+        .query_map([source_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
+    Ok(known)
+}
+
+/// What isn't hidden in a playlist, apart from the episodes. The newest first, as far as the provider says when it was added.
+pub fn find_shown(source_id: i64, mut keep: impl FnMut(&Channel) -> bool) -> Result<Vec<Channel>> {
+    let channels = get_conn()?
         .prepare(&format!(
-            "SELECT name FROM channels
-             WHERE media_type = ? AND added BETWEEN ? AND ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL
-               AND source_id IN (SELECT id FROM sources WHERE enabled = 1)
-               AND {}",
+            "SELECT * FROM channels
+             WHERE source_id = ? AND series_id IS NULL AND hidden = 0 AND url IS NOT NULL AND {}
+             ORDER BY added DESC, id",
             in_shown_group("")
         ))?
-        .query_map(params![media_type, since, chrono::Utc::now().timestamp()], |row| row.get(0))?
+        .query_map([source_id], row_to_channel)?
+        .filter(|x| x.as_ref().map_or(true, &mut keep))
         .collect::<rusqlite::Result<_>>()?;
-    Ok(names)
+    Ok(channels)
 }
 
 /// For voice search. Not the episodes, as those are only listed on the page of their show.
@@ -1238,8 +1214,20 @@ fn to_to_sql<T: rusqlite::ToSql>(values: &[T]) -> Vec<&dyn rusqlite::ToSql> {
     values.iter().map(|x| x as &dyn rusqlite::ToSql).collect()
 }
 
+/// What a name has to have in it.
+fn get_keywords(filters: &Filters) -> Vec<String> {
+    let query = filters.query.as_deref().unwrap_or_default();
+    match filters.use_keywords {
+        true => query.split(' ').map(str::to_string).collect(),
+        false => vec![query.to_string()],
+    }
+}
+
+/// Not LIKE, as that sees "%" and "_" as anything.
+const NAME_HAS: &str = "instr(lower(name), lower(?)) > 0";
+
 fn get_keywords_sql(size: usize) -> String {
-    std::iter::repeat("name LIKE ?")
+    std::iter::repeat(NAME_HAS)
         .take(size)
         .collect::<Vec<_>>()
         .join(" AND ")
@@ -1336,7 +1324,7 @@ pub fn finish_episodes(
 
 /// An episode that was watched, or is a favourite or hidden.
 pub struct MarkedEpisode {
-    show: Option<String>,
+    pub show: Option<String>,
     season: Season,
     channel: Channel,
     favorite_place: Option<i64>,
@@ -1441,22 +1429,11 @@ pub fn make_login(tx: &Transaction, source: &Source) -> Result<()> {
     Ok(())
 }
 
-fn to_sql_like(query: Option<String>) -> String {
-    query.map(|x| format!("%{x}%")).unwrap_or("%".to_string())
-}
-
 pub fn search_group(filters: Filters) -> Result<Vec<Channel>> {
     let sql = get_conn()?;
     let offset = get_offset(&filters);
-    let query = filters.query.unwrap_or("".to_string());
+    let keywords = get_keywords(&filters);
     let media_types = filters.media_types.context("no media types")?;
-    let keywords: Vec<String> = match filters.use_keywords {
-        true => query
-            .split(" ")
-            .map(|f| format!("%{f}%").to_string())
-            .collect(),
-        false => vec![format!("%{query}%")],
-    };
     let hidden = is_group_hidden("", &media_types);
     let mut params: Vec<&dyn rusqlite::ToSql> = Vec::with_capacity(2 + filters.source_ids.len());
     let mut sql_query = format!(
@@ -1589,16 +1566,6 @@ pub fn delete_source(id: i64) -> Result<()> {
     Ok(())
 }
 
-pub fn get_channel_count_by_source(id: i64) -> Result<u64> {
-    let sql = get_conn()?;
-    let count = sql.query_row(
-        "SELECT COUNT(*) FROM channels WHERE source_id = ?",
-        params![id],
-        |row| row.get::<_, u64>(0),
-    )?;
-    Ok(count)
-}
-
 pub fn source_name_exists(name: &str) -> Result<bool> {
     let sql = get_conn()?;
     Ok(sql
@@ -1698,16 +1665,6 @@ pub fn get_sources() -> Result<Vec<Source>> {
     let sql = get_conn()?;
     let sources: Vec<Source> = sql
         .prepare("SELECT * FROM sources")?
-        .query_map([], row_to_source)?
-        .filter_map(Result::ok)
-        .collect();
-    Ok(sources)
-}
-
-pub fn get_enabled_sources() -> Result<Vec<Source>> {
-    let sql = get_conn()?;
-    let sources: Vec<Source> = sql
-        .prepare("SELECT * FROM sources WHERE enabled = 1")?
         .query_map([], row_to_source)?
         .filter_map(Result::ok)
         .collect();
@@ -1904,15 +1861,8 @@ pub fn add_custom_group(tx: &Transaction, group: Group) -> Result<i64> {
 pub fn group_auto_complete(query: Option<String>, source_id: i64) -> Result<Vec<IdName>> {
     let sql = get_conn()?;
     let groups = sql
-        .prepare(
-            r#"
-        SELECT id, name
-        FROM groups
-        WHERE name LIKE ?
-        AND source_id = ?
-    "#,
-        )?
-        .query_map(params![to_sql_like(query), source_id], row_to_id_name)?
+        .prepare(&format!("SELECT id, name FROM groups WHERE {NAME_HAS} AND source_id = ?"))?
+        .query_map(params![query.unwrap_or_default(), source_id], row_to_id_name)?
         .filter_map(Result::ok)
         .collect();
     Ok(groups)
@@ -2115,7 +2065,7 @@ pub fn update_source(source: Source) -> Result<()> {
     sql.execute(
         r#"
         UPDATE sources
-        SET username = ?, password = ?, url = ?, use_tvg_id = ?, user_agent = ?, max_streams = ?, stream_user_agent = ?
+        SET username = ?, password = ?, url = ?, use_tvg_id = ?, user_agent = ?, stream_user_agent = ?
         WHERE id = ?"#,
         params![
             source.username,
@@ -2123,11 +2073,16 @@ pub fn update_source(source: Source) -> Result<()> {
             source.url,
             source.use_tvg_id,
             source.user_agent,
-            source.max_streams,
             source.stream_user_agent,
             source.id
         ],
     )?;
+    Ok(())
+}
+
+/// What the provider allows. Nothing when it doesn't say, or has no limit.
+pub fn set_max_streams(source_id: i64, max: Option<u8>) -> Result<()> {
+    get_conn()?.execute("UPDATE sources SET max_streams = ? WHERE id = ?", params![max, source_id])?;
     Ok(())
 }
 
@@ -2204,7 +2159,7 @@ fn row_to_epg(row: &Row) -> Result<EPGNotify, rusqlite::Error> {
     })
 }
 
-/// `episodes` when these are listed again by the time everything is restored.
+/// `episodes` when these are listed again by the time everything is restored. Fails when anything can't be read, as a refresh would lose it.
 pub fn get_preserve(
     tx: &Transaction,
     source_id: i64,
@@ -2226,8 +2181,7 @@ pub fn get_preserve(
             "#,
         )?
         .query_map(params![source_id, episodes], row_to_channel_preserve)?
-        .filter_map(Result::ok)
-        .collect();
+        .collect::<rusqlite::Result<_>>()?;
 
     let groups: Vec<ChannelPreserve> = tx
         .prepare(
@@ -2239,8 +2193,7 @@ pub fn get_preserve(
             "#,
         )?
         .query_map(params![source_id], row_to_group_preserve)?
-        .filter_map(Result::ok)
-        .collect();
+        .collect::<rusqlite::Result<_>>()?;
 
     channels.extend(groups);
     Ok(channels)
@@ -2454,6 +2407,10 @@ mod test_sql {
                 .unwrap();
             assert_eq!(place, 1);
         }
+
+        tx.execute("UPDATE channels SET favorite_place = 'damaged' WHERE favorite = 1", []).unwrap();
+        assert!(get_preserve(&tx, 1, true).is_err());
+        tx.execute("UPDATE channels SET favorite_place = 1 WHERE favorite = 1", []).unwrap();
 
         // It moved to another category.
         let mut preserve = get_preserve(&tx, 1, true).unwrap();

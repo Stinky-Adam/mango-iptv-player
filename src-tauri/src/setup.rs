@@ -133,7 +133,7 @@ async fn add(app: &AppHandle, mut source: Source) -> Result<Added, Failure> {
     }
     if expires.is_none() {
         // Only nice to know, so it doesn't matter if this fails.
-        expires = xtream::get_expiry(id).await.ok().flatten();
+        expires = xtream::get_subscription(id).await.ok().and_then(|x| x.expires);
     }
     Ok(describe(&totals, expires))
 }

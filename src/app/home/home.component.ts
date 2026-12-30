@@ -12,7 +12,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ConfirmService } from "../confirm.service";
 import { AllowIn, KeyboardShortcutsHelpComponent, ShortcutInput } from "ng-keyboard-shortcuts";
 import { ToastrService } from "ngx-toastr";
-import { debounceTime, fromEvent, interval, Subject, Subscription } from "rxjs";
+import { debounceTime, fromEvent, Subject, Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
 import { ErrorService } from "../error.service";
 import { CatchUpService } from "../guide/catch-up.service";
@@ -54,12 +54,9 @@ const LOAD_AHEAD = 1.5;
 const SECTION_KEY = "section";
 const HOME_KEY = "at-home";
 const TIMELINE_KEY = "shows-guide";
+const SMALL_MENU_KEY = "small-menu";
 /** In the session storage, which is empty again when the app opens. */
 const OPENED_KEY = "opened";
-const CHECK_REFRESH_MS = 5 * 60_000;
-const RETRY_REFRESH_MS = 60 * 60_000;
-/** When the playlists may be refreshed by themselves again. */
-let nextRefresh = 0;
 
 const EMPTY_TEXTS: Partial<Record<ViewMode, string>> = {
   [ViewMode.Favorites]: "Nothing here yet. Right-click something, or press its star, to add it.",
@@ -117,6 +114,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   private readonly asked?: ViewMode;
   /** Shows the channels next to what they show today. Until something is chosen, it does so when there is a guide. */
   timeline = localStorage.getItem(TIMELINE_KEY) === "true";
+  @HostBinding("class.small-menu") smallMenu = localStorage.getItem(SMALL_MENU_KEY) === "true";
 
   /** Of everything but the favourites, which have their own. */
   private listSort = SortType.provider;
@@ -149,6 +147,13 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     private confirm: ConfirmService,
   ) {
     this.asked = this.router.getCurrentNavigation()?.extras.state?.["view"];
+    // Already here, as it can come right after this page opened.
+    this.subscriptions.push(
+      this.actions.chosen.subscribe((channel) => {
+        this.closeOpened();
+        this.open(channel);
+      }),
+    );
     this.start();
   }
 
@@ -169,7 +174,6 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
           getPage().scrollTo({ top: 0 });
         }
       }),
-      interval(CHECK_REFRESH_MS).subscribe(() => this.refreshIfDue()),
       this.actions.starred.subscribe((channel) => this.updateFavorites(channel)),
       this.actions.watched.pipe(debounceTime(WATCHED_AFTER_MS)).subscribe(() => this.updateHistory()),
       this.tray.asked.subscribe(() => this.doTrayChoice()),
@@ -221,7 +225,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
       if (settings.resume_channel) this.runOnce("resumed", () => this.playLastChannel());
       // Before anything that would open a pop-up on top of it.
       this.tour.startIfAsked();
-      this.refreshIfDue();
+      this.refresher.startIfDue().catch((e) => console.error(e));
       this.guide.refresh();
       this.doTrayChoice();
     } catch (e) {
@@ -331,24 +335,6 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
     const [channel] = await invoke<Channel[]>("search", { filters });
     if (channel) await this.actions.play(channel);
     else if (explain) this.error.info("You haven't watched a channel yet");
-  }
-
-  /** Not while watching: a refresh gives every channel a new number. */
-  private async refreshIfDue() {
-    const hours = this.memory.Settings.refresh_hours;
-    const watching = this.player.sessions.length > 0 || this.memory.Playing.size > 0;
-    const busy = watching || this.memory.Loading || this.memory.ModalRef || this.tour.step;
-    if (hours === null || busy || Date.now() < nextRefresh) return;
-    const oldest = Date.now() / 1000 - hours * 3600;
-    const isOld = (source: Source) =>
-      (source.source_type === SourceType.M3ULink || source.source_type === SourceType.Xtream) &&
-      (source.last_updated ?? 0) <= oldest;
-    if (hours === 0 ? nextRefresh > 0 : ![...this.memory.Sources.values()].some(isOld)) return;
-    // Also when it fails, so a provider that is down doesn't give an error every few minutes.
-    nextRefresh = Date.now() + RETRY_REFRESH_MS;
-    await this.refresher.startByItself();
-    const sources = await invoke<Source[]>("get_sources");
-    this.memory.Sources = new Map(sources.filter((x) => x.enabled).map((x) => [x.id!, x]));
   }
 
   private async loadTotals() {
@@ -652,6 +638,11 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   }
 
   /** The guide of a channel gets a column of its own. */
+  resizeMenu() {
+    this.smallMenu = !this.smallMenu;
+    localStorage.setItem(SMALL_MENU_KEY, String(this.smallMenu));
+  }
+
   @HostBinding("class.with-guide") get showsGuide(): boolean {
     return !!this.guideChannel && !this.saved.page && !this.sports.shown;
   }
@@ -979,10 +970,8 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   async goBack() {
     const modal = this.memory.ModalRef;
     if (modal) {
-      const { name, started, busy: working } = modal.componentInstance;
-      const busy = working || (name === "RestreamModalComponent" && started);
       // Not `close`, as that would be an answer.
-      if (!busy) modal.dismiss();
+      if (!modal.componentInstance.busy) modal.dismiss();
     } else if (this.memory.currentContextMenu?.menuOpen) this.memory.currentContextMenu.closeMenu();
     else if (this.voice?.on) this.voice.cancel();
     else if (this.saved.page) this.saved.page = undefined;

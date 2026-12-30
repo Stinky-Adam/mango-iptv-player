@@ -1,5 +1,6 @@
 import { Injectable } from "@angular/core";
 import { MatMenuTrigger } from "@angular/material/menu";
+import { Router } from "@angular/router";
 import { NgbModal, NgbModalOptions, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -13,15 +14,15 @@ import { EditGroupModalComponent } from "./edit-group-modal/edit-group-modal.com
 import { PlayerService } from "./embedded-player/player.service";
 import { EditInfoModalComponent, EditResult, getRestoreQuestion } from "./edit-info/edit-info-modal.component";
 import { PosterService } from "./poster.service";
-import { ErrorService } from "./error.service";
+import { ErrorService, PROBLEM_MS } from "./error.service";
 import { MemoryService } from "./memory.service";
 import { Channel } from "./models/channel";
 import { CHANNEL_EXTENSION, GROUP_EXTENSION } from "./models/extensions";
 import { MediaType } from "./models/mediaType";
 import { splitYear } from "./names";
+import { NewModalComponent } from "./new-modal/new-modal.component";
 import { Part, ProgressService } from "./progress.service";
 import { getSeasonName, ResetModalComponent } from "./reset-modal/reset-modal.component";
-import { RestreamModalComponent } from "./restream-modal/restream-modal.component";
 import { DownloadModalComponent, DownloadSeason } from "./saved/download-modal.component";
 import { formatEpisode, NewDownload, SavedService } from "./saved/saved.service";
 import { sanitizeFileName } from "./utils";
@@ -35,6 +36,8 @@ export class ChannelActionsService {
   starred = new Subject<Channel>();
   /** Its name, picture or title was changed. */
   edited = new Subject<Channel>();
+  /** The main page has to open it, whatever is on it now. */
+  readonly chosen = new Subject<Channel>();
 
   constructor(
     private memory: MemoryService,
@@ -46,6 +49,7 @@ export class ChannelActionsService {
     private progress: ProgressService,
     private confirm: ConfirmService,
     private posters: PosterService,
+    private router: Router,
   ) {}
 
   isPlaying(channel: Channel): boolean {
@@ -146,7 +150,7 @@ export class ChannelActionsService {
       const resettable = await this.progress.getResettable(channel, season);
       let part: Part | undefined;
       if (resettable) {
-        const modal = this.openModal(ResetModalComponent, "ResetModal", { centered: true, size: "md" });
+        const modal = this.openModal(ResetModalComponent, "ResetModal", { size: "md" });
         modal.componentInstance.resettable = resettable;
         part = await modal.result.catch(() => undefined);
         if (!part) return;
@@ -204,6 +208,18 @@ export class ChannelActionsService {
     if (file) await this.saved.cancel([file]);
   }
 
+  /** A list of what was added to the playlists. True when one was chosen, which then opens. */
+  async showNew(channels: Channel[]): Promise<boolean> {
+    const modal = this.openModal(NewModalComponent, "NewModal", { backdrop: true, scrollable: true });
+    modal.componentInstance.setChannels(channels);
+    const channel: Channel | undefined = await modal.result.catch(() => undefined);
+    if (!channel) return false;
+    // It may have been opened in the settings.
+    await this.router.navigateByUrl("/");
+    this.chosen.next(channel);
+    return true;
+  }
+
   isCustom(channel: Channel): boolean {
     return this.memory.CustomSourceIds.has(channel.source_id!);
   }
@@ -249,18 +265,13 @@ export class ChannelActionsService {
     }, 700);
     try {
       const works = await invoke<boolean>("use_chosen_guide", { channel });
-      if (!works) this.toastr.warning("It has nothing for today or later. The channel keeps the guide it had", "That TV guide is empty");
+      if (!works) this.toastr.warning("It has nothing for today or later. The channel keeps the guide it had", "That TV guide is empty", { timeOut: PROBLEM_MS });
       else if (busy) this.toastr.success(`"${channel.name}" has its TV guide`);
     } catch (e) {
       this.error.handleError(e, `Failed to get the TV guide of "${channel.name}"`);
     }
     clearTimeout(timer);
     if (busy) this.toastr.remove(busy.toastId);
-  }
-
-  restream(channel: Channel) {
-    const modal = this.openModal(RestreamModalComponent, "RestreamModalComponent");
-    modal.componentInstance.channel = channel;
   }
 
   edit(channel: Channel) {

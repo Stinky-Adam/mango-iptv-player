@@ -8,8 +8,8 @@ use serde::Serialize;
 
 use crate::{
     guide::HOME_COUNTRY,
-    sql,
-    titles::{get_country, simplify_channel},
+    media_type, sql,
+    titles::{get_country, simplify_channel, simplify_film},
     types::Channel,
 };
 
@@ -102,6 +102,18 @@ pub fn get(channel: &Channel) -> Result<Vec<Version>> {
     Ok(versions.collect())
 }
 
+/// The same film elsewhere in the playlists, perhaps in 4K.
+pub fn get_of_film(film: &Channel) -> Result<Vec<Version>> {
+    let own = simplify_film(&film.name);
+    let same = |(id, name, kind): &(i64, String, u8)| *kind == media_type::MOVIE && Some(*id) != film.id && simplify_film(name) == own;
+    let ids: Vec<i64> = sql::get_film_names()?.into_iter().filter(same).map(|x| x.0).collect();
+    let version = |channel: Channel| {
+        let category = channel.group_id.map(sql::get_group_name).transpose()?.flatten();
+        Ok(Version { channel, category, regional: false })
+    };
+    sql::get_channels_by_ids(&ids)?.into_iter().map(version).collect()
+}
+
 #[cfg(test)]
 mod test_versions {
     use super::*;
@@ -116,6 +128,18 @@ mod test_versions {
         assert!(!same("ITV 1", "ITV 1 +1"));
         assert!(!same("NZ: Sky Sports 1", "Sky Sports 1"));
         assert_ne!(Identity::new("Boomerang", Some("India | TV")), Identity::new("Boomerang", None));
+    }
+
+    #[test]
+    fn knows_the_same_film() {
+        let same = |a: &str, b: &str| simplify_film(a) == simplify_film(b);
+        for x in ["Heat (1995)", "4K-EN - Heat (1995)", "EN| Heat 1995 [2160p HDR]", "Heat 4K - 1995", "UHD: HEAT (1995"] {
+            assert!(same("Heat - 1995", x), "{x}");
+        }
+        assert!(!same("Heat - 1995", "Heat - 2013"));
+        assert!(!same("Heat - 1995", "The Heat - 1995"));
+        assert!(!same("IT - 2017", "XX - 2017"));
+        assert!(same("IT - 2017", "4K: IT (2017)"));
     }
 
     #[test]

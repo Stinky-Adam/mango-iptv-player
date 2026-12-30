@@ -30,7 +30,8 @@ h1 {
 
 .switch {
   display: flex;
-  margin-left: 0.6rem;
+  /* What is behind it goes to the right, or to the left when it has a line of its own */
+  margin: 0 auto 0 0.6rem;
   padding: 3px;
   border-radius: 10px;
   background: var(--box);
@@ -57,7 +58,6 @@ h1 {
 .tools {
   display: flex;
   gap: 0.6rem;
-  margin-left: auto;
 }
 
 .turning {
@@ -133,7 +133,7 @@ section {
 /* What is out of sight takes no work */
 .day {
   content-visibility: auto;
-  contain-intrinsic-size: auto 30rem;
+  contain-intrinsic-size: auto 23rem;
 }
 
 /* Comes into view well before the end of the page */
@@ -178,8 +178,8 @@ h2 small {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
-  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(15.5rem, 100%), 1fr));
+  gap: 0.65rem;
 }
 
 .cards:not(:last-child) {

@@ -94,8 +94,8 @@ pub async fn remove_from_play_stop(
     Ok(map.shift_remove(key))
 }
 
-/// How many streams may be open when some are downloads. Without a limit of its own, a source
-/// gets one to watch and one to download with.
+/// How many streams may be open when some are downloads. When the provider doesn't say, that is
+/// one to watch and one to download with.
 pub fn get_max_with_downloads(source: &Source) -> usize {
     source.max_streams.unwrap_or(2).into()
 }
@@ -169,7 +169,8 @@ pub async fn reserve_recording(
     true
 }
 
-pub async fn handle_max_streams(source: &Source, state: &State<'_, Mutex<AppState>>) -> Result<()> {
+/// Something else is going to play instead.
+pub async fn close_oldest(source: &Source, state: &State<'_, Mutex<AppState>>) -> Result<()> {
     let mut guard = state.lock().await;
     let channels = guard
         .play_stop
@@ -178,20 +179,11 @@ pub async fn handle_max_streams(source: &Source, state: &State<'_, Mutex<AppStat
         return Ok(());
     }
     let channels = channels.context("no channels")?;
-    let watching: Vec<usize> = channels
-        .keys()
-        .enumerate()
-        .filter(|(_, key)| is_watched(key))
-        .map(|(index, _)| index)
-        .collect();
-    let recordings = channels.keys().filter(|key| key.starts_with(RECORDING_KEY)).count();
-    let left = get_max_with_downloads(source).saturating_sub(recordings);
-    if watching.len() < usize::from(source.max_streams.unwrap_or(1)).min(left) {
+    let Some(oldest) = channels.keys().position(|key| is_watched(key)) else {
         return Ok(());
-    }
-    let oldest = watching.first().context("no streams allowed")?;
+    };
     let (_, token) = channels
-        .shift_remove_index(*oldest)
+        .shift_remove_index(oldest)
         .context("failed to remove channel from indexMap")?;
     token.cancel();
     Ok(())

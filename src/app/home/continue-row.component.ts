@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } 
 import { invoke } from "@tauri-apps/api/core";
 import { debounceTime, merge, Subscription } from "rxjs";
 import { ChannelActionsService } from "../channel-actions.service";
+import { ConfirmService } from "../confirm.service";
 import { formatLength } from "../guide/guide.service";
 import { MemoryService } from "../memory.service";
 import { Channel } from "../models/channel";
@@ -61,6 +62,7 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
 
   constructor(
     public actions: ChannelActionsService,
+    private confirm: ConfirmService,
     private memory: MemoryService,
     private posters: PosterService,
     private progress: ProgressService,
@@ -70,6 +72,11 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
     this.subscription = merge(this.progress.changed, this.memory.Refresh)
       .pipe(debounceTime(RELOAD_AFTER_MS))
       .subscribe(() => this.load());
+    this.subscription.add(
+      this.actions.starred.subscribe(({ id, favorite }) => {
+        for (const { channel } of this.items) if (channel.id === id) channel.favorite = favorite;
+      }),
+    );
   }
 
   ngOnChanges() {
@@ -89,11 +96,19 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
     else this.open.emit(item.channel);
   }
 
-  remove(item: Item) {
+  async remove(item: Item) {
+    const sure = await this.confirm.ask({
+      title: "Remove from Continue watching?",
+      text: `This only hides "${item.title}" here. Your progress is kept, and it comes back when you watch it again. To start from the beginning instead, right-click it and choose "Reset progress".`,
+      ok: "Remove",
+      icon: "close",
+      danger: false,
+    });
+    if (!sure) return;
     // What is long gone from the row doesn't have to be remembered for ever.
     const latest = Object.entries({ ...getRemoved(), [item.key]: item.updated }).sort((a, b) => b[1] - a[1]);
     localStorage.setItem(REMOVED_KEY, JSON.stringify(Object.fromEntries(latest.slice(0, 200))));
-    this.items = this.items.filter((x) => x !== item);
+    this.items = this.items.filter((x) => x.key !== item.key);
   }
 
   private async load() {
@@ -116,7 +131,7 @@ export class ContinueRowComponent implements OnInit, OnChanges, OnDestroy {
       console.error(e);
     }
     const [last] = this.items;
-    if (request === this.request) this.loaded.emit(last && { title: last.title, play: () => this.play(last) });
+    if (request === this.request) this.loaded.emit(last && { title: last.title, open: () => this.open.emit(last.channel) });
   }
 
   private describe(item: Unfinished, known: Map<string, string | undefined>): Item {
