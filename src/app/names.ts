@@ -46,10 +46,12 @@ export function describeChannel(name = ""): ChannelName {
   return { title: title.replace(/[\s:|]+$/, "") || name, idle: false, tags, ultra };
 }
 
-/** "Heat - 1995" and "Heat (1995)" are both Heat, from 1995. */
+/** "Heat - 1995" and "Heat (1995)" are both Heat, from 1995. So is "Heat (1995) (1995)". */
 export function splitYear(name = ""): { title: string; year?: string } {
   const found = /^(.+?)\s*(?:[-–]\s*|\()((?:19|20)\d{2})\)?\s*$/.exec(name.trim());
-  return found ? { title: found[1].trim(), year: found[2] } : { title: name.trim() };
+  if (!found) return { title: name.trim() };
+  const again = splitYear(found[1]);
+  return { title: again.year === found[2] ? again.title : found[1].trim(), year: found[2] };
 }
 
 /** What comes after "S01 E02" in the name of an episode. Everything when that isn't in it. */

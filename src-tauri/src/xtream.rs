@@ -1,6 +1,7 @@
 use crate::library;
 use crate::log;
 use crate::refresh::{Cancelled, Step};
+use crate::renamed;
 use crate::media_type;
 use crate::source_type;
 use crate::sql;
@@ -408,6 +409,7 @@ fn save(
             check_same_names(&names_before, &sql::get_names(&tx, source_id)?)?;
             sql::make_login(&tx, &source)?;
         }
+        renamed::carry_over(&tx, source_id, &mut preserved, &mut episodes)?;
         sql::restore_preserve(&tx, source_id, preserved)?;
         sql::restore_marked_episodes(&tx, source_id, episodes)?;
     }

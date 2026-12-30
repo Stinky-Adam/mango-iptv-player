@@ -1324,7 +1324,7 @@ pub fn finish_episodes(
 
 /// An episode that was watched, or is a favourite or hidden.
 pub struct MarkedEpisode {
-    show: Option<String>,
+    pub show: Option<String>,
     season: Season,
     channel: Channel,
     favorite_place: Option<i64>,

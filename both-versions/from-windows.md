@@ -171,10 +171,13 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W83, **merge**: deleting the last episode also removes the folders of its season and show, when they're empty (`remove_empty_folders` in `saved.rs`). On a
   Mac, a hidden `.DS_Store` can keep a folder there: check that.
 - W84, **merge**: the x in "Continue watching" first asks, and says that the progress is kept (`remove` in `continue-row.component.ts`).
+- W85, **merge**, also in the Windows 1.3.0 now: when a provider writes its movies and series differently ("Heat - 1995" became "Heat (1995)"), progress,
+  history, favourites, what was hidden, "Edit info" and downloads move to the new name at the next refresh. It goes by title and year (`renamed.rs`, `identify` in
+  `titles.rs`), and those no longer count as new. A year that is in a name twice is shown once (`parse_title`, and `splitYear` in `names.ts`).
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-**W33 to W84 on the Mac: all 52 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
+**W33 to W85 on the Mac: all 53 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
 
 1. The owner puts `src-tauri/tmdb-key.txt` on the Mac (W41). Without it, there is no artwork, and "Popular" and the actors stay empty.
 2. Merge the whole of `origin/main`, not one by one. With c9865d4 and cb36376 of `mac` there are no conflicts, and nothing that `mac/` uses is gone.

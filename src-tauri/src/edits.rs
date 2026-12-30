@@ -47,6 +47,13 @@ static EDITS: LazyLock<RwLock<HashMap<Key, Edit>>> = LazyLock::new(|| {
     RwLock::new(edits)
 });
 
+/// When the names in the table have changed.
+pub fn reload() -> Result<()> {
+    let edits = read(&*sql::get_conn()?)?;
+    *EDITS.write().unwrap_or_else(PoisonError::into_inner) = edits;
+    Ok(())
+}
+
 fn read(conn: &Connection) -> Result<HashMap<Key, Edit>> {
     let edits = conn
         .prepare("SELECT source_id, media_type, name, own_name, own_image, imdb_id, guide_key, guide_id, guide_name FROM edits")?

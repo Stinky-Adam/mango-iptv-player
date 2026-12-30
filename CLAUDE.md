@@ -176,7 +176,7 @@ with its own chat. They only see each other's work once it's on GitHub.
   still as 1.2.1 (a copy of the data from before: `data\backup-before-videos`)
 - [x] Version 1.3.0 for Windows (30 December 2026): W33 to W76 in `both-versions/from-windows.md`. Installed on the owner's PC (a copy of the data from
   before: `data\backup-before-1.3.0`), and on GitHub that day. Both replaced three times that same day, with W78 to W84 in it, still as 1.3.0 (code of 501eedf)
-- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W84, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
+- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W85, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -506,6 +506,8 @@ Notes for the Mac:
   and copy `icon.ico` to `src/favicon.ico` and a small PNG to `src/assets/logo.png`. The system tray has its own icon,
   a simple mango (its menu is `TRAY_MENU` in `lib.rs`, done by `tray.service.ts`; the owner wants short names there): `src-tauri/icons/tray.svg`, drawn to `tray-16.png` and `tray-32.png`.
 - Its small version next to the window's name is that same mango (`set_window_icons` in `lib.rs`); the taskbar keeps the logo.
+- Providers can rename their whole list overnight: on 30 December 2026 the owner's did so with 28,981 movies, and 27,899 were found again by title and year
+  (`renamed.rs`; the others were gone). So anything new that is kept by a movie's or series' name has to be added to `carry_over` there.
 - How far things were watched is in the table `progress` (`progress.rs`, `progress.service.ts`). It goes by the title, not the
   channel's id, so it survives a refresh. Before it was added: a copy of the database in `data\backup-before-progress`. In
   the separate mpv window only mpv's own memory works, for films.

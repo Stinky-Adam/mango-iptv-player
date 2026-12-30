@@ -10,9 +10,10 @@ use std::{
 use tokio::{sync::Notify, task::block_in_place};
 
 use crate::{
-    log, m3u,
+    edits, log, m3u, media_type,
     setup::Failure,
     source_type, sql,
+    titles::identify,
     types::{Channel, Source},
     xtream::{self, Saving},
 };
@@ -124,10 +125,11 @@ async fn refresh_each(app: &AppHandle, id: u64, sources: Vec<Source>) -> Option<
 
 fn find_new(source_id: i64, before: &HashSet<(u8, String)>) -> Result<Vec<Channel>> {
     let had: HashSet<u8> = before.iter().map(|x| x.0).collect();
+    let titles: HashSet<_> = before.iter().filter(|x| x.0 != media_type::LIVESTREAM).map(|x| (x.0, identify(&x.1))).collect();
     let mut counts: HashMap<u8, usize> = HashMap::new();
     let mut seen = HashSet::new();
     sql::find_shown(source_id, |x| {
-        if !had.contains(&x.media_type) || !is_new(x, before) || !seen.insert((x.media_type, x.name.clone())) {
+        if !had.contains(&x.media_type) || !is_new(x, before) || titles.contains(&(x.media_type, identify(&x.name))) || !seen.insert((x.media_type, x.name.clone())) {
             return false;
         }
         let count = counts.entry(x.media_type).or_default();
@@ -159,6 +161,7 @@ async fn refresh_source(
         source_type::XTREAM => xtream::get_xtream(source, Saving::Refresh, report).await?,
         _ => return Err(anyhow!("invalid source_type")),
     }
+    edits::reload()?;
     if let Some(id) = id {
         sql::update_source_last_updated(id)?;
     }

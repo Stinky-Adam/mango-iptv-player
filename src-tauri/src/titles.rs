@@ -39,12 +39,25 @@ pub fn parse_episode(name: &str) -> Option<EpisodeName<'_>> {
     })
 }
 
-/// Splits the year off a film or show.
+/// Splits the year off a film or show. Some providers write it twice.
 pub fn parse_title(name: &str) -> (String, Option<i32>) {
-    match YEAR.captures(name.trim()) {
-        Some(found) => (found["title"].trim().to_string(), found["year"].parse().ok()),
-        None => (name.trim().to_string(), None),
+    let Some(found) = YEAR.captures(name.trim()) else {
+        return (name.trim().to_string(), None);
+    };
+    let (mut title, year) = (found.name("title").map_or("", |x| x.as_str()), &found["year"]);
+    while let Some(again) = YEAR.captures(title).filter(|x| &x["year"] == year) {
+        title = again.name("title").map_or("", |x| x.as_str());
     }
+    (title.trim().to_string(), year.parse().ok())
+}
+
+/// A title and its year.
+pub type Identity = (String, Option<i32>);
+
+/// The same for a film or show, however a provider writes its name.
+pub fn identify(name: &str) -> Identity {
+    let (title, year) = parse_title(name);
+    (simplify(&title), year)
 }
 
 /// Makes names that mean the same thing equal: no capitals, punctuation or accents.
@@ -215,6 +228,8 @@ mod test_titles {
         assert_eq!(parse_title("Blade Runner 2049"), ("Blade Runner 2049".into(), None));
         assert_eq!(parse_title("1917 - 2019"), ("1917".into(), Some(2019)));
         assert_eq!(parse_title("2012"), ("2012".into(), None));
+        assert_eq!(parse_title("The Odyssey (2026) (2026)"), ("The Odyssey".into(), Some(2026)));
+        assert_eq!(parse_title("Mixtape 1967-1975 (2011)"), ("Mixtape 1967-1975".into(), Some(2011)));
     }
 
     #[test]

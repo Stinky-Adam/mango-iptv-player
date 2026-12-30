@@ -28,6 +28,7 @@
 
 - Casting channels with AAC sound
 - Empty folders left behind after deleting a downloaded series
+- Progress, history and favourites lost when your provider renames its movies
 - Playlists with unusual letters mixing up channels
 
 ## Removed

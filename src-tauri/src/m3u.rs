@@ -15,7 +15,7 @@ use types::{Channel, Source};
 use crate::refresh::Step;
 use crate::types::ChannelPreserve;
 use crate::{
-    library, log, media_type, source_type,
+    library, log, media_type, renamed, source_type,
     sql::{self, set_channel_group_id},
     types::{self, ChannelHttpHeaders},
     utils::{check_channel_drop, get_user_agent_from_source},
@@ -157,7 +157,8 @@ pub fn read_m3u8(
     }
     if wipe {
         check_channel_drop(&counts_before, &counts_after)?;
-        sql::restore_preserve(&tx, source.id.context("no source id")?, channel_preserve)?;
+        renamed::carry_over(&tx, processing.source_id, &mut channel_preserve, &mut [])?;
+        sql::restore_preserve(&tx, processing.source_id, channel_preserve)?;
     }
     sql::analyze(&tx)?;
     tx.commit()?;

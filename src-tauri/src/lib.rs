@@ -72,6 +72,7 @@ pub mod popular;
 pub mod preview;
 pub mod progress;
 pub mod refresh;
+pub mod renamed;
 pub mod saved;
 pub mod scheduled;
 pub mod settings;
