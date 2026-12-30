@@ -182,7 +182,7 @@ impl Player {
         self.get(name, "double")?.as_f64()
     }
 
-    fn text(&self, name: &str) -> Option<String> {
+    pub(crate) fn text(&self, name: &str) -> Option<String> {
         self.get(name, "string")?.as_str().map(str::to_string)
     }
 

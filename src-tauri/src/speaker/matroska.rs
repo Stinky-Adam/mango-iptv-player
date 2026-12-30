@@ -1,4 +1,5 @@
-//! Takes the sound out of what the player sends (Matroska), and finds out which moment it begins with.
+//! Takes the sound out of what the player sends, and finds out which moment it begins with. That is Matroska, or
+//! MPEG-TS for channels: Matroska can't begin with their AAC sound when it's sent instead of written to a file.
 
 const SEGMENT: u32 = 0x1853_8067;
 const INFO: u32 = 0x1549_a966;
@@ -19,6 +20,13 @@ const SOUND: u64 = 2;
 const ENOUGH_PICTURES: usize = 12;
 const DEFAULT_SCALE: u64 = 1_000_000;
 
+/// MPEG-TS consists of packets of this length, which all start with the same byte.
+const PACKET: usize = 188;
+const PACKET_START: u8 = 0x47;
+/// How MPEG-TS calls the kinds of pictures and sound.
+const TS_PICTURES: [u8; 5] = [0x01, 0x02, 0x10, 0x1b, 0x24];
+const TS_SOUNDS: [u8; 7] = [0x03, 0x04, 0x0f, 0x11, 0x81, 0x82, 0x87];
+
 /// Seconds, on the clock of the file.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Beginning {
@@ -38,6 +46,9 @@ pub struct Reader {
     sound: Option<i64>,
     earliest: Option<i64>,
     pictures: usize,
+    /// Only in MPEG-TS: which packets say what the tracks are.
+    map: Option<u64>,
+    is_ts: bool,
 }
 
 struct Element {
@@ -98,6 +109,18 @@ fn to_number(bytes: &[u8]) -> u64 {
     bytes.iter().take(8).fold(0, |sum, x| sum << 8 | u64::from(*x))
 }
 
+/// The number of a track in MPEG-TS.
+fn read_id(from: &[u8]) -> u64 {
+    u64::from(from[0] & 0x1f) << 8 | u64::from(from[1])
+}
+
+/// The moment in milliseconds that a piece of MPEG-TS is for, if a piece begins here.
+fn read_time(piece: &[u8]) -> Option<i64> {
+    let time = piece.get(9..14).filter(|_| piece.starts_with(&[0, 0, 1]) && piece[7] & 0x80 != 0)?;
+    let bits = |at: usize| i64::from(time[at]);
+    Some(((bits(0) >> 1 & 7) << 30 | bits(1) << 22 | (bits(2) >> 1) << 15 | bits(3) << 7 | bits(4) >> 1) / 90)
+}
+
 impl Reader {
     pub fn new() -> Self {
         Self {
@@ -109,6 +132,8 @@ impl Reader {
             sound: None,
             earliest: None,
             pictures: 0,
+            map: None,
+            is_ts: false,
         }
     }
 
@@ -116,8 +141,15 @@ impl Reader {
     pub fn read(&mut self, data: &[u8]) {
         self.waiting.extend(data);
         let waiting = std::mem::take(&mut self.waiting);
+        self.is_ts |= waiting.first() == Some(&PACKET_START);
         let mut at = 0;
-        while let Some(element) = read_element(&waiting[at..]) {
+        while self.is_ts && let Some(packet) = waiting.get(at..at + PACKET) {
+            if self.take_packet(packet).is_none_or(|kind| kind == SOUND) {
+                self.kept.extend(packet);
+            }
+            at += PACKET;
+        }
+        while !self.is_ts && let Some(element) = read_element(&waiting[at..]) {
             let start = at + element.header;
             if element.id == SEGMENT || element.id == CLUSTER {
                 // Gets smaller without the pictures.
@@ -133,6 +165,53 @@ impl Reader {
             at = end;
         }
         self.waiting = waiting[at..].to_vec();
+    }
+
+    /// What ffmpeg calls it.
+    pub fn get_format(&self) -> &'static str {
+        if self.is_ts { "mpegts" } else { "matroska" }
+    }
+
+    /// The kind of the track it belongs to, if any.
+    fn take_packet(&mut self, packet: &[u8]) -> Option<u64> {
+        let id = read_id(&packet[1..]);
+        let begins = packet[1] & 0x40 != 0;
+        let start = if packet[3] & 0x20 != 0 { 5 + usize::from(packet[4]) } else { 4 };
+        let value = packet.get(start..).filter(|_| begins && packet[3] & 0x10 != 0).unwrap_or_default();
+        if id == 0 || self.map == Some(id) {
+            if self.tracks.is_empty() {
+                _ = self.take_table(id, value);
+            }
+            return None;
+        }
+        let kind = self.tracks.iter().find(|x| x.0 == id)?.1;
+        if let Some(time) = read_time(value) {
+            self.take_time(kind, time);
+        }
+        Some(kind)
+    }
+
+    /// The first table says where the second is, which lists the tracks.
+    fn take_table(&mut self, id: u64, value: &[u8]) -> Option<()> {
+        let table = value.get(1 + usize::from(*value.first()?)..)?;
+        let length = |at: usize| Some((usize::from(*table.get(at)?) & 0xf) << 8 | usize::from(*table.get(at + 1)?));
+        if id == 0 {
+            self.map = Some(read_id(table.get(10..12)?));
+            return Some(());
+        }
+        // Ends with a checksum.
+        let end = (length(1)? + 3).checked_sub(4)?;
+        let mut at = 12 + length(10)?;
+        while at + 5 <= end {
+            let kind = match table.get(at)? {
+                x if TS_PICTURES.contains(x) => PICTURE,
+                x if TS_SOUNDS.contains(x) => SOUND,
+                _ => 0,
+            };
+            self.tracks.push((read_id(table.get(at + 1..at + 3)?), kind));
+            at += 5 + length(at + 3)?;
+        }
+        Some(())
     }
 
     /// The same, with nothing but the sound.
@@ -190,6 +269,11 @@ impl Reader {
         let time = value.get(length..length + 2)?;
         let time = self.cluster + i64::from(i16::from_be_bytes([time[0], time[1]]));
         let kind = self.tracks.iter().find(|x| x.0 == track)?.1;
+        self.take_time(kind, time);
+        Some(kind)
+    }
+
+    fn take_time(&mut self, kind: u64, time: i64) {
         match kind {
             PICTURE => {
                 self.pictures += 1;
@@ -200,7 +284,6 @@ impl Reader {
             }
             _ => {}
         }
-        Some(kind)
     }
 
     /// Nothing until enough has arrived.

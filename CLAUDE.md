@@ -530,6 +530,8 @@ Notes for the Mac:
 - Casting (`src-tauri/src/speaker/`, `speaker.service.ts`, `speaker-menu.component`): only the sound, on purpose. It takes no second
   connection: mpv's `dump-cache` sends its memory to a local address (`picture.rs`), `matroska.rs` keeps only the sound, ffmpeg makes MP3
   of it, and the speaker fetches that from a small web server with an address nobody can guess (`sound.rs`).
+- Channels are sent as MPEG-TS and films as Matroska (`send_sound`): Matroska can't begin with a channel's AAC sound when it isn't written to a
+  file. Until 30 December 2026 such channels, like Sky Sports Cricket, said "The sound of this video can't be sent to a speaker".
 - The picture waits for the speaker, never the other way round (`keeper.rs`): the speaker tells which moment it plays. After every skip,
   reconnect or next episode the sound starts again from where the picture is. Something always has to read what mpv sends, or both hang.
 - `dump-cache` can only do one thing at a time. While casting, a recording uses `stream-record`, so it begins with what arrives from then
