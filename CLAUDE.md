@@ -163,7 +163,7 @@ with its own chat. They only see each other's work once it's on GitHub.
       channel names got one, and of those that could be compared (243 and 158) none was wrong
 - [ ] After 1.2.1 (29 December 2026, not in a version yet): W26 to W31 in `both-versions/from-windows.md`: Multiview with up to four, the star in the EPG view,
       buttons for Multiview in the mini player, and lists that follow every change. Installed on the owner's PC that day, still as 1.2.1 (a
-      copy of the data from before: `data\backup-before-multiview-4`). The code is on GitHub for the Mac. The plan is to bring both out together as 1.3.0, as people with the app aren't told
+      copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac. The plan is to bring both out together as 1.3.0, as people with the app aren't told
       about a version with the same number. Then also: the README still says Multiview is for two channels (the table and the picture), and patch notes
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 

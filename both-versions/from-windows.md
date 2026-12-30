@@ -80,6 +80,8 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   (`get_stream_limit` in `xtream.rs`). In `embedded.rs`: four players, and `Drawing`, which draws more simply while more than one plays. Check on the Mac:
   whether its mpv takes the names in `Drawing::SIMPLE` and is smooth with it, four videos in `mac/video.rs`, dragging, the mini player and Picture in Picture.
 - W31, **merge**: the times above the EPG no longer run into each other in a narrow window (`timeline.component.css`).
+- W32, **merge**: in a square at the top right of about 290 to 370 pixels wide, the channel's name went 16 pixels under the window's buttons, since
+  Picture in Picture got one there (`.under-buttons .top` in `embedded-player.component.css`).
 
 ## Done here, from `from-mac.md`
 
@@ -132,3 +134,8 @@ and the VPN on:
 - M26: done. Both files are in `v1.2.1`, built from 85fd275.
 - M29: works. Drawn with the real `styles.css` at the height of the smallest window: the jump at 15rem is gone, and a normal window looks the same. It isn't in
   the Windows installer of 1.2.1: it comes with the next one.
+
+Merged on 30 December 2026, up to cbff65d, without conflicts, and tried on Windows with test videos:
+
+- M30: with the fix off, a double-click opened "Add YouTube video"; with it on, it doesn't. A normal click there still works.
+- M31: works from the smallest window up, also for YouTube, and its arrow closes it. The name still went under the buttons in wider squares: see W32.
