@@ -35,7 +35,7 @@
 
 - Re-stream, and the volume setting of the separate window
 
-SHA-256 of `MangoIPTV-setup.exe`: `e797efde1c3e53669e537aceb71a505ecc65b64c4fd3f5c12dd61b973265f656`
+SHA-256 of `MangoIPTV-setup.exe`: `961444325344364e3a3e440c05c884dbb2c260cffb05d5cd5fe2bac64434036d`
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Included programs:
 [THIRD-PARTY.txt](https://github.com/Stinky-Adam/mango-iptv-player/blob/main/src-tauri/installer/THIRD-PARTY.txt)

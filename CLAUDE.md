@@ -175,7 +175,7 @@ with its own chat. They only see each other's work once it's on GitHub.
   the bottom buttons of the side panel always in view, and smaller football matches. Installed on the owner's PC that day,
   still as 1.2.1 (a copy of the data from before: `data\backup-before-videos`)
 - [x] Version 1.3.0 for Windows (30 December 2026): W33 to W76 in `both-versions/from-windows.md`. Installed on the owner's PC (a copy of the data from
-  before: `data\backup-before-1.3.0`), and on GitHub that day. Both replaced three times that same day, with W78 to W84 in it, still as 1.3.0 (code of 501eedf)
+  before: `data\backup-before-1.3.0`), and on GitHub that day. Both replaced four times that same day, with W78 to W85 in it, still as 1.3.0 (code of 1383264)
 - [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W85, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
