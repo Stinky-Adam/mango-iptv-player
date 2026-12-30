@@ -9,6 +9,8 @@
     [category]="category?.id"
     [categories]="categories"
     [totals]="totals"
+    [small]="smallMenu"
+    (resize)="resizeMenu()"
     (chooseHome)="goHome()"
     (chooseSection)="chooseSection($event)"
     (chooseView)="show($event)"

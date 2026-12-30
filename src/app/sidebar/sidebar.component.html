@@ -1,4 +1,7 @@
-<div class="brand"><img src="assets/logo.png" alt="" draggable="false" /><strong><span>Mango</span> <span>IPTV Player</span></strong></div>
+<div class="brand">
+  <img src="assets/logo.png" alt="" draggable="false" /><strong><span>Mango</span> <span>IPTV Player</span></strong>
+  <button class="resize" [title]="small ? 'Make the menu bigger' : 'Make the menu smaller'" (click)="resize.emit()"><app-icon name="sidebar"></app-icon></button>
+</div>
 
 <nav data-tour="menu">
   <button

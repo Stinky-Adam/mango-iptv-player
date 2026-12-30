@@ -82,6 +82,12 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
 - W31, **merge**: the times above the EPG no longer run into each other in a narrow window (`timeline.component.css`).
 - W32, **merge**: in a square at the top right of about 290 to 370 pixels wide, the channel's name went 16 pixels under the window's buttons, since
   Picture in Picture got one there (`.under-buttons .top` in `embedded-player.component.css`).
+- W33, **merge**: a small button next to the logo makes the menu small: only its pictures, as in a small window. It's remembered (`small-menu` in the page's
+  storage). The menu looks at its own width now (`@container` in `sidebar.component.css`), and its width is `--menu` in `home.component.css`. Check on the Mac
+  that the button doesn't come too close to the window's own buttons.
+- W34, **merge**: on Home, the question sits right below the greeting (the last rule of `styles.css`), unless something else was put above it.
+- W35, **merge**: buttons at the top of the Football Centre and of the lists start on the left when they need a line of their own, instead of hanging on the
+  right (`sports-page.component.css`, `home.component.css`).
 
 ## Done here, from `from-mac.md`
 

@@ -557,3 +557,8 @@ body:has(.choosing) #page.with-mini-player main {
 html:not(.on-mac) .mac-only {
   display: none !important;
 }
+
+/* The greeting belongs to the title above it, unless something else was put first on Home */
+app-home header:has(~ app-dashboard > app-greeting:first-child) {
+  padding-bottom: 0.35rem;
+}

@@ -54,6 +54,7 @@ const LOAD_AHEAD = 1.5;
 const SECTION_KEY = "section";
 const HOME_KEY = "at-home";
 const TIMELINE_KEY = "shows-guide";
+const SMALL_MENU_KEY = "small-menu";
 /** In the session storage, which is empty again when the app opens. */
 const OPENED_KEY = "opened";
 const CHECK_REFRESH_MS = 5 * 60_000;
@@ -117,6 +118,7 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   private readonly asked?: ViewMode;
   /** Shows the channels next to what they show today. Until something is chosen, it does so when there is a guide. */
   timeline = localStorage.getItem(TIMELINE_KEY) === "true";
+  @HostBinding("class.small-menu") smallMenu = localStorage.getItem(SMALL_MENU_KEY) === "true";
 
   /** Of everything but the favourites, which have their own. */
   private listSort = SortType.provider;
@@ -652,6 +654,11 @@ export class HomeComponent implements AfterViewInit, OnDestroy {
   }
 
   /** The guide of a channel gets a column of its own. */
+  resizeMenu() {
+    this.smallMenu = !this.smallMenu;
+    localStorage.setItem(SMALL_MENU_KEY, String(this.smallMenu));
+  }
+
   @HostBinding("class.with-guide") get showsGuide(): boolean {
     return !!this.guideChannel && !this.saved.page && !this.sports.shown;
   }
