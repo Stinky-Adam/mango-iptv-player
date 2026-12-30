@@ -72,7 +72,7 @@ Added to 1.2.1 later on 29 December 2026, for Windows and the Mac. Did you insta
 and of `MangoIPTV.dmg`:
 
 ```
-4872fb83b6f6ea86d9e94cfd0cffee9bae25b092f1d74cfcb9a04f264366f04f
+82b43e13658633a003f8cf05a8ac79f2849ce2954ec1da78ed874ef176579499
 ```
 
 Built on [Fred TV](https://github.com/Fredolx/open-tv) by Frédéric Lachapelle. Please don't report problems with Mango IPTV Player
