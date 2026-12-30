@@ -15,6 +15,8 @@ const EPISODE: u8 = 1;
 /// A recording, or a file that can't be recognised.
 const FILE: u8 = 2;
 
+/// In seconds. Before this it was only a look, and doesn't count as watched.
+const STARTED_AT: f64 = 60.0;
 /// Only the credits are left then, if it isn't known when they start.
 const FINISHED_AT: f64 = 0.95;
 /// A bit earlier than where it stopped, to get back into it.
@@ -369,15 +371,18 @@ fn is_finished(position: f64, duration: f64, credits: Option<f64>) -> bool {
     duration > 0.0 && (position >= duration * FINISHED_AT || credits.is_some_and(|x| position >= x))
 }
 
-/// `started` when enough of it was watched to count. Returns what is remembered now, unless that didn't change.
-pub fn save(key: &Key, position: f64, duration: f64, credits: Option<f64>, started: bool) -> Result<Option<Progress>> {
-    save_in(&*sql::get_conn()?, key, position, duration, credits, started)
+/// By where it is, not by how long someone watched: skipping ahead counts too.
+pub fn has_begun(position: f64) -> bool {
+    position >= STARTED_AT
 }
 
-fn save_in(conn: &Connection, key: &Key, position: f64, duration: f64, credits: Option<f64>, started: bool) -> Result<Option<Progress>> {
-    // A short look doesn't count, unless it goes on with what was started before.
-    let goes_on = || Ok::<_, anyhow::Error>(load(conn, key)?.is_some_and(|x| !x.finished && position as i64 >= x.position));
-    if duration <= 0.0 || (!started && !goes_on()?) {
+/// Returns what is remembered now, unless that didn't change.
+pub fn save(key: &Key, position: f64, duration: f64, credits: Option<f64>) -> Result<Option<Progress>> {
+    save_in(&*sql::get_conn()?, key, position, duration, credits)
+}
+
+fn save_in(conn: &Connection, key: &Key, position: f64, duration: f64, credits: Option<f64>) -> Result<Option<Progress>> {
+    if duration <= 0.0 || !has_begun(position) {
         return Ok(None);
     }
     let finished = is_finished(position, duration, credits);
@@ -544,15 +549,14 @@ mod test_progress {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(sql::PROGRESS_TABLES_TEST).unwrap();
         let key = Key { source_id: 7, kind: FILM, title: "Heat".into(), season: 0, episode: 0 };
-        let save = |position, started| save_in(&conn, &key, position, 1000.0, None, started).unwrap().map(|x| (x.position, x.finished));
-        // Also after jumping ahead.
-        assert_eq!(save(700.0, false), None);
-        assert_eq!(save(70.0, true), Some((70, false)));
-        // Going on with it counts at once, but starting it again doesn't lose the place.
-        assert_eq!(save(80.0, false), Some((80, false)));
-        assert_eq!(save(5.0, false), None);
-        assert_eq!(save(960.0, false), Some((960, true)));
-        assert_eq!(save(20.0, false), None);
+        let save = |position| save_in(&conn, &key, position, 1000.0, None).unwrap().map(|x| (x.position, x.finished));
+        assert_eq!(save(59.0), None);
+        assert_eq!(save(60.0), Some((60, false)));
+        // Skipping ahead counts at once, and starting it again doesn't lose the place.
+        assert_eq!(save(700.0), Some((700, false)));
+        assert_eq!(save(5.0), None);
+        assert_eq!(save(960.0), Some((960, true)));
+        assert_eq!(save(20.0), None);
         assert_eq!(load(&conn, &key).unwrap().unwrap().position, 960);
     }
 

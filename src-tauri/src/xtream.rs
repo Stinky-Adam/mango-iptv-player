@@ -676,6 +676,10 @@ async fn fetch_episodes(channel: Channel, series_id: u64) -> Result<()> {
     let series =
         get_xtream_http_data::<XtreamSeries>(url, GET_SERIES_INFO, &user_agent).await?;
     let mut episodes = read_episodes(series.episodes);
+    if episodes.is_empty() {
+        // Not remembered as all there is, so it's asked again the next time.
+        return Ok(());
+    }
     let seasons: HashMap<i64, XtreamSeason> = series
         .seasons
         .unwrap_or_default()

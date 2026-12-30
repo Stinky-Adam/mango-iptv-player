@@ -92,6 +92,8 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   reconnecting = false;
   position = 0;
   duration = 0;
+  /** Of an episode: what it says until there is a picture. */
+  opening?: { show: string; title: string };
   seekable = false;
   episode = 0;
   episodes = 1;
@@ -209,7 +211,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   ngDoCheck() {
     if (!this.player.pip) return;
     const { ready, reconnecting, buffering, casting } = this;
-    const message = !ready ? "Opening" : reconnecting ? "Reconnecting" : buffering && !casting ? "Buffering" : undefined;
+    const message = !ready ? "Loading" : reconnecting ? "Reconnecting" : buffering && !casting ? "Buffering" : undefined;
     this.player.tellPip(this.session, {
       title: this.name.title,
       ready,
@@ -545,6 +547,7 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
   /** Of an episode, such as "Friends - S1 E2 - The One with the Sonogram at the End". */
   private async showName(channel: Channel) {
     this.name = describeChannel(channel.name);
+    this.opening = undefined;
     if (channel.catchUp) this.name = { title: channel.catchUp.title, idle: false, tags: [] };
     if (!channel.series_id) return;
     const title = getEpisodeTitle(channel.name);
@@ -553,6 +556,10 @@ export class EmbeddedPlayerComponent implements OnInit, DoCheck, OnDestroy {
     const known = await invoke<EpisodeOf | null>("get_episode_of", { channel }).catch(() => null);
     if (this.session.channel !== channel) return;
     const code = known && (known.episode === null ? `S${known.season}` : `S${known.season} E${known.episode}`);
+    if (known) {
+      const place = known.episode === null ? `Season ${known.season}` : `Season ${known.season} - Episode ${known.episode}`;
+      this.opening = { show: `${splitYear(known.show).title} (${place})`, title };
+    }
     const parts = known ? [splitYear(known.show).title, code, title] : [title || channel.name];
     this.name = { ...this.name, title: parts.filter((x) => x).join(" - ") };
   }

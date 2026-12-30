@@ -88,8 +88,6 @@ const STOP_TIMEOUT: Duration = Duration::from_secs(8);
 const SAVE_PLACE_EVERY: Duration = Duration::from_secs(10);
 /// After the next episode has begun, mpv can still give the place in the last one for a moment.
 const SETTLE_EPISODE: Duration = Duration::from_secs(2);
-/// Less than this was only a look, and doesn't count as watched.
-const STARTED_AFTER: Duration = Duration::from_secs(60);
 const PROGRESS_EVENT: &str = "progress";
 const FIND_CUT_EVERY: Duration = Duration::from_millis(60);
 const FIND_CUT_FOR: Duration = Duration::from_secs(8);
@@ -553,7 +551,7 @@ struct PlayerState {
     received: Option<f64>,
     /// Where it went on from the last time, in whole seconds. 0 when it started from the beginning.
     resumed: i64,
-    /// Enough of this film or episode was watched to count. Never for live channels.
+    /// Far enough into this film or episode to count as watched. Never for live channels.
     started: bool,
 }
 
@@ -1190,15 +1188,12 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
     let mut place: Option<Place> = None;
     let mut saved = Instant::now();
     let mut changed_episode: Option<Instant> = None;
-    // How long this film or episode has played, without pauses.
-    let mut watched = Duration::ZERO;
-    let mut last_poll = Instant::now();
     #[cfg(debug_assertions)]
     let mut polls = 0;
     loop {
         tokio::select! {
             _ = active.token.cancelled() => {
-                save_place(player, &stream, active, place, watched).await;
+                save_place(player, &stream, active, place).await;
                 return Ok(());
             }
             _ = route.changed() => {
@@ -1262,25 +1257,19 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
 
         let item = state.episode as usize;
         if let Some(last) = place.filter(|x| playing && x.item != item) {
-            save_place(player, &stream, active, Some(last), watched).await;
+            save_place(player, &stream, active, Some(last)).await;
             place = None;
-            watched = Duration::ZERO;
             changed_episode = Some(Instant::now());
         }
-        // Not all of the time that the PC was asleep.
-        let passed = last_poll.elapsed().min(Duration::from_secs(1));
-        last_poll = Instant::now();
-        if playing && state.ready && !state.paused && !state.buffering && !stream.live {
-            watched += passed;
-        }
-        state.started = watched >= STARTED_AFTER;
         if playing && state.duration > 0 && changed_episode.is_none_or(|x| x.elapsed() > SETTLE_EPISODE) {
             place = Some(Place { item, position: state.position as f64, duration: state.duration as f64 });
             if saved.elapsed() > SAVE_PLACE_EVERY && !state.paused {
                 saved = Instant::now();
-                save_place(player, &stream, active, place, watched).await;
+                save_place(player, &stream, active, place).await;
             }
         }
+        // Not by `state.position`, which can still be that of the last episode.
+        state.started = !stream.live && place.is_some_and(|x| progress::has_begun(x.position));
 
         ready = state.ready;
         if last_state.as_ref() != Some(&state) {
@@ -1314,7 +1303,7 @@ async fn run(player: &Player, stream: Stream, active: &Arc<Active>) -> Result<()
                 bail!("The stream could not be opened");
             }
             if !stream.live {
-                save_place(player, &stream, active, place, watched).await;
+                save_place(player, &stream, active, place).await;
                 if !vpn::is_ready() {
                     bail!("The VPN isn't connected, so the video stopped");
                 }
@@ -1509,15 +1498,15 @@ fn keep_recording(player: &Player, active: &Active) {
     }
 }
 
-/// Lets it go on from there the next time, and tells the page. `watched` is how long it has played now.
-async fn save_place(player: &Player, stream: &Stream, active: &Active, place: Option<Place>, watched: Duration) {
+/// Lets it go on from there the next time, and tells the page.
+async fn save_place(player: &Player, stream: &Stream, active: &Active, place: Option<Place>) {
     let Some(place) = place else { return };
     let Some(Item { id, key: Some(key) }) = stream.items.get(place.item) else {
         return;
     };
     let key = key.clone();
     let credits = lock(&active.credits).filter(|x| x.0 == *id).map(|x| x.1);
-    let save = move || progress::save(&key, place.position, place.duration, credits, watched >= STARTED_AFTER);
+    let save = move || progress::save(&key, place.position, place.duration, credits);
     match tauri::async_runtime::spawn_blocking(save).await.map_err(Into::into).and_then(|x| x) {
         Ok(Some(progress)) => _ = player.app.emit_to(WINDOW, PROGRESS_EVENT, json!({ "id": id, "progress": progress })),
         Ok(None) => {}

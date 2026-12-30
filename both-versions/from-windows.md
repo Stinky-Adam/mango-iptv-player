@@ -162,10 +162,15 @@ Version 1.1.0 is where the Mac version started. These came after it, on 29 Decem
   Mac's part and add its checksum in `scripts/github/release-1.3.0.md`. The owner wants patch notes short from now on.
 - W78, **merge**, in the Windows 1.3.0 since its download was replaced that day: on the cards of the popular rows, the line of how far a movie was watched is at the bottom of the card. It went through
   the title (`.showcase .download` in `channel-tile.component.css`). The page on GitHub is much shorter too, with new pictures: keep it that way.
+- W79, **merge**, after 1.3.0: this replaces the rule of W63. A movie or episode counts, for its progress and the history, from 1 minute into it, not after a
+  minute of watching. So skipping ahead counts at once (`STARTED_AT` and `has_begun` in `progress.rs`, `embedded.rs`).
+- W80, **merge**: while an episode loads, it says "Loading Peep Show (Season 1 - Episode 5)", with the episode's name below. Everything else says "Loading"
+  instead of "Opening" (`opening` in `embedded-player.component`).
+- W81, **merge**: when the provider gives no episodes of a show, that isn't remembered as all there is any more (`fetch_episodes` in `xtream.rs`).
 
 Only for Windows: it now asks before deleting a file that is too large for the Recycle Bin (`recycle` in `saved.rs`). The Mac refuses that by itself.
 
-**W33 to W78 on the Mac: all 46 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
+**W33 to W81 on the Mac: all 49 of them, as the owner asked (30 December 2026).** In this order, so none is missed:
 
 1. The owner puts `src-tauri/tmdb-key.txt` on the Mac (W41). Without it, there is no artwork, and "Popular" and the actors stay empty.
 2. Merge the whole of `origin/main`, not one by one. With c9865d4 and cb36376 of `mac` there are no conflicts, and nothing that `mac/` uses is gone.

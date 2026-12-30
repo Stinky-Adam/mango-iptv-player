@@ -21,7 +21,16 @@
   ></div>
   @if (!ready || reconnecting) {
     <div class="message" [class.with-button]="offersVersion">
-      <span><i></i>{{ ready ? "Connection lost. Reconnecting" : "Opening " + name.title }}</span>
+      <span>
+        <i></i>
+        @if (ready) {
+          Connection lost. Reconnecting
+        } @else if (opening) {
+          <span class="opening">Loading {{ opening.show }}<small>{{ opening.title }}</small></span>
+        } @else {
+          Loading {{ name.title }}
+        }
+      </span>
       @if (offersVersion) {
         <button (click)="player.tryAnother(session)">Try another version</button>
       }

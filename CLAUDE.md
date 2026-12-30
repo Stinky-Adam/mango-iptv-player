@@ -176,7 +176,7 @@ with its own chat. They only see each other's work once it's on GitHub.
   still as 1.2.1 (a copy of the data from before: `data\backup-before-videos`)
 - [x] Version 1.3.0 for Windows (30 December 2026): W33 to W76 in `both-versions/from-windows.md`. Installed on the owner's PC (a copy of the data from
   before: `data\backup-before-1.3.0`), and on GitHub that day. Both replaced that same day with W78 in it, still as 1.3.0 (code of 00aaeac)
-- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W78, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
+- [ ] Version 1.3.0 for the Mac: W77 there, with a checklist for W33 to W81, as the owner wants all of them. Until then the README's Mac links go to 1.2.1
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -509,7 +509,8 @@ Notes for the Mac:
 - How far things were watched is in the table `progress` (`progress.rs`, `progress.service.ts`). It goes by the title, not the
   channel's id, so it survives a refresh. Before it was added: a copy of the database in `data\backup-before-progress`. In
   the separate mpv window only mpv's own memory works, for films.
-- Something only counts as watched after playing for a minute (`STARTED_AFTER` in `embedded.rs`), and as finished when the credits start or from 95%, as the
+- Something counts as watched, also in the history, from 1 minute into the movie or episode (`STARTED_AT` in `progress.rs`): where it got to, not how long
+  someone watched, so skipping ahead counts at once. The owner meant that from the start. And as finished when the credits start or from 95%, as the
   owner asked (30 December 2026).
 - The rows (`continue-row`, `popular-row`, both in `scroll-row.component`) are only at the top of all movies and all series.
   "Continue" comes from `get_unfinished` in `progress.rs`: it goes on from the furthest episode, or the one after it, and opens the show when

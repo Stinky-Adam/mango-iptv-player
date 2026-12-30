@@ -17,7 +17,8 @@
 ## Better
 
 - A new look for the rows on Home and the pages of movies, series and actors
-- "Continue" goes on from your furthest episode, and asks for a minute of watching first
+- "Continue" goes on from your furthest episode, and counts from 1 minute into a movie or episode
+- See which episode is loading, with its name
 - A side menu you can make small, and smaller messages
 - The daily refresh also works from the system tray
 - The VPN is only used for your provider and video
