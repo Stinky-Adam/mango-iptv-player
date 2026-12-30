@@ -165,9 +165,9 @@ with its own chat. They only see each other's work once it's on GitHub.
       buttons for Multiview in the mini player, and lists that follow every change. Installed on the owner's PC that day, still as 1.2.1 (a
       copy of the data from before: `data\backup-before-multiview-4`), and on 30 December with the fixes of M30, M31 and W32 (`backup-before-multiview-fixes`). The code is on GitHub for the Mac.
       The owner wanted the number to stay 1.2.1: both downloads on GitHub were replaced on 30 December (code of 7568368)
-- [ ] Changes after that, of 30 December 2026: W33 to W37 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
-  Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-small-menu`).
-  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W37 once it's back and they're uploaded
+- [ ] Changes after that, of 30 December 2026: W33 to W40 in `both-versions/from-windows.md`, and casting of channels with AAC sound (Windows only).
+  Installed on the owner's PC that day, still as 1.2.1 (a copy of the data from before: `data\backup-before-small-menu`), with W33 to W37.
+  Not on GitHub yet. The Mac's chat was offline: tell it about W33 to W40 once it's back and they're uploaded
 - [ ] Mac version: started on 29 December 2026, on the branch `mac`. See "Mac version" below
 
 - [x] Windows 1.2.1 replaced on 29 December 2026, with the same number: W18 to W24 in `both-versions/from-windows.md`: favourites in another order in the
@@ -454,7 +454,8 @@ Notes for the Mac:
   hidden in `tauri.conf.json`, so it doesn't jump.
 - VPN (`src-tauri/src/vpn/`): `tunnel.rs` is WireGuard inside the app (boringtun and smoltcp), `proxy.rs` a local way into
   it with a password. Windows doesn't know about it, so nothing else on the PC uses it. If it's on but not connected, nothing
-  gets out. Every connection has to go through it: use `vpn::client()` instead of reqwest's own, `vpn::get_proxy()` for
+  gets out. Every connection has to go through it, except information about movies and series (`INFORMATION` in `vpn/mod.rs`): the owner wants the VPN
+  only for video and the provider (30 December 2026). Use `vpn::client()` or `vpn::client_for(address)` instead of reqwest's own, `vpn::get_proxy()` for
   mpv and ffmpeg, and the `picture` pipe for every `<img>` from the internet (`pictures.rs`). Only the address check goes around
   it on purpose, and the outside address for "Re-stream".
 - OpenVPN (`vpn/openvpn/`): `config.rs` reads the file, `session.rs` is the conversation with the server, `crypto.rs` and `tls.rs` the encryption,
@@ -514,6 +515,8 @@ Notes for the Mac:
   It stops at once when the mouse moves, and rests while another app is used: moving it takes about a quarter of a processor core, and
   took more than a third with scrolling. So `.belt` is moved with a paused animation, 30 times a second, and it only becomes scrolling when it stops. The switch is `auto-scroll` in the page's storage, off at first. Home has
   its own, `auto-scroll-home`, on at first and shared by both rows.
+- The cards of the popular rows (`showcase` in `channel-tile.component`, `artwork.rs`): the provider's artwork is TMDB's best one, but it answers "429 Too Many
+  Requests" when asked for a whole row at once, so one title at a time. Cinemeta's sizes of one picture can be different pictures. TMDB's own API needs a key.
 - Rotten Tomatoes scores: the owner only wants them if free, without a key or limit. Looked for in December 2026: there is no such source.
 - Films without a working cover get one from Cinemeta too (`findPoster` in `channel-tile.component`).
 - Skip intro and the start of the credits (`skips.rs`): chapters in the file, or else IntroDB (introdb.app), which only gets the

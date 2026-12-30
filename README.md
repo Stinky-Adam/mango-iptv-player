@@ -117,7 +117,7 @@ No account and no ads: just your own playlist.
 **Your setup**
 - Sign in with **Xtream Codes**, an **M3U link** or an **M3U file**. Incomplete addresses are fixed by themselves
 - A built-in VPN connection that only this app uses, with the WireGuard or OpenVPN file of your own VPN provider.
-  (YouTube videos and the football fixtures don't go through it.)
+  (YouTube videos, the football fixtures, and information about movies and series don't go through it.)
 - A backup of everything in one file, and a refresh button that shows what changed
 - A search box in the settings, and a welcome tour that shows you around
 
@@ -236,6 +236,9 @@ features use another service:
 - Once a day, the app asks GitHub whether there is a new version. It never installs one by itself.
 - When the intro and credits of an episode start is looked up by IMDb number on IntroDB. You can turn that
   off in the settings.
+- The wide pictures of popular movies and series come from TMDB, by the address that your provider gives, or else from Cinemeta.
+- Cinemeta, TMDB, TVmaze, IntroDB and Wikidata only have information, so the app asks them without the VPN. Like any website, they can see
+  your internet address. Everything of your provider goes through the VPN when it's on.
 - The VPN pop-up looks up your outside address with Cloudflare, to show whether the VPN really hides you.
 - Re-streaming to other people (only on Windows) looks up your public internet address with ipify.
 

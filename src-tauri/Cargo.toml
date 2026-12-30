@@ -95,8 +95,13 @@ security-framework = "3.7"
 tauri = { version = "2.13", features = ["macos-proxy"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 winsplit = "0.1"
-# Voice search: Windows' own speech recognition
+# Voice search: Windows' own speech recognition. Artwork: whether there is text in a picture
 windows = { version = "0.62", features = [
+  "Foundation",
+  "Globalization",
+  "Graphics_Imaging",
+  "Media_Ocr",
+  "Storage_Streams",
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_Media_Audio",

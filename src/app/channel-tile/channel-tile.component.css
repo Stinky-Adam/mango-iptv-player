@@ -177,7 +177,7 @@
 }
 
 .poster .picture {
-  aspect-ratio: var(--cover-shape, 2 / 3);
+  aspect-ratio: 2 / 3;
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--box);
@@ -216,7 +216,7 @@
 }
 
 .poster .text {
-  padding: var(--cover-text-gap, 0.6rem) 0.1rem 0;
+  padding: 0.6rem 0.1rem 0;
 }
 
 /* The year is below, so the name has the whole width */
@@ -239,9 +239,9 @@
 .poster .name {
   display: block;
   /* Two lines */
-  max-height: var(--cover-name-line, 2.6em);
+  max-height: 2.6em;
   font-size: var(--cover-name, 0.875rem);
-  line-height: var(--cover-name-line, 1.3);
+  line-height: 1.3;
   white-space: normal;
 }
 
@@ -262,6 +262,84 @@
   margin: 0;
   border-radius: 0;
   background: rgba(0, 0, 0, 0.6);
+}
+
+/* Wide, with the title where the picture fades to black */
+
+.showcase {
+  --faded: #0d090a;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--faded);
+}
+
+.showcase .picture {
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  background: none;
+  outline: none;
+}
+
+.showcase .picture > img {
+  mask: linear-gradient(#000 35%, transparent 97%);
+}
+
+.showcase.titled .picture > img {
+  mask: linear-gradient(#000 75%, transparent);
+}
+
+.titled .logo,
+.titled .name {
+  display: none;
+}
+
+.showcase:hover,
+.showcase.playing {
+  outline-color: var(--accent);
+}
+
+.showcase:focus-visible {
+  outline: 2px solid var(--text);
+}
+
+/* The menu's buttons and the progress are part of the picture */
+.showcase .text {
+  position: relative;
+  height: 4.75rem;
+  margin-top: -2.3rem;
+  padding: 0 0.7rem 0.55rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.showcase .heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  height: 100%;
+}
+
+.showcase .logo {
+  flex: 1;
+  width: 82%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: bottom;
+  /* Keeps dark ones visible */
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.45));
+}
+
+.showcase .name {
+  flex: none;
+  width: 100%;
+  font-size: 1.05rem;
+}
+
+.showcase .tag {
+  max-width: 100%;
+  margin: 0;
 }
 
 /* Categories */

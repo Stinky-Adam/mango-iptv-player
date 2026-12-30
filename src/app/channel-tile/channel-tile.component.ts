@@ -34,10 +34,12 @@ export class ChannelTileComponent implements OnDestroy {
   /** So a poster that can't be shown isn't asked for again. */
   private askedPoster = false;
   private closed = false;
-  /** Artwork to show instead of the cover. */
-  @Input() wide?: string;
-  /** The line below the name, instead of the year. The name then has one line too, with letters that are small enough. */
-  @Input() about?: string;
+  /** Wide artwork that fades to black, with the title and a line about it. Before `channel`, which looks at it. */
+  @Input() showcase = false;
+  /** The title as a picture. Empty until it's there. */
+  logo?: string;
+  /** The title is in the artwork already. */
+  titled = false;
   /** For categories. */
   @Input() count?: number;
   /** A click hides the category, or shows it again. */
@@ -80,6 +82,9 @@ export class ChannelTileComponent implements OnDestroy {
     this.ultra = undefined;
     this.rating = undefined;
     this.askedPoster = false;
+    // With a name that the user chose, that one is shown.
+    this.titled = false;
+    this.logo = this.showcase && !channel.real_name && channel.logo ? "" : undefined;
     if (this.live) {
       const { title, event, idle, tags, ultra } = describeChannel(channel.name);
       this.name = title;
@@ -124,7 +129,7 @@ export class ChannelTileComponent implements OnDestroy {
   private completeCover(channel: Channel) {
     const isShow = channel.media_type === MediaType.serie;
     const still = this.image;
-    if (isShow && !channel.own_image) this.image = undefined;
+    if ((isShow || this.showcase) && !channel.own_image) this.image = undefined;
     // Outside Angular: with hundreds of covers, checking the whole page for each one freezes the app.
     this.zone.runOutsideAngular(() => {
       this.watcher = new IntersectionObserver(
@@ -132,7 +137,9 @@ export class ChannelTileComponent implements OnDestroy {
           if (!entry.isIntersecting) return;
           this.watcher?.disconnect();
           this.posters.getRating(channel).then((rating) => this.update(channel, () => (this.rating = rating)));
-          if (!this.wide && ((isShow && !channel.own_image) || !still)) this.findPoster(channel, still);
+          if (this.logo === "") this.posters.getLogo(channel.logo!).then((logo) => this.update(channel, () => (this.logo = logo)));
+          if (this.showcase && !channel.own_image) this.findArtwork(channel, still);
+          else if ((isShow && !channel.own_image) || !still) this.findPoster(channel, still);
         },
         { root: null, rootMargin: "300px" },
       );
@@ -146,6 +153,15 @@ export class ChannelTileComponent implements OnDestroy {
     this.update(channel, () => (this.image = poster ?? otherwise));
   }
 
+  private async findArtwork(channel: Channel, otherwise?: string) {
+    const artwork = await this.posters.getArtwork(channel);
+    if (!artwork) return this.findPoster(channel, otherwise);
+    this.update(channel, () => {
+      this.image = artwork.picture;
+      this.titled = artwork.titled;
+    });
+  }
+
   /** Only draws this tile again. */
   private update(channel: Channel, change: () => void) {
     if (this.closed || this.channel !== channel) return;
@@ -156,14 +172,9 @@ export class ChannelTileComponent implements OnDestroy {
   /** The address doesn't work. */
   replaceImage() {
     const film = this.channel.media_type === MediaType.movie && !this.channel.series_id;
-    if (this.wide) {
-      // Then the cover, which wasn't looked for yet.
-      this.wide = undefined;
-      if (!this.image) this.findPoster(this.channel, smallImage(this.channel.image || undefined));
-    } else {
-      this.image = undefined;
-      if (film && !this.askedPoster) this.findPoster(this.channel);
-    }
+    this.image = undefined;
+    this.titled = false;
+    if ((film || this.showcase) && !this.askedPoster) this.findPoster(this.channel);
     // A cover that was put in by `update` tells it outside Angular, so nothing else draws this again.
     this.changes.detectChanges();
   }

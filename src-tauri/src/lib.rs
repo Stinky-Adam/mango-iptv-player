@@ -20,6 +20,7 @@ use {
 
 pub mod age;
 pub mod app_dirs;
+pub mod artwork;
 pub mod backup;
 pub mod bulk_action_type;
 pub mod cache;
@@ -243,6 +244,7 @@ pub fn run() {
             is_show_started,
             get_unfinished,
             get_popular,
+            get_artwork,
             get_recently_added,
             get_skips,
             get_poster,
@@ -1213,6 +1215,11 @@ fn get_unfinished(source_ids: Vec<i64>, media_type: u8) -> Result<Vec<progress::
 #[tauri::command]
 async fn get_popular(media_type: u8) -> Result<Vec<popular::Popular>, String> {
     popular::get(media_type).await.map_err(map_err_frontend)
+}
+
+#[tauri::command]
+async fn get_artwork(channel: Channel, other: Option<String>) -> Result<Option<artwork::Artwork>, String> {
+    artwork::get(channel, other).await.map_err(map_err_frontend)
 }
 
 #[tauri::command(async)]

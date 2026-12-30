@@ -15,6 +15,12 @@
     </li>
   </ol>
 </ng-template>
+<ng-template #uses>
+  <p class="uses">
+    <b>Only used for video:</b> watching, recording and downloading, and getting your playlist and TV guide from your provider.
+    Artwork, movie information, football and YouTube use your normal connection.
+  </p>
+</ng-template>
 <ng-template #address let-ip let-of="of">
   <span class="address">
     <span [class.selectable]="revealed.has(of)">{{ revealed.has(of) ? ip : "•••.•••.•••.•••" }}</span>
@@ -27,8 +33,9 @@
   @if (vpn.state === "none") {
     <div class="start">
       <app-icon name="shield"></app-icon>
-      <strong>Use a VPN for Mango IPTV Player only</strong>
+      <strong>Use a VPN for your video only</strong>
       <p>{{ 'The rest of your PC keeps its normal internet connection.' | own }}</p>
+      <ng-container *ngTemplateOutlet="uses"></ng-container>
       <ng-container *ngTemplateOutlet="steps"></ng-container>
       <button class="btn btn-primary" [disabled]="vpn.busy" (click)="add()" ngbAutofocus>
         <app-icon name="plus"></app-icon>Add VPN file
@@ -54,9 +61,11 @@
       </span>
     </label>
 
+    <ng-container *ngTemplateOutlet="uses"></ng-container>
+
     <div class="places">
       <div>
-        <small>{{ 'Rest of your PC' | own }}</small>
+        <small>Everything else</small>
         @if (vpn.status.direct; as place) {
           <strong>{{ getCountry(place.country) }}</strong>
           <ng-container *ngTemplateOutlet="address; context: { $implicit: place.ip, of: 'direct' }"></ng-container>
@@ -66,7 +75,7 @@
       </div>
       <app-icon name="right"></app-icon>
       <div [class.proven]="proven">
-        <small>Mango IPTV Player</small>
+        <small>Your video</small>
         @if (vpn.status.on) {
           @if (vpn.status.through; as place) {
             <strong>{{ getCountry(place.country) }}</strong>
@@ -157,7 +166,7 @@
     <details>
       <summary><app-icon name="right"></app-icon>How to set this up</summary>
       <ng-container *ngTemplateOutlet="steps"></ng-container>
-      <p>From then on, only use the switch. The file is your key to the VPN, so don't share it. Some files expire when you don't use them for a while. <span class="windows-only">Only YouTube videos and the matches in the Football Centre don't use the VPN, as YouTube and ESPN refuse most of them.</span><span class="mac-only">Only the matches in the Football Centre don't use the VPN, as ESPN refuses most of them. Your password is kept in your Mac's Keychain.</span></p>
+      <p>From then on, only use the switch. The file is your key to the VPN, so don't share it. Some files expire when you don't use them for a while. <span class="mac-only">Your password is kept in your Mac's Keychain.</span></p>
     </details>
   }
 </div>
@@ -166,7 +175,7 @@
     {{
       vpn.state === "none"
         ? "Works with every provider that gives you a WireGuard or OpenVPN file"
-        : "If the VPN drops, streams stop. Mango IPTV Player never switches to your normal connection by itself"
+        : "If the VPN drops, your video stops. It never switches to your normal connection by itself"
     }}
   </p>
   @if (vpn.state !== "none") {

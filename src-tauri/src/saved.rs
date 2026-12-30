@@ -367,7 +367,7 @@ pub fn find_title(id: i64) -> Result<Option<Channel>> {
     }
     // The provider may write it differently by now.
     let (title, year) = parse_title(&name);
-    let found = cast::pick(&[Credit { title, year, series, wide: None, genres: Vec::new() }], None, &cast::read_names(sql::get_film_names()?));
+    let found = cast::pick(&[Credit { title, year, series, wide: None, logo: None, genre: None }], None, &cast::read_names(sql::get_film_names()?));
     let ids: Vec<i64> = found.first().map(|x| x.id).into_iter().collect();
     Ok(cast::get_in_order(&ids)?.into_iter().next())
 }

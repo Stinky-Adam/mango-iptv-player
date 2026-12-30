@@ -21,8 +21,7 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
           <app-scroll-row [name]="name" icon="trending" [canRoll]="true" [atHome]="atHome">
             @for (channel of channels; track channel.id) {
               <app-channel-tile
-                [wide]="isWide && !channel.own_image ? channel.wide : undefined"
-                [about]="isWide ? channel.about : undefined"
+                [showcase]="isWide"
                 [channel]="channel"
                 (open)="open.emit(channel)"
                 (menu)="menu.emit({ event: $event, channel })"
@@ -49,13 +48,8 @@ const known = new Map<MediaType, { channels: Channel[]; time: number }>();
   styles: `
     :host(.wide) {
       --cover: 12rem;
-      --cover-shape: 16 / 9;
-      --cover-name: 0.82rem;
-      /* One line, as high for small letters */
-      --cover-name-line: 1.07rem;
       --popular-height: 9.6rem;
-      --popular-padding: 0.75rem 1.15rem 0.5rem;
-      --cover-text-gap: 0.35rem;
+      --popular-padding: 0.75rem 1.15rem 0.9rem;
       --row-heading-gap: 0.5rem;
     }
 

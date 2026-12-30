@@ -24,6 +24,7 @@ use reqwest::{Client, ClientBuilder, Proxy};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::watch;
+use url::Url;
 
 use crate::{app_dirs, downloads, log::log, types::AppState};
 use openvpn::Login;
@@ -46,6 +47,9 @@ const MAX_FILE: u64 = 64 << 10;
 const MAX_NAME: usize = 40;
 /// More than servers accept.
 const MAX_LOGIN: usize = 128;
+
+/// Information about movies, series and actors, and its pictures. The owner wants the VPN for what plays and for the provider, not for these.
+const INFORMATION: [&str; 6] = ["strem.io", "metahub.space", "image.tmdb.org", "tvmaze.com", "introdb.app", "query.wikidata.org"];
 
 #[derive(Default, Clone, Serialize, Deserialize)]
 struct Saved {
@@ -316,7 +320,21 @@ pub fn check_address(url: &str) -> Result<()> {
     Ok(())
 }
 
-/// Always use this to go to the internet, so it goes through the VPN when that's on.
+/// Whether it takes the normal connection, also when the VPN is on.
+pub fn is_information(address: &str) -> bool {
+    let Ok(url) = Url::parse(address) else {
+        return false;
+    };
+    let host = url.host_str().unwrap_or_default();
+    INFORMATION.iter().any(|x| host.strip_suffix(x).is_some_and(|rest| rest.is_empty() || rest.ends_with('.')))
+}
+
+/// For something at this address, which may be information.
+pub fn client_for(address: &str) -> Result<ClientBuilder> {
+    if is_information(address) { Ok(Client::builder()) } else { client() }
+}
+
+/// Always use this or `client_for` to go to the internet, so it goes through the VPN when that's on.
 pub fn client() -> Result<ClientBuilder> {
     Ok(match get_proxy()? {
         // Every request on its own, see proxy.rs.
@@ -614,6 +632,16 @@ mod test_vpn {
         let page = "https://speed.cloudflare.com/__down?bytes=50000000";
         let size = client.build()?.get(page).send().await?.error_for_status()?.bytes().await?.len();
         Ok(size as f64 * 8.0 / 1e6 / started.elapsed().as_secs_f64())
+    }
+
+    #[test]
+    fn only_information_goes_around_it() {
+        for x in ["https://v3-cinemeta.strem.io/a", "https://image.tmdb.org/t/p/w780/a.jpg", "https://api.tvmaze.com"] {
+            assert!(is_information(x), "{x}");
+        }
+        for x in ["https://notstrem.io/a", "http://tv.test/image.tmdb.org", "http://image.tmdb.org@tv.test/a", "https://image.tmdb.org.tv.test", "a"] {
+            assert!(!is_information(x), "{x}");
+        }
     }
 
     /// With a real file, given by MANGOIPTV_VPN_FILE. Shows nothing that's in it.

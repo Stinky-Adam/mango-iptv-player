@@ -77,7 +77,7 @@ pub async fn get(channel: Channel) -> Result<Vec<Actor>> {
 }
 
 fn get_client(timeout: Duration) -> Result<Client> {
-    Ok(crate::vpn::client()?.user_agent(DESCRIPTION).timeout(timeout).build()?)
+    Ok(crate::vpn::client_for(DATABASE)?.user_agent(DESCRIPTION).timeout(timeout).build()?)
 }
 
 async fn get_from_show(client: &Client, id: &str) -> Result<Vec<Actor>> {
@@ -162,9 +162,12 @@ pub struct Credit {
     /// Artwork without a title in it, about 500 pixels wide.
     #[serde(default)]
     pub wide: Option<String>,
-    /// Such as "Drama" and "Romance".
+    /// The title as a picture.
     #[serde(default)]
-    pub genres: Vec<String>,
+    pub logo: Option<String>,
+    /// The main one, such as "Drama".
+    #[serde(default)]
+    pub genre: Option<String>,
 }
 
 /// The other films and shows in the playlists that this actor is in. The newest comes first.
@@ -287,7 +290,7 @@ async fn get_shows(id: Option<i64>) -> Result<Vec<Credit>> {
     let read = |x: &Value| {
         let show = &x["_embedded"]["show"];
         let year = show["premiered"].as_str().and_then(|x| x.get(..4)?.parse().ok());
-        Some(Credit { title: show["name"].as_str()?.to_string(), year, series: true, wide: None, genres: Vec::new() })
+        Some(Credit { title: show["name"].as_str()?.to_string(), year, series: true, wide: None, logo: None, genre: None })
     };
     let credits: Vec<Credit> = answer.as_array().into_iter().flatten().filter_map(read).collect();
     cache::remember(&key, &credits)?;
@@ -324,9 +327,8 @@ pub fn read_titles(answer: &Value, series: bool) -> Vec<Credit> {
     let read = |x: &Value| {
         // Such as "2019–2027"
         let year = x["releaseInfo"].as_str().and_then(|x| x.get(..4)?.parse().ok());
-        let wide = x["background"].as_str().map(|x| x.replace("/background/medium/", "/background/small/"));
-        let genres = x["genres"].as_array().into_iter().flatten().filter_map(|x| Some(x.as_str()?.to_string())).collect();
-        Some(Credit { title: x["name"].as_str()?.to_string(), year, series, wide, genres })
+        let text = |x: &Value| x.as_str().map(str::to_string);
+        Some(Credit { title: x["name"].as_str()?.to_string(), year, series, wide: text(&x["background"]), logo: text(&x["logo"]), genre: text(&x["genres"][0]) })
     };
     answer["metas"].as_array().into_iter().flatten().filter_map(read).collect()
 }

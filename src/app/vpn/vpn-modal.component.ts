@@ -3,7 +3,6 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { ConfirmService } from "../confirm.service";
 import { formatSize } from "../saved/saved.service";
 import { formatSpeed, getCountry, VpnFile, VpnService } from "./vpn.service";
-import { forThisComputer } from "../platform";
 
 const GRAPH_SECONDS = 60;
 /** So a few bytes don't look like a lot. In bytes per second. */
@@ -85,18 +84,18 @@ export class VpnModalComponent implements OnInit {
     const { problem, direct, through } = this.vpn.status;
     switch (this.vpn.state) {
       case "connected":
-        if (this.vpn.exposed) return "Websites still see your normal address. Try another VPN file";
-        if (this.checking) return "Checking where Mango IPTV Player seems to be";
+        if (this.vpn.exposed) return "Your video still comes in on your normal address. Try another VPN file";
+        if (this.checking) return "Checking where your video seems to go";
         if (!this.proven) return "Data gets through, but its location couldn't be checked. Press Check again";
         return direct!.country === through!.country
-          ? forThisComputer("Websites see a different address for Mango IPTV Player than for the rest of your PC")
-          : `Websites think Mango IPTV Player is in ${withArticle(getCountry(through!.country))}`;
+          ? "Your video uses a different address than everything else"
+          : `Your video goes through ${withArticle(getCountry(through!.country))}`;
       case "connecting":
         return "This usually takes a second";
       case "failing":
         return problem!;
       default:
-        return "Mango IPTV Player uses your normal internet connection";
+        return "Your video uses your normal internet connection";
     }
   }
 

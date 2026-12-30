@@ -6,6 +6,8 @@
   [class.live]="live"
   [class.group]="group"
   [class.poster]="!live && !group"
+  [class.showcase]="showcase"
+  [class.titled]="titled"
   [class.playing]="playing"
   [class.idle]="idle || channel.hidden"
   [class.gone]="hiding && channel.hidden"
@@ -29,9 +31,9 @@
     }
   } @else {
     <div class="picture">
-      @if (wide || image; as address) {
-        <img [src]="address | picture" alt="" loading="lazy" decoding="async" draggable="false" (error)="replaceImage()" />
-      } @else {
+      @if (image) {
+        <img [src]="image | picture" alt="" loading="lazy" decoding="async" draggable="false" (error)="replaceImage()" />
+      } @else if (!showcase) {
         <span class="no-picture">{{ live ? shortName : name }}</span>
       }
       @if (channel.favorite) {
@@ -90,10 +92,12 @@
       <div class="heading">
         @if (live) {
           <span class="name">{{ name }}</span>
-        } @else {
-          <span class="name" [smallest]="about ? 0.72 : 1" [appWholeWords]="name"></span>
+        } @else if (logo) {
+          <img class="logo" [src]="logo" [alt]="name" draggable="false" />
+        } @else if (logo === undefined) {
+          <span class="name" [smallest]="showcase ? 0.72 : 1" [appWholeWords]="name"></span>
         }
-        @for (tag of about ? [about] : tags; track tag) {
+        @for (tag of showcase ? [channel.about] : tags; track tag) {
           <span class="tag">{{ tag }}</span>
         }
         @if (channel.edited) {

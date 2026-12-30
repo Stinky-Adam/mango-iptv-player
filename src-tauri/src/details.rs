@@ -84,7 +84,7 @@ pub async fn get_poster(channel: Channel) -> Result<Option<String>> {
         return Ok(saved.poster);
     }
     let (title, year) = parse_title(&channel.name);
-    let found = search_database(&get_client()?, kind, &title, year).await?;
+    let found = search_database(&get_client(CINEMETA)?, kind, &title, year).await?;
     let details = found.as_ref().map(read_database).unwrap_or_default();
     save(&key, &details);
     Ok(details.poster)
@@ -228,7 +228,7 @@ async fn get_chosen(kind: &str, id: &str) -> Result<Details> {
     if let Some(saved) = load(&key)? {
         return Ok(saved);
     }
-    let meta = fetch_title(&get_client()?, kind, id).await?;
+    let meta = fetch_title(&get_client(CINEMETA)?, kind, id).await?;
     let details = Details { title: text(&meta, "name").unwrap_or_default(), ..read_database(&meta) };
     save(&key, &details);
     Ok(details)
@@ -249,7 +249,7 @@ pub struct Title {
 
 /// By name, or by the number that IMDb gives it.
 pub async fn search_titles(query: &str, media_type: u8) -> Result<Vec<Title>> {
-    let (client, kind) = (get_client()?, get_kind(media_type)?);
+    let (client, kind) = (get_client(CINEMETA)?, get_kind(media_type)?);
     if let Some(id) = find_imdb_id(query) {
         return Ok(read_title(&fetch_title(&client, kind, id).await?).into_iter().collect());
     }
@@ -284,7 +284,7 @@ fn read_title(meta: &Value) -> Option<Title> {
 
 /// Only sends the title.
 async fn get_from_database(kind: &str, title: &str, year: Option<i32>) -> Result<Details> {
-    let client = get_client()?;
+    let client = get_client(CINEMETA)?;
     let found = search_database(&client, kind, title, year).await?;
     let Some(id) = found.as_ref().and_then(|found| found["imdb_id"].as_str()) else {
         return Ok(Details::default());
@@ -292,15 +292,15 @@ async fn get_from_database(kind: &str, title: &str, year: Option<i32>) -> Result
     Ok(read_database(&fetch_title(&client, kind, id).await?))
 }
 
-fn get_client() -> Result<Client> {
-    Ok(crate::vpn::client()?.timeout(TIMEOUT).build()?)
+fn get_client(address: &str) -> Result<Client> {
+    Ok(crate::vpn::client_for(address)?.timeout(TIMEOUT).build()?)
 }
 
 /// The file of a picture, for finding out its colours.
 pub async fn get_picture(url: &str) -> Result<Vec<u8>> {
     // Errors leave out the address, as the provider's can contain the login.
     let download = async {
-        let mut response = get_client()?.get(url).send().await?.error_for_status()?;
+        let mut response = get_client(url)?.get(url).send().await?.error_for_status()?;
         let mut picture = Vec::new();
         while let Some(part) = response.chunk().await? {
             picture.extend_from_slice(&part);
@@ -410,7 +410,7 @@ fn read_database(meta: &Value) -> Details {
     }
 }
 
-async fn get_from_provider(channel: &Channel) -> Result<Details> {
+pub(crate) async fn get_from_provider(channel: &Channel) -> Result<Details> {
     let source = sql::get_source_from_id(channel.source_id.context("no source id")?)?;
     let info = match channel.media_type {
         media_type::MOVIE => xtream::get_movie_info(source, channel).await?,

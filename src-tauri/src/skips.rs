@@ -124,7 +124,7 @@ async fn look_up(key: &Key) -> Result<Skips> {
     }
     let (season, episode) = (key.season.to_string(), key.episode.to_string());
     let query = [("imdb_id", id.as_str()), ("season", &season), ("episode", &episode)];
-    let answer: Answer = crate::vpn::client()?
+    let answer: Answer = crate::vpn::client_for(DATABASE)?
         .timeout(TIMEOUT)
         .build()?
         .get(reqwest::Url::parse_with_params(DATABASE, query)?)

@@ -43,7 +43,7 @@ pub async fn get(imdb_id: &str) -> Result<Option<Age>> {
         "SELECT ?from ?label WHERE {{ ?film wdt:P345 \"{imdb_id}\" . VALUES ?from {{ wdt:P2629 wdt:P1657 }} ?film ?from ?rating .
          ?rating rdfs:label ?label FILTER(lang(?label) = \"en\") }}"
     );
-    let answer: Value = crate::vpn::client()?
+    let answer: Value = crate::vpn::client_for(WIKIDATA)?
         .user_agent(DESCRIPTION)
         .timeout(TIMEOUT)
         .build()?

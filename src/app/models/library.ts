@@ -19,6 +19,13 @@ export interface Episode {
 
 /** Matches `Details` in src-tauri/src/details.rs */
 /** Matches `Rating` in details.rs */
+/** Wide, to put the title on. */
+export interface Artwork {
+  picture: string;
+  /** The title is part of the picture. */
+  titled: boolean;
+}
+
 export interface Rating {
   rating: string;
   from_imdb: boolean;
